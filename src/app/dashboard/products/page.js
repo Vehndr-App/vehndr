@@ -65,7 +65,8 @@ function ProductsInner() {
 
   const fetchProducts = useCallback(async (vendorId) => {
     try {
-      const response = await api(`/api/vendors/${vendorId}/products`);
+      // include_hidden: the vendor's own dashboard needs to see hidden items so they can unhide them
+      const response = await api(`/api/vendors/${vendorId}/products?include_hidden=true`);
       if (Array.isArray(response)) {
         setProducts(response);
       } else if (response && Array.isArray(response.products)) {

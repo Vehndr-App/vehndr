@@ -76,7 +76,7 @@ function POSSystem() {
     try {
       const [vendorData, productsData] = await Promise.all([
         api(`/api/vendors/${vendorId}`),
-        api(`/api/vendors/${vendorId}/products`)
+        api(`/api/vendors/${vendorId}/products?include_hidden=true`)
       ]);
 
       setVendor(vendorData.vendor || vendorData);
