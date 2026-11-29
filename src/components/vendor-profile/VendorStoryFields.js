@@ -464,6 +464,9 @@ export default function VendorStoryFields({ formData, setFormData }) {
                   }))
                 }
               />
+              <p className="text-xs text-[var(--gray-400)]">
+                Press Enter for a new line. Start a line with "- " for a bullet. Wrap text in **double stars** to make it bold.
+              </p>
               <button
                 type="button"
                 onClick={() =>
