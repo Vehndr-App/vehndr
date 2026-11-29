@@ -628,13 +628,13 @@ function StorefrontStorySections({ vendor }) {
       {pastEvents.length > 0 && (
         <section>
           <h2 className="text-sm font-semibold text-[var(--gray-900)] mb-3">Events worked</h2>
-          <ul className="space-y-2">
+          <ul className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
             {pastEvents.map((event, index) => {
               const meta = [event.year, event.location].filter(Boolean).join(" · ");
               return (
                 <li
                   key={`${event.name}-${index}`}
-                  className="flex items-start gap-3 rounded-xl border border-[var(--gray-100)] bg-[var(--gray-50)] px-4 py-3"
+                  className="flex-none w-64 sm:w-72 snap-start flex items-start gap-3 rounded-xl border border-[var(--gray-100)] bg-[var(--gray-50)] px-4 py-3"
                 >
                   <span className="mt-0.5 text-[var(--violet-500)]" aria-hidden>
                     ✦
