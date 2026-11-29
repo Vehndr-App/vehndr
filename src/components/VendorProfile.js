@@ -54,6 +54,22 @@ function getHeroObjectPosition(focalX, focalY) {
   return `${clampFocalPoint(focalX)}% ${clampFocalPoint(focalY)}%`;
 }
 
+// Makes ONE preview address per picked file (instead of a new one on every keystroke),
+// which stops photos from reloading/flickering while typing.
+function useObjectUrl(file) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!file) {
+      setUrl("");
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return url;
+}
+
 export default function VendorProfile({ user, onSuccess }) {
   const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   const [vendor, setVendor] = useState(null);
@@ -632,6 +648,11 @@ export default function VendorProfile({ user, onSuccess }) {
     }
   };
 
+  const heroFilePreviewUrl = useObjectUrl(formData.heroImage);
+  const profileFilePreviewUrl = useObjectUrl(formData.profileImage);
+  const logoFilePreviewUrl = useObjectUrl(formData.logo);
+  const heroDisplayUrl = formData.heroImage ? heroFilePreviewUrl : formData.heroImageUrl;
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -647,10 +668,9 @@ export default function VendorProfile({ user, onSuccess }) {
   }
 
   // Preview of how the storefront will look
-  const PreviewSection = () => {
-    const heroUrl = formData.heroImage
-      ? URL.createObjectURL(formData.heroImage)
-      : formData.heroImageUrl;
+  // Plain function (not a component) so React does not rebuild it from scratch on every keystroke
+  const renderPreview = () => {
+    const heroUrl = heroDisplayUrl;
     const heroObjectPosition = getHeroObjectPosition(formData.heroFocalX, formData.heroFocalY);
 
     // Filter out any null/undefined URLs
@@ -758,7 +778,7 @@ export default function VendorProfile({ user, onSuccess }) {
   return (
     <div className="space-y-6">
       {/* Preview */}
-      <PreviewSection />
+      {renderPreview()}
 
       {error && (
         <div className="card bg-[var(--error)]/10 border border-[var(--error)]/30 p-4">
@@ -785,7 +805,7 @@ export default function VendorProfile({ user, onSuccess }) {
                 {(formData.logoUrl || formData.logo) ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src={formData.logo ? URL.createObjectURL(formData.logo) : formData.logoUrl}
+                    src={formData.logo ? logoFilePreviewUrl : formData.logoUrl}
                     alt="Business logo"
                     className="w-full h-full object-contain"
                   />
@@ -983,7 +1003,7 @@ export default function VendorProfile({ user, onSuccess }) {
                 {(formData.profileImageUrl || formData.profileImage) ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
-                    src={formData.profileImage ? URL.createObjectURL(formData.profileImage) : formData.profileImageUrl}
+                    src={formData.profileImage ? profileFilePreviewUrl : formData.profileImageUrl}
                     alt="Profile photo"
                     className="w-full h-full object-cover"
                   />
@@ -1099,7 +1119,7 @@ export default function VendorProfile({ user, onSuccess }) {
               <div className="aspect-[3/1] bg-[var(--gray-100)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={formData.heroImage ? URL.createObjectURL(formData.heroImage) : formData.heroImageUrl}
+                  src={heroDisplayUrl}
                   alt="Cover photo"
                   className="w-full h-full object-cover"
                   style={{ objectPosition: getHeroObjectPosition(formData.heroFocalX, formData.heroFocalY) }}
@@ -1107,7 +1127,7 @@ export default function VendorProfile({ user, onSuccess }) {
               </div>
               <button
                 type="button"
-                onClick={() => openHeroEditor(formData.heroImage ? URL.createObjectURL(formData.heroImage) : formData.heroImageUrl)}
+                onClick={() => openHeroEditor(heroDisplayUrl)}
                 className="absolute top-2 left-2 px-3 py-1.5 rounded-full bg-black/60 text-white text-xs font-semibold hover:bg-black/70 transition-colors"
               >
                 Edit
@@ -1132,7 +1152,7 @@ export default function VendorProfile({ user, onSuccess }) {
 
           {(formData.heroImageUrl || formData.heroImage) && (
             <FocalPointPicker
-              imageSrc={formData.heroImage ? URL.createObjectURL(formData.heroImage) : formData.heroImageUrl}
+              imageSrc={heroDisplayUrl}
               focalX={formData.heroFocalX}
               focalY={formData.heroFocalY}
               onChange={({ x, y }) =>
