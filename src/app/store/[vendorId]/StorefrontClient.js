@@ -207,9 +207,19 @@ export default function StorefrontPage() {
       {/* Vendor info card overlapping gallery */}
       <div className="relative z-10 -mt-6 rounded-t-3xl bg-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-2">
-          <h1 className="text-2xl sm:text-[26px] font-display font-bold text-[var(--gray-900)] tracking-tight leading-tight">
-            {vendor.name}
-          </h1>
+          <div className="flex items-center gap-3">
+            {vendor.logo && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={vendor.logo}
+                alt={`${vendor.name} logo`}
+                className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-contain shrink-0"
+              />
+            )}
+            <h1 className="text-2xl sm:text-[26px] font-display font-bold text-[var(--gray-900)] tracking-tight leading-tight">
+              {vendor.name}
+            </h1>
+          </div>
           {subtitleParts.length > 0 && (
             <p className="text-sm text-[var(--gray-500)] mt-1">{subtitleParts.join(" · ")}</p>
           )}
@@ -595,41 +605,35 @@ function StorefrontStorySections({ vendor }) {
       {teamMembers.length > 0 && (
         <section>
           <h2 className="text-sm font-semibold text-[var(--gray-900)] mb-3">Team</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-5">
+          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
             {teamMembers.map((member) => {
               const photoSrc = member.photoUrl || member.photo_url;
               return (
                 <div
                   key={member.id || member.name}
-                  className="relative aspect-square w-full rounded-full overflow-hidden bg-[var(--gray-100)] shadow-sm"
+                  className="flex-none w-28 sm:w-36 snap-start text-center"
                 >
-                  {photoSrc ? (
-                    <SmartImage
-                      src={photoSrc}
-                      alt=""
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center text-3xl font-semibold text-[var(--gray-400)]">
-                      {(member.name || "?").charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div
-                    className="absolute inset-x-0 bottom-0 pt-10 pb-3 px-3 text-center"
-                    style={{
-                      background:
-                        "linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0) 100%)",
-                    }}
-                  >
-                    <p className="text-sm sm:text-[15px] font-semibold text-white leading-tight truncate drop-shadow-sm">
-                      {member.name}
-                    </p>
-                    {member.title && (
-                      <p className="text-[11px] sm:text-xs text-white/85 leading-tight truncate mt-0.5">
-                        {member.title}
-                      </p>
+                  <div className="relative aspect-square w-full rounded-full overflow-hidden bg-[var(--gray-100)] shadow-sm">
+                    {photoSrc ? (
+                      <SmartImage
+                        src={photoSrc}
+                        alt=""
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center text-3xl font-semibold text-[var(--gray-400)]">
+                        {(member.name || "?").charAt(0).toUpperCase()}
+                      </div>
                     )}
                   </div>
+                  <p className="mt-2 text-sm font-semibold text-[var(--gray-900)] leading-snug">
+                    {member.name}
+                  </p>
+                  {member.title && (
+                    <p className="text-xs text-[var(--gray-500)] leading-snug line-clamp-2">
+                      {member.title}
+                    </p>
+                  )}
                 </div>
               );
             })}

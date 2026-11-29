@@ -72,6 +72,8 @@ export default function VendorProfile({ user, onSuccess }) {
     profileImageUrl: '',
     heroImage: null,              // Cover photo (business in action)
     heroImageUrl: '',
+    logo: null,                   // Business logo (optional)
+    logoUrl: '',
     heroFocalX: DEFAULT_HERO_FOCAL_POINT.x,
     heroFocalY: DEFAULT_HERO_FOCAL_POINT.y,
     galleryImages: [],           // New files to upload (File objects)
@@ -111,6 +113,7 @@ export default function VendorProfile({ user, onSuccess }) {
   const [showCoverPhotoTip, setShowCoverPhotoTip] = useState(false);
   const coverPhotoFileInputRef = useRef(null);
   const profilePhotoFileInputRef = useRef(null);
+  const logoFileInputRef = useRef(null);
 
   // Handle hash-based scroll and auto-trigger upload (e.g., from dashboard avatar click)
   useEffect(() => {
@@ -164,6 +167,8 @@ export default function VendorProfile({ user, onSuccess }) {
         profileImageUrl: vendorData.profileImage || '',
         heroImage: null,
         heroImageUrl: vendorData.heroImage || '',
+        logo: null,
+        logoUrl: vendorData.logo || '',
         heroFocalX: vendorData.heroFocalX ?? DEFAULT_HERO_FOCAL_POINT.x,
         heroFocalY: vendorData.heroFocalY ?? DEFAULT_HERO_FOCAL_POINT.y,
         galleryImages: [],
@@ -366,6 +371,14 @@ export default function VendorProfile({ user, onSuccess }) {
         formDataToSend.append('remove_profile_image', 'true');
       }
 
+      // Add business logo if a new file was selected
+      if (formData.logo) {
+        formDataToSend.append('vendor[logo]', formData.logo);
+      } else if (vendor && vendor.logo && !formData.logoUrl) {
+        // Logo was removed
+        formDataToSend.append('remove_logo', 'true');
+      }
+
       // Add hero image if a new file was selected
       if (formData.heroImage) {
         formDataToSend.append('vendor[hero_image]', formData.heroImage);
@@ -425,6 +438,8 @@ export default function VendorProfile({ user, onSuccess }) {
         profileImageUrl: resultData.profileImage || prev.profileImageUrl,
         heroImage: null,
         heroImageUrl: resultData.heroImage || prev.heroImageUrl,
+        logo: null,
+        logoUrl: resultData.logo || '',
         heroFocalX: resultData.heroFocalX ?? prev.heroFocalX,
         heroFocalY: resultData.heroFocalY ?? prev.heroFocalY,
         galleryImages: [],
@@ -757,6 +772,80 @@ export default function VendorProfile({ user, onSuccess }) {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Business Logo Card - near the top, optional */}
+        <div className="card bg-white p-5">
+          <h3 className="text-h4 mb-2">Business Logo <span className="text-sm font-normal text-[var(--gray-400)]">(optional)</span></h3>
+          <p className="text-sm text-[var(--gray-500)] mb-4">
+            Your logo shows near the top of your storefront. A square image with a plain or transparent background looks best.
+          </p>
+
+          <div className="flex items-center gap-4">
+            <div className="relative flex-shrink-0">
+              <div className="w-20 h-20 rounded-xl overflow-hidden bg-[var(--gray-50)] border border-[var(--gray-200)] flex items-center justify-center">
+                {(formData.logoUrl || formData.logo) ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={formData.logo ? URL.createObjectURL(formData.logo) : formData.logoUrl}
+                    alt="Business logo"
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <span className="text-xs text-[var(--gray-400)] text-center px-2">No logo yet</span>
+                )}
+              </div>
+              {(formData.logoUrl || formData.logo) && (
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, logo: null, logoUrl: '' })}
+                  className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-[var(--gray-700)] text-white flex items-center justify-center hover:bg-[var(--gray-800)] transition-colors shadow-sm"
+                  aria-label="Remove logo"
+                >
+                  <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1">
+              <input
+                ref={logoFileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                onChange={async (e) => {
+                  const file = e.target.files[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  const sizeCheck = validateFileSize(file, 5);
+                  if (!sizeCheck.valid) {
+                    setError(sizeCheck.message);
+                    return;
+                  }
+                  setError(null);
+                  try {
+                    const prepared = await prepareImageForUpload(file, { maxWidth: 600, maxHeight: 600, quality: 0.9 });
+                    setFormData(prev => ({ ...prev, logo: prepared }));
+                  } catch (err) {
+                    console.warn("Logo prepare failed:", err);
+                    setError("Could not use that logo image. Try a JPG or PNG.");
+                  }
+                }}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => logoFileInputRef.current?.click()}
+                className="btn btn-secondary w-full justify-center"
+              >
+                {(formData.logoUrl || formData.logo) ? 'Change Logo' : 'Upload Logo'}
+              </button>
+              <p className="text-xs text-[var(--gray-500)] mt-2 text-center">
+                JPG or PNG, max 5MB
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Basic Info Card */}
         <div className="card bg-white p-5">
           <h3 className="text-h4 mb-4">Basic Information</h3>
