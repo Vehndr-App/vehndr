@@ -11,6 +11,7 @@ import { getVendorPlaceholderImage } from "../../../../../utils/placeholderImage
 import { generateCalendarLinks, downloadIcsFile } from "../../../../../utils/calendarLinks";
 import { isPackageListing, isServiceListing } from "../../../../../utils/listingType";
 import ProposalModal from "../../../../../components/ProposalModal";
+import FormattedText from "../../../../../components/FormattedText";
 
 // Calendar helper functions
 const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -314,7 +315,10 @@ export default function ProductPage() {
                   <span className="text-[var(--gray-500)] text-sm">/ {product.duration} min session</span>
                 )}
               </div>
-              <p className="text-[var(--gray-600)] leading-relaxed">{product.description}</p>
+              <FormattedText
+                text={product.description}
+                className="text-[var(--gray-600)] leading-relaxed"
+              />
             </div>
 
             {/* Vendor Info Card */}

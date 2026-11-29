@@ -15,6 +15,7 @@ import LocationField from "../vendor-profile/LocationField";
 import CategoryFields from "../vendor-profile/CategoryFields";
 import StripeConnectButton from "../StripeConnectButton";
 import ImageEditorModal from "../ImageEditorModal";
+import AutoGrowTextarea from "../AutoGrowTextarea";
 import {
   ONBOARDING_STEP_STORAGE_KEY,
   WIZARD_STEPS
@@ -708,12 +709,16 @@ export default function VendorSetupWizard() {
                 className="input"
                 placeholder="Item or service name"
               />
-              <textarea
+              <AutoGrowTextarea
                 value={productForm.description}
                 onChange={(e) => setProductForm((p) => ({ ...p, description: e.target.value }))}
+                rows={4}
                 className="input min-h-[110px] h-auto py-3"
                 placeholder="Short description"
               />
+              <p className="text-xs text-[var(--gray-400)] -mt-2">
+                Press Enter for a new line. Start a line with &quot;- &quot; for a bullet. Wrap text in **double stars** to make it bold.
+              </p>
               <div className="flex gap-3">
                 <input
                   type="number"

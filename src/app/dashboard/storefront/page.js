@@ -21,6 +21,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import SmartImage from "../../../components/SmartImage";
 import ImageEditorModal from "../../../components/ImageEditorModal";
+import AutoGrowTextarea from "../../../components/AutoGrowTextarea";
 import { getStorefrontUrl } from "../../../utils/storefrontLinks";
 import { getListingType, isPackageListing } from "../../../utils/listingType";
 
@@ -1432,13 +1433,16 @@ function ProductModal({ product, onSave, onClose }) {
             {/* Description */}
             <div>
               <label className="block text-sm font-semibold text-[var(--gray-700)] mb-2">Description</label>
-              <textarea
+              <AutoGrowTextarea
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 rows={3}
-                className="w-full px-4 py-3 rounded-xl bg-[var(--gray-100)] border-0 text-[var(--foreground)] placeholder:text-[var(--gray-400)] focus:ring-2 focus:ring-[var(--violet-500)] focus:bg-white transition-all resize-none"
+                className="w-full px-4 py-3 rounded-xl bg-[var(--gray-100)] border-0 text-[var(--foreground)] placeholder:text-[var(--gray-400)] focus:ring-2 focus:ring-[var(--violet-500)] focus:bg-white transition-all"
                 placeholder="Describe your item..."
               />
+              <p className="text-xs text-[var(--gray-400)] mt-1.5">
+                Press Enter for a new line. Start a line with &quot;- &quot; for a bullet. Wrap text in **double stars** to make it bold.
+              </p>
             </div>
 
             {/* Images */}

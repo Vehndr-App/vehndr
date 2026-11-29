@@ -23,6 +23,7 @@ import { getCurrentUser } from "../../../services/auth";
 import { api } from "../../../services/api";
 import { resizeImages, formatFileSize } from "../../../utils/imageResize";
 import { getListingType } from "../../../utils/listingType";
+import AutoGrowTextarea from "../../../components/AutoGrowTextarea";
 
 export default function ProductsPage() {
   return (
@@ -412,7 +413,7 @@ function ProductsInner() {
 
                 <div>
                   <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Description</label>
-                  <textarea
+                  <AutoGrowTextarea
                     required
                     value={productForm.description}
                     onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
@@ -420,6 +421,9 @@ function ProductsInner() {
                     className="input h-auto py-3"
                     placeholder="Describe your product"
                   />
+                  <p className="text-xs text-[var(--gray-400)] mt-1.5">
+                    Press Enter for a new line. Start a line with &quot;- &quot; for a bullet. Wrap text in **double stars** to make it bold.
+                  </p>
                 </div>
 
                 <div>

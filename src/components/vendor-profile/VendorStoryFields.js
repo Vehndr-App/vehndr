@@ -1,30 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
 import { EVENT_TYPES } from "../../constants/categories";
 import { prepareImageForUpload } from "../../utils/imageResize";
-
-// Textarea that grows to fit its text, so it never scrolls inside itself while typing.
-function AutoGrowTextarea({ value, className, ...props }) {
-  const ref = useRef(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
-
-  return (
-    <textarea
-      ref={ref}
-      rows={2}
-      value={value}
-      className={`${className || ""} overflow-hidden resize-none`}
-      {...props}
-    />
-  );
-}
+import AutoGrowTextarea from "../AutoGrowTextarea";
 
 const LANGUAGE_OPTIONS = [
   "English",
