@@ -458,22 +458,22 @@ export default function AdminUsersPage() {
             <div className="md:hidden divide-y divide-[var(--gray-100)]">
               {users.map((user) => (
                 <div key={user.id} className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center text-[var(--violet-600)] font-semibold">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 shrink-0 rounded-full bg-[var(--violet-100)] flex items-center justify-center text-[var(--violet-600)] font-semibold">
                         {(user.name || user.email || "?")[0].toUpperCase()}
                       </div>
-                      <div>
-                        <p className="font-medium text-[var(--foreground)]">
+                      <div className="min-w-0">
+                        <p className="font-medium text-[var(--foreground)] truncate">
                           {user.name || "No name"}
                         </p>
-                        <p className="text-sm text-[var(--gray-500)]">
+                        <p className="text-sm text-[var(--gray-500)] break-all">
                           {user.email}
                         </p>
                       </div>
                     </div>
                     <span
-                      className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
+                      className={`inline-block shrink-0 px-2 py-1 rounded-full text-xs font-medium ${
                         user.role === "admin"
                           ? "bg-red-100 text-red-700"
                           : user.role === "vendor"
@@ -486,47 +486,45 @@ export default function AdminUsersPage() {
                       {getRoleLabel(user.role)}
                     </span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-4 text-[var(--gray-500)]">
-                      <span>{user.ordersCount || 0} orders</span>
-                      <span>
-                        {user.emailVerified ? (
-                          <span className="text-green-600">Verified</span>
-                        ) : (
-                          "Unverified"
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex gap-3">
-                      {user.role !== "admin" && (
-                        <button
-                          onClick={() => handleImpersonate(user)}
-                          disabled={impersonating === user.id}
-                          className="text-amber-600 font-medium disabled:opacity-50"
-                        >
-                          {impersonating === user.id ? "..." : "Impersonate"}
-                        </button>
+                  <div className="mt-3 flex items-center gap-4 text-sm text-[var(--gray-500)]">
+                    <span>{user.ordersCount || 0} orders</span>
+                    <span>
+                      {user.emailVerified ? (
+                        <span className="text-green-600">Verified</span>
+                      ) : (
+                        "Unverified"
                       )}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                    {user.role !== "admin" && (
                       <button
-                        onClick={() => handleSendPasswordEmail(user)}
-                        disabled={sendingPasswordEmail === user.id}
-                        className="text-blue-600 font-medium disabled:opacity-50"
+                        onClick={() => handleImpersonate(user)}
+                        disabled={impersonating === user.id}
+                        className="h-10 rounded-lg border border-amber-200 bg-amber-50 text-amber-700 font-medium disabled:opacity-50"
                       >
-                        {sendingPasswordEmail === user.id ? "..." : "Password"}
+                        {impersonating === user.id ? "..." : "Impersonate"}
                       </button>
-                      <button
-                        onClick={() => openEditModal(user)}
-                        className="text-[var(--violet-600)] font-medium"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => openDeleteModal(user)}
-                        className="text-red-600 font-medium"
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    )}
+                    <button
+                      onClick={() => handleSendPasswordEmail(user)}
+                      disabled={sendingPasswordEmail === user.id}
+                      className="h-10 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-medium disabled:opacity-50"
+                    >
+                      {sendingPasswordEmail === user.id ? "Sending..." : "Password"}
+                    </button>
+                    <button
+                      onClick={() => openEditModal(user)}
+                      className="h-10 rounded-lg border border-[var(--violet-200)] bg-[var(--violet-50)] text-[var(--violet-700)] font-medium"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => openDeleteModal(user)}
+                      className="h-10 rounded-lg border border-red-200 bg-red-50 text-red-700 font-medium"
+                    >
+                      Delete
+                    </button>
                   </div>
                 </div>
               ))}
