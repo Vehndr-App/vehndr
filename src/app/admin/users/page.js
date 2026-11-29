@@ -46,6 +46,7 @@ export default function AdminUsersPage() {
 
   // Send password email
   const [sendingPasswordEmail, setSendingPasswordEmail] = useState(null);
+  const [verifyingId, setVerifyingId] = useState(null);
 
   // Available vendor categories
   const vendorCategories = VENDOR_CATEGORIES;
@@ -220,6 +221,21 @@ export default function AdminUsersPage() {
       alert(err.message || "Failed to send password email");
     } finally {
       setSendingPasswordEmail(null);
+    }
+  };
+
+  const handleVerifyEmail = async (user) => {
+    if (!confirm(`Mark ${user.name || user.email} as verified? This skips the email link.`)) return;
+
+    try {
+      setVerifyingId(user.id);
+      await api(`/api/admin/users/${user.id}/verify_email`, { method: "POST" });
+      await fetchUsers(pagination.page);
+    } catch (err) {
+      console.error("Failed to verify user", err);
+      alert(err.message || "Failed to mark as verified");
+    } finally {
+      setVerifyingId(null);
     }
   };
 
@@ -419,6 +435,15 @@ export default function AdminUsersPage() {
                         {new Date(user.createdAt).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-3 text-right">
+                        {!user.emailVerified && (
+                          <button
+                            onClick={() => handleVerifyEmail(user)}
+                            disabled={verifyingId === user.id}
+                            className="text-green-600 hover:text-green-700 text-sm font-medium mr-3 disabled:opacity-50"
+                          >
+                            {verifyingId === user.id ? "Verifying..." : "Mark verified"}
+                          </button>
+                        )}
                         {user.role !== "admin" && (
                           <button
                             onClick={() => handleImpersonate(user)}
@@ -497,6 +522,15 @@ export default function AdminUsersPage() {
                     </span>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                    {!user.emailVerified && (
+                      <button
+                        onClick={() => handleVerifyEmail(user)}
+                        disabled={verifyingId === user.id}
+                        className="col-span-2 h-10 rounded-lg border border-green-200 bg-green-50 text-green-700 font-medium disabled:opacity-50"
+                      >
+                        {verifyingId === user.id ? "Verifying..." : "Mark verified"}
+                      </button>
+                    )}
                     {user.role !== "admin" && (
                       <button
                         onClick={() => handleImpersonate(user)}
