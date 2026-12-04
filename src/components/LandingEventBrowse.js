@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -7,7 +8,7 @@ import {
   LANDING_EVENT_BROWSE,
   getLandingEventBrowse,
   getLandingVendorTypes,
-  normalizeEventType,
+  resolveLandingEventSlug,
   categorySlug,
 } from "../constants/categories";
 
@@ -35,7 +36,7 @@ function buildVendorsHref({ eventSlug, categorySlugValue, searchParams }) {
 
 export function LandingEventHeroToggles({ activeEventSlug }) {
   const searchParams = useSearchParams();
-  const active = normalizeEventType(activeEventSlug) || DEFAULT_LANDING_EVENT_SLUG;
+  const active = resolveLandingEventSlug(activeEventSlug);
 
   return (
     <div className="w-full max-w-3xl mx-auto">
@@ -86,7 +87,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
               Browse by type
             </p>
             <h2 className="text-lg font-semibold text-[var(--gray-900)] mt-1">
-              {event.label}
+              {event.slug === "all" ? "All vendors" : event.label}
             </h2>
           </div>
           {activeCatSlug && (
@@ -143,6 +144,22 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
 
 export function LandingEventPlaceholder({ eventSlug }) {
   const event = getLandingEventBrowse(eventSlug);
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !event.videoSrc) return undefined;
+
+    const tryPlay = () => {
+      el.play().catch(() => {
+        // Autoplay can be blocked; muted + playsInline usually works after load.
+      });
+    };
+
+    tryPlay();
+    el.addEventListener("canplay", tryPlay);
+    return () => el.removeEventListener("canplay", tryPlay);
+  }, [event.videoSrc, event.slug]);
 
   return (
     <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -153,13 +170,27 @@ export function LandingEventPlaceholder({ eventSlug }) {
       {event.imageSrc && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          key={event.imageSrc}
           src={event.imageSrc}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
+          className="absolute inset-0 w-full h-full object-cover"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/60" />
+      {event.videoSrc && (
+        <video
+          ref={videoRef}
+          key={event.videoSrc}
+          className="absolute inset-0 w-full h-full object-cover"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster={event.imageSrc || undefined}
+        >
+          <source src={event.videoSrc} type="video/mp4" />
+        </video>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/60 pointer-events-none" />
     </div>
   );
 }

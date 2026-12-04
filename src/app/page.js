@@ -19,9 +19,11 @@ import {
   getLandingEventBrowse,
   getLandingVendorTypes,
   getVendorCategoryLabel,
+  isLandingAllEvent,
   normalizeEventType,
   normalizeVendorCategories,
   normalizeVendorCategory,
+  resolveLandingEventSlug,
   vendorMatchesCategory,
   vendorMatchesEventType,
 } from "../constants/categories";
@@ -61,13 +63,14 @@ export default async function Home({ searchParams }) {
       : null;
   const eventDate = typeof params?.date === "string" ? params.date : null;
 
-  // Vendors mode defaults to Weddings browse
+  // Vendors mode defaults to All (video hero + broad browse)
   const landingEventSlug =
     mode === "vendors"
-      ? normalizeEventType(rawEventType) || DEFAULT_LANDING_EVENT_SLUG
+      ? resolveLandingEventSlug(rawEventType)
       : normalizeEventType(rawEventType) || null;
   const landingEvent = mode === "vendors" ? getLandingEventBrowse(landingEventSlug) : null;
   const landingVendorTypes = mode === "vendors" ? getLandingVendorTypes(landingEventSlug) : [];
+  const isAllLanding = mode === "vendors" && isLandingAllEvent(landingEventSlug);
   const categoryFilters = category ? category.split(",").filter(Boolean) : [];
 
   // Fetch data based on mode
@@ -115,10 +118,12 @@ export default async function Home({ searchParams }) {
             ]
           : [];
     } else {
-      // Browse mode: event type + locked vendor types only
-      const eventVendors = locationFiltered.filter((v) =>
-        vendorMatchesEventType(v, landingEventSlug, { requireExplicit: true })
-      );
+      // Browse mode: All = every vendor; specific event = locked event + vendor types
+      const eventVendors = isAllLanding
+        ? locationFiltered
+        : locationFiltered.filter((v) =>
+            vendorMatchesEventType(v, landingEventSlug, { requireExplicit: true })
+          );
 
       const sectionTypes = (() => {
         if (!categoryFilters.length) return landingVendorTypes;
@@ -164,11 +169,11 @@ export default async function Home({ searchParams }) {
     <div className="w-full">
       <UserTypePopup />
 
-      {/* Hero: event placeholder (vendors) or video (events) */}
+      {/* Hero: video for All / Events mode; photo placeholders for specific event types */}
       <section className="relative min-h-[78svh] sm:min-h-[70vh] flex items-center">
         <div className="absolute inset-0 bg-[var(--gray-900)] overflow-hidden">
-          {mode === "vendors" ? (
-            <LandingEventPlaceholder eventSlug={landingEventSlug} />
+          {mode === "vendors" && !isAllLanding ? (
+            <LandingEventPlaceholder key={landingEventSlug} eventSlug={landingEventSlug} />
           ) : (
             <HeroMedia
               videoSrc="/hero-video.mp4"
@@ -285,8 +290,10 @@ export default async function Home({ searchParams }) {
                   {search
                     ? `Results for "${search}"`
                     : category
-                      ? `${categoryFilters.map(getVendorCategoryLabel).join(", ")} for ${landingEvent?.label || "your event"}`
-                      : `${landingEvent?.label || "Event"} vendors`}
+                      ? `${categoryFilters.map(getVendorCategoryLabel).join(", ")}${isAllLanding ? "" : ` for ${landingEvent?.label || "your event"}`}`
+                      : isAllLanding
+                        ? "All vendors"
+                        : `${landingEvent?.label || "Event"} vendors`}
                 </h2>
                 <p className="text-sm text-[var(--gray-500)]">
                   {vendors.length} vendor{vendors.length !== 1 ? "s" : ""} {search ? "found" : "available"}

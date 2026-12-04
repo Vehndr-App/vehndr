@@ -138,13 +138,37 @@ export const HOMEPAGE_VENDOR_GROUPS = [
 ];
 
 /** Homepage Vendors-mode browse: event types → vendor-type chips (locked Dec 4, 2026). */
+export const LANDING_ALL_EVENT_SLUG = "all";
+
 export const LANDING_EVENT_BROWSE = [
+  {
+    slug: LANDING_ALL_EVENT_SLUG,
+    label: "All",
+    tagline: "Book local vendors for every part of your event",
+    icon: "✨",
+    useHeroVideo: true,
+    vendorTypeLabels: [
+      "Food & Drink",
+      "Wellness",
+      "Beauty",
+      "Fashion / Apparel",
+      "Venues",
+      "Rentals",
+      "Photo & Video",
+      "DJs / Music",
+      "Performers",
+      "Event Staff",
+      "Interactive Experiences",
+      "Speakers / Workshop Hosts",
+    ],
+  },
   {
     slug: "weddings",
     label: "Weddings",
     tagline: "Book vendors for your wedding",
     icon: "💍",
     imageSrc: "/landing/landing-weddings.jpg",
+    videoSrc: "/landing/landing-weddings.mp4",
     placeholderGradient: "linear-gradient(145deg, #4a2c3a 0%, #8b4557 42%, #c4786a 100%)",
     vendorTypeLabels: [
       "Florals",
@@ -165,6 +189,7 @@ export const LANDING_EVENT_BROWSE = [
     tagline: "Vendors for wellness events & retreats",
     icon: "🧘",
     imageSrc: "/landing/landing-wellness.jpg",
+    videoSrc: "/landing/landing-wellness.mp4",
     placeholderGradient: "linear-gradient(145deg, #1a3d36 0%, #2f6f62 45%, #7cbc9a 100%)",
     vendorTypeLabels: [
       "Wellness",
@@ -183,6 +208,7 @@ export const LANDING_EVENT_BROWSE = [
     tagline: "Food, music, and production for festivals",
     icon: "🎪",
     imageSrc: "/landing/landing-festivals.jpg",
+    videoSrc: "/landing/landing-festivals.mp4",
     placeholderGradient: "linear-gradient(145deg, #3b1d4a 0%, #6b3fa0 40%, #e07a5f 100%)",
     vendorTypeLabels: [
       "Food & Drink",
@@ -202,6 +228,7 @@ export const LANDING_EVENT_BROWSE = [
     tagline: "Book vendors for corporate events",
     icon: "💼",
     imageSrc: "/landing/landing-corporate.jpg",
+    videoSrc: "/landing/landing-corporate.mp4",
     placeholderGradient: "linear-gradient(145deg, #1e293b 0%, #334155 45%, #64748b 100%)",
     vendorTypeLabels: [
       "Catering",
@@ -221,6 +248,7 @@ export const LANDING_EVENT_BROWSE = [
     tagline: "Cake, entertainment, and more for birthdays",
     icon: "🎂",
     imageSrc: "/landing/landing-birthdays.jpg",
+    videoSrc: "/landing/landing-birthdays.mp4",
     placeholderGradient: "linear-gradient(145deg, #5b2a1a 0%, #c45c26 42%, #f0a05a 100%)",
     vendorTypeLabels: [
       "Catering",
@@ -240,6 +268,7 @@ export const LANDING_EVENT_BROWSE = [
     tagline: "Makers, food, and fashion for markets",
     icon: "🛍️",
     imageSrc: "/landing/landing-markets.jpg",
+    videoSrc: "/landing/landing-markets.mp4",
     placeholderGradient: "linear-gradient(145deg, #3d2b1f 0%, #8b6914 40%, #d4a373 100%)",
     vendorTypeLabels: [
       "Artisan Goods",
@@ -254,7 +283,7 @@ export const LANDING_EVENT_BROWSE = [
   },
 ];
 
-export const DEFAULT_LANDING_EVENT_SLUG = LANDING_EVENT_BROWSE[0].slug;
+export const DEFAULT_LANDING_EVENT_SLUG = LANDING_ALL_EVENT_SLUG;
 
 export const GENERIC_CATEGORY_LABELS = ["Other", "Uncategorized", "Services", "Service"];
 
@@ -414,8 +443,18 @@ export function vendorMatchesAnyCategory(vendorCategories = [], filters = []) {
   return activeFilters.some((filter) => vendorMatchesCategory(vendorCategories, filter));
 }
 
+export function isLandingAllEvent(slug) {
+  const value = (slug || "").toString().trim().toLowerCase();
+  return !value || value === LANDING_ALL_EVENT_SLUG || value === "all-events";
+}
+
+export function resolveLandingEventSlug(slug) {
+  if (isLandingAllEvent(slug)) return LANDING_ALL_EVENT_SLUG;
+  return normalizeEventType(slug) || DEFAULT_LANDING_EVENT_SLUG;
+}
+
 export function getLandingEventBrowse(slug) {
-  const normalized = normalizeEventType(slug) || DEFAULT_LANDING_EVENT_SLUG;
+  const normalized = resolveLandingEventSlug(slug);
   return (
     LANDING_EVENT_BROWSE.find((event) => event.slug === normalized) ||
     LANDING_EVENT_BROWSE[0]
@@ -441,7 +480,7 @@ export function getLandingVendorTypes(eventSlug) {
 }
 
 export function vendorMatchesEventType(vendor, eventTypeSlug, options = {}) {
-  if (!eventTypeSlug) return true;
+  if (!eventTypeSlug || isLandingAllEvent(eventTypeSlug)) return true;
   const requireExplicit = options.requireExplicit === true;
   const normalized = normalizeEventType(eventTypeSlug);
   const types = (vendor?.eventTypes || vendor?.event_types || [])

@@ -643,6 +643,50 @@ body {
   animation: scale-in var(--duration-slow) var(--ease-spring);
 }
 
+/* Soft Ken Burns for landing event hero photos (not used on All video) */
+@keyframes landing-ken-burns-a {
+  0%   { transform: scale(1.05) translate(0%, 0%); }
+  50%  { transform: scale(1.14) translate(-2.5%, -1.5%); }
+  100% { transform: scale(1.05) translate(0%, 0%); }
+}
+
+@keyframes landing-ken-burns-b {
+  0%   { transform: scale(1.08) translate(-1.5%, 1%); }
+  50%  { transform: scale(1.16) translate(2%, -2%); }
+  100% { transform: scale(1.08) translate(-1.5%, 1%); }
+}
+
+@keyframes landing-ken-burns-c {
+  0%   { transform: scale(1.06) translate(1.5%, -1%); }
+  50%  { transform: scale(1.15) translate(-2%, 2%); }
+  100% { transform: scale(1.06) translate(1.5%, -1%); }
+}
+
+.landing-ken-burns {
+  will-change: transform;
+  transform-origin: center center;
+}
+
+.landing-ken-burns-a {
+  animation: landing-ken-burns-a 28s ease-in-out infinite;
+}
+
+.landing-ken-burns-b {
+  animation: landing-ken-burns-b 32s ease-in-out infinite;
+}
+
+.landing-ken-burns-c {
+  animation: landing-ken-burns-c 30s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-ken-burns-a,
+  .landing-ken-burns-b,
+  .landing-ken-burns-c {
+    animation: none;
+  }
+}
+
 /* Interactive States */
 .interactive {
   transition: all var(--duration-fast) var(--ease-default);

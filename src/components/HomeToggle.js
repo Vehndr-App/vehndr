@@ -125,7 +125,9 @@ export default function HomeToggle({
 
         <p className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm">
           {mode === "vendors"
-            ? "Pick your event type, then choose the vendors you need."
+            ? landingEvent.slug === "all"
+              ? "Makers, creatives & event vendors — all in one place."
+              : "Pick your event type, then choose the vendors you need."
             : "Find events near you, RSVP, and connect with event organizers and vendors."}
         </p>
       </div>
