@@ -137,6 +137,125 @@ export const HOMEPAGE_VENDOR_GROUPS = [
   { label: "Workshops", slug: "workshops", icon: "🎤", color: "var(--violet-50)" }
 ];
 
+/** Homepage Vendors-mode browse: event types → vendor-type chips (locked Dec 4, 2026). */
+export const LANDING_EVENT_BROWSE = [
+  {
+    slug: "weddings",
+    label: "Weddings",
+    tagline: "Book vendors for your wedding",
+    icon: "💍",
+    imageSrc: "/landing/landing-weddings.jpg",
+    placeholderGradient: "linear-gradient(145deg, #4a2c3a 0%, #8b4557 42%, #c4786a 100%)",
+    vendorTypeLabels: [
+      "Florals",
+      "Photo & Video",
+      "Hair & Makeup",
+      "Catering",
+      "DJs / Music",
+      "Venues",
+      "Decor / Styling",
+      "Rentals",
+      "Event Planners",
+      "Interactive Experiences",
+    ],
+  },
+  {
+    slug: "wellness-events",
+    label: "Health & Wellness",
+    tagline: "Vendors for wellness events & retreats",
+    icon: "🧘",
+    imageSrc: "/landing/landing-wellness.jpg",
+    placeholderGradient: "linear-gradient(145deg, #1a3d36 0%, #2f6f62 45%, #7cbc9a 100%)",
+    vendorTypeLabels: [
+      "Wellness",
+      "Beauty",
+      "Speakers / Workshop Hosts",
+      "Catering",
+      "Venues",
+      "Photo & Video",
+      "Interactive Experiences",
+      "Event Staff",
+    ],
+  },
+  {
+    slug: "festivals",
+    label: "Festivals",
+    tagline: "Food, music, and production for festivals",
+    icon: "🎪",
+    imageSrc: "/landing/landing-festivals.jpg",
+    placeholderGradient: "linear-gradient(145deg, #3b1d4a 0%, #6b3fa0 40%, #e07a5f 100%)",
+    vendorTypeLabels: [
+      "Food & Drink",
+      "DJs / Music",
+      "Performers",
+      "AV / Lighting / Sound",
+      "Photo & Video",
+      "Event Staff",
+      "Security",
+      "Interactive Experiences",
+      "Brand Ambassadors",
+    ],
+  },
+  {
+    slug: "corporate-events",
+    label: "Corporate",
+    tagline: "Book vendors for corporate events",
+    icon: "💼",
+    imageSrc: "/landing/landing-corporate.jpg",
+    placeholderGradient: "linear-gradient(145deg, #1e293b 0%, #334155 45%, #64748b 100%)",
+    vendorTypeLabels: [
+      "Catering",
+      "AV / Lighting / Sound",
+      "Photo & Video",
+      "Speakers / Workshop Hosts",
+      "Event Staff",
+      "Venues",
+      "DJs / Music",
+      "Brand Ambassadors",
+      "Interactive Experiences",
+    ],
+  },
+  {
+    slug: "birthday-parties",
+    label: "Birthdays",
+    tagline: "Cake, entertainment, and more for birthdays",
+    icon: "🎂",
+    imageSrc: "/landing/landing-birthdays.jpg",
+    placeholderGradient: "linear-gradient(145deg, #5b2a1a 0%, #c45c26 42%, #f0a05a 100%)",
+    vendorTypeLabels: [
+      "Catering",
+      "Desserts / Cakes",
+      "DJs / Music",
+      "Photo & Video",
+      "Decor / Styling",
+      "Kids Entertainment",
+      "Performers",
+      "Venues",
+      "Rentals",
+    ],
+  },
+  {
+    slug: "markets-pop-ups",
+    label: "Markets",
+    tagline: "Makers, food, and fashion for markets",
+    icon: "🛍️",
+    imageSrc: "/landing/landing-markets.jpg",
+    placeholderGradient: "linear-gradient(145deg, #3d2b1f 0%, #8b6914 40%, #d4a373 100%)",
+    vendorTypeLabels: [
+      "Artisan Goods",
+      "Handmade / Craft Vendors",
+      "Food & Drink",
+      "Fashion / Apparel",
+      "Jewelry / Accessories",
+      "Beauty",
+      "Coffee / Matcha / Tea",
+      "Interactive Experiences",
+    ],
+  },
+];
+
+export const DEFAULT_LANDING_EVENT_SLUG = LANDING_EVENT_BROWSE[0].slug;
+
 export const GENERIC_CATEGORY_LABELS = ["Other", "Uncategorized", "Services", "Service"];
 
 export const CATEGORY_SYNONYMS = {
@@ -293,6 +412,45 @@ export function vendorMatchesAnyCategory(vendorCategories = [], filters = []) {
   const activeFilters = Array.isArray(filters) ? filters.filter(Boolean) : [filters].filter(Boolean);
   if (activeFilters.length === 0) return true;
   return activeFilters.some((filter) => vendorMatchesCategory(vendorCategories, filter));
+}
+
+export function getLandingEventBrowse(slug) {
+  const normalized = normalizeEventType(slug) || DEFAULT_LANDING_EVENT_SLUG;
+  return (
+    LANDING_EVENT_BROWSE.find((event) => event.slug === normalized) ||
+    LANDING_EVENT_BROWSE[0]
+  );
+}
+
+export function getLandingVendorTypes(eventSlug) {
+  const event = getLandingEventBrowse(eventSlug);
+  return (event.vendorTypeLabels || [])
+    .map((label) => {
+      const meta = getVendorCategory(label) || CATEGORY_DISPLAY[label];
+      if (!meta) {
+        return { label, slug: slugify(label), icon: "✨", color: "var(--gray-100)" };
+      }
+      return {
+        label: meta.label || label,
+        slug: meta.slug || slugify(label),
+        icon: meta.icon || "✨",
+        color: meta.color || "var(--gray-100)",
+      };
+    })
+    .filter(Boolean);
+}
+
+export function vendorMatchesEventType(vendor, eventTypeSlug, options = {}) {
+  if (!eventTypeSlug) return true;
+  const requireExplicit = options.requireExplicit === true;
+  const normalized = normalizeEventType(eventTypeSlug);
+  const types = (vendor?.eventTypes || vendor?.event_types || [])
+    .map(normalizeEventType)
+    .filter(Boolean);
+  // Blank list usually means "open to any" — except on the homepage event browse,
+  // where we only show vendors who explicitly chose that event type.
+  if (types.length === 0) return !requireExplicit;
+  return types.includes(normalized);
 }
 
 export { slugify as categorySlug };

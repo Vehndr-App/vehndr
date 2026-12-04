@@ -1,19 +1,29 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { listVendors } from "../services/vendors";
 import { api } from "../services/api";
 import FavoriteButton from "../components/FavoriteButton";
 import HeroMedia from "../components/HeroMedia";
 import HomeToggle from "../components/HomeToggle";
+import {
+  LandingEventPlaceholder,
+  LandingVendorTypeChips,
+} from "../components/LandingEventBrowse";
 import UserTypePopup from "../components/UserTypePopup";
 import VendorRatingBadge from "../components/VendorRatingBadge";
 import { getVendorPlaceholderImage } from "../utils/placeholderImages";
 import {
+  DEFAULT_LANDING_EVENT_SLUG,
   EVENT_TYPE_DISPLAY,
-  HOMEPAGE_VENDOR_GROUPS,
+  categorySlug,
+  getLandingEventBrowse,
+  getLandingVendorTypes,
   getVendorCategoryLabel,
   normalizeEventType,
   normalizeVendorCategories,
-  vendorMatchesAnyCategory
+  normalizeVendorCategory,
+  vendorMatchesCategory,
+  vendorMatchesEventType,
 } from "../constants/categories";
 import { getStorefrontPath } from "../utils/storefrontLinks";
 import { vendorMatchesServiceArea } from "../constants/serviceAreas";
@@ -44,91 +54,149 @@ export default async function Home({ searchParams }) {
   const category = typeof params?.category === "string" ? params.category : null;
   const minPrice = typeof params?.minPrice === "string" ? params.minPrice : null;
   const maxPrice = typeof params?.maxPrice === "string" ? params.maxPrice : null;
-  const eventType = typeof params?.event_type === "string"
+  const rawEventType = typeof params?.event_type === "string"
     ? params.event_type
     : typeof params?.type === "string"
       ? params.type
       : null;
   const eventDate = typeof params?.date === "string" ? params.date : null;
 
+  // Vendors mode defaults to Weddings browse
+  const landingEventSlug =
+    mode === "vendors"
+      ? normalizeEventType(rawEventType) || DEFAULT_LANDING_EVENT_SLUG
+      : normalizeEventType(rawEventType) || null;
+  const landingEvent = mode === "vendors" ? getLandingEventBrowse(landingEventSlug) : null;
+  const landingVendorTypes = mode === "vendors" ? getLandingVendorTypes(landingEventSlug) : [];
+  const categoryFilters = category ? category.split(",").filter(Boolean) : [];
+
   // Fetch data based on mode
   let vendors = [];
   let events = [];
   let allCategories = [];
+  /** @type {{ label: string, slug: string, vendors: any[] }[]} */
+  let landingSections = [];
 
   if (mode === "events") {
-    events = await listEvents({ search, type: eventType, date: eventDate, location });
+    events = await listEvents({ search, type: rawEventType, date: eventDate, location });
   } else {
-    // Fetch all vendors once; derive categories from the full list, filter client-side
-    const allVendors = await listVendors({ search, minPrice, maxPrice, location });
-    const categoryFilters = category ? category.split(",").filter(Boolean) : [];
+    const allVendors = await listVendors({
+      search,
+      minPrice,
+      maxPrice,
+      location,
+    });
     allCategories = Array.from(
       new Set(allVendors.flatMap((v) => normalizeVendorCategories(v.categories ?? [])))
     ).sort();
-    vendors = allVendors.filter((v) => {
-      if (category && !vendorMatchesAnyCategory(v.categories ?? [], categoryFilters)) return false;
+
+    const locationFiltered = allVendors.filter((v) => {
       if (location && !vendorMatchesServiceArea(v, location)) return false;
       return true;
     });
+
+    // Keyword search: show broad matches (don't hide behind event-type browse rules)
+    if (search) {
+      let searchVendors = locationFiltered;
+      if (categoryFilters.length) {
+        searchVendors = searchVendors.filter((v) =>
+          categoryFilters.some((filter) => vendorMatchesCategory(v.categories ?? [], filter))
+        );
+      }
+      vendors = searchVendors;
+      landingSections =
+        searchVendors.length > 0
+          ? [
+              {
+                label: `Results for “${search}”`,
+                slug: "search-results",
+                vendors: searchVendors,
+              },
+            ]
+          : [];
+    } else {
+      // Browse mode: event type + locked vendor types only
+      const eventVendors = locationFiltered.filter((v) =>
+        vendorMatchesEventType(v, landingEventSlug, { requireExplicit: true })
+      );
+
+      const sectionTypes = (() => {
+        if (!categoryFilters.length) return landingVendorTypes;
+        const matched = landingVendorTypes.filter((type) =>
+          categoryFilters.some((filter) => {
+            const normalized = normalizeVendorCategory(filter);
+            return type.slug === categorySlug(filter) || type.label === normalized;
+          })
+        );
+        return matched.length > 0
+          ? matched
+          : categoryFilters.map((filter) => ({
+              label: getVendorCategoryLabel(filter),
+              slug: categorySlug(filter),
+            }));
+      })();
+
+      landingSections = sectionTypes
+        .map((type) => ({
+          label: type.label,
+          slug: type.slug,
+          vendors: eventVendors.filter((v) =>
+            vendorMatchesCategory(v.categories ?? [], type.label)
+          ),
+        }))
+        .filter((section) => section.vendors.length > 0);
+
+      const seen = new Set();
+      vendors = [];
+      landingSections.forEach((section) => {
+        section.vendors.forEach((vendor) => {
+          if (seen.has(vendor.id)) return;
+          seen.add(vendor.id);
+          vendors.push(vendor);
+        });
+      });
+    }
   }
 
-  // Group vendors by category
-  const vendorsByCategory = vendors.reduce((acc, vendor) => {
-    const categories = normalizeVendorCategories(vendor.categories ?? []);
-    categories.forEach((cat) => {
-      if (!acc[cat]) {
-        acc[cat] = [];
-      }
-      acc[cat].push(vendor);
-    });
-    return acc;
-  }, {});
-
-  // If a category is selected, only show that category
-  const categoryFilters = category ? category.split(",").filter(Boolean) : [];
-  const sortedCategories = category
-    ? Array.from(new Set(vendors.flatMap((vendor) => normalizeVendorCategories(vendor.categories ?? [])))).sort()
-    : Object.keys(vendorsByCategory).sort();
+  const eventType = mode === "events" ? rawEventType : landingEventSlug;
 
   return (
     <div className="w-full">
       <UserTypePopup />
 
-      {/* Hero: full-bleed video with floating search (Beacons-style) */}
+      {/* Hero: event placeholder (vendors) or video (events) */}
       <section className="relative min-h-[78svh] sm:min-h-[70vh] flex items-center">
         <div className="absolute inset-0 bg-[var(--gray-900)] overflow-hidden">
-          <HeroMedia
-            videoSrc="/hero-video.mp4"
-            imageSrc="/hero-image.jpg"
-            overlayOpacity={0.5}
-          />
+          {mode === "vendors" ? (
+            <LandingEventPlaceholder eventSlug={landingEventSlug} />
+          ) : (
+            <HeroMedia
+              videoSrc="/hero-video.mp4"
+              imageSrc="/hero-image.jpg"
+              overlayOpacity={0.5}
+            />
+          )}
         </div>
 
         <div className="relative w-full mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16">
-          <HomeToggle categories={allCategories} initialMode={mode} />
+          <Suspense fallback={null}>
+            <HomeToggle
+              categories={allCategories}
+              initialMode={mode}
+              activeEventSlug={landingEventSlug}
+            />
+          </Suspense>
         </div>
       </section>
 
-      {/* Quick Actions - Category Icons */}
+      {/* Vendor-type chips for the selected event */}
       {mode === "vendors" && (
-        <section className="bg-white border-b border-[var(--gray-100)]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5">
-            <div className="scroll-horizontal scrollbar-hide gap-4 -mx-4 px-4">
-              {HOMEPAGE_VENDOR_GROUPS.map((group) => {
-                return (
-                  <QuickActionCard
-                    key={group.slug}
-                    href={group.href || `/vendors?category=${encodeURIComponent(group.slug)}`}
-                    icon={group.icon}
-                    label={group.label}
-                    color={group.color}
-                    badge={group.slug === "food-drink" ? "Popular" : undefined}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <Suspense fallback={null}>
+          <LandingVendorTypeChips
+            activeEventSlug={landingEventSlug}
+            activeCategory={category}
+          />
+        </Suspense>
       )}
 
       {/* Event Quick Actions */}
@@ -151,19 +219,26 @@ export default async function Home({ searchParams }) {
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm text-[var(--gray-500)]">Active filters:</span>
               {search && (
-                <FilterBadge label={`"${search}"`} href="/" />
-              )}
-              {categoryFilters.map((cat) => (
-                <FilterBadge key={cat} label={getVendorCategoryLabel(cat)} href={search ? `/?search=${encodeURIComponent(search)}` : "/"} />
-              ))}
-              {(minPrice || maxPrice) && (
-                <FilterBadge 
-                  label={`$${minPrice || '0'} - $${maxPrice || '∞'}`} 
-                  href={category ? `/?category=${encodeURIComponent(category)}` : "/"}
+                <FilterBadge
+                  label={`"${search}"`}
+                  href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}`}
                 />
               )}
-              <Link 
-                href="/" 
+              {categoryFilters.map((cat) => (
+                <FilterBadge
+                  key={cat}
+                  label={getVendorCategoryLabel(cat)}
+                  href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}${search ? `&search=${encodeURIComponent(search)}` : ""}`}
+                />
+              ))}
+              {(minPrice || maxPrice) && (
+                <FilterBadge
+                  label={`$${minPrice || "0"} - $${maxPrice || "∞"}`}
+                  href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
+                />
+              )}
+              <Link
+                href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}`}
                 className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] ml-2"
               >
                 Clear all
@@ -207,18 +282,18 @@ export default async function Home({ searchParams }) {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-[var(--gray-900)]">
-                  {search 
-                    ? `Results for "${search}"` 
-                    : category 
-                      ? `${categoryFilters.map(getVendorCategoryLabel).join(", ")} Vendors` 
-                      : "All Vendors"}
+                  {search
+                    ? `Results for "${search}"`
+                    : category
+                      ? `${categoryFilters.map(getVendorCategoryLabel).join(", ")} for ${landingEvent?.label || "your event"}`
+                      : `${landingEvent?.label || "Event"} vendors`}
                 </h2>
                 <p className="text-sm text-[var(--gray-500)]">
-                  {vendors.length} vendor{vendors.length !== 1 ? 's' : ''} {search ? 'found' : 'available'}
+                  {vendors.length} vendor{vendors.length !== 1 ? "s" : ""} {search ? "found" : "available"}
                 </p>
               </div>
               <Link
-                href="/vendors"
+                href={`/vendors?event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
                 className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
               >
                 View all →
@@ -226,19 +301,42 @@ export default async function Home({ searchParams }) {
             </div>
           </div>
 
-          {/* Vendors by Category */}
+          {/* Vendors grouped only by locked vendor types for this event */}
           <div className="space-y-10">
-            {sortedCategories.length > 0 ? (
-              sortedCategories.map((cat) => (
+            {landingSections.length > 0 ? (
+              landingSections.map((section) => (
                 <CategorySection
-                  key={cat}
-                  category={cat}
-                  vendors={vendorsByCategory[cat]}
+                  key={section.slug}
+                  category={section.label}
+                  vendors={section.vendors}
+                  eventTypeSlug={search ? null : landingEventSlug}
+                  moreHref={
+                    search
+                      ? `/vendors?search=${encodeURIComponent(search)}`
+                      : undefined
+                  }
                 />
               ))
             ) : (
               <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                <EmptyState type="vendors" />
+                <EmptyState
+                  type="vendors"
+                  title={
+                    search
+                      ? `No results for “${search}”`
+                      : `No ${landingEvent?.label || "event"} vendors yet`
+                  }
+                  message={
+                    search
+                      ? "Try another keyword, a shorter word, or clear filters. Search checks vendor names, categories, and products."
+                      : "Only vendors who marked this event type and one of the vendor types above show up here. Try another event type or chip."
+                  }
+                  clearHref={
+                    search
+                      ? `/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}`
+                      : `/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}`
+                  }
+                />
               </div>
             )}
           </div>
@@ -327,7 +425,13 @@ function FilterBadge({ label, href }) {
   );
 }
 
-function CategorySection({ category, vendors }) {
+function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefProp }) {
+  const moreHref =
+    moreHrefProp ||
+    (eventTypeSlug
+      ? `/vendors?event_type=${encodeURIComponent(eventTypeSlug)}&category=${encodeURIComponent(category)}`
+      : `/vendors?category=${encodeURIComponent(category)}`);
+
   return (
     <section className="animate-slide-up mx-auto max-w-6xl px-4 sm:px-6">
       <div className="flex items-center justify-between mb-4">
@@ -335,7 +439,7 @@ function CategorySection({ category, vendors }) {
           {category}
         </h3>
         <Link
-          href={`/vendors?category=${encodeURIComponent(category)}`}
+          href={moreHref}
           className="flex items-center gap-1 text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
         >
           {vendors.length} vendors
@@ -516,9 +620,14 @@ function EventCard({ event, index }) {
   );
 }
 
-function EmptyState({ type = "vendors" }) {
+function EmptyState({
+  type = "vendors",
+  title,
+  message,
+  clearHref,
+}) {
   const isEvents = type === "events";
-  
+
   return (
     <div className="text-center py-16">
       <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
@@ -532,15 +641,16 @@ function EmptyState({ type = "vendors" }) {
         )}
       </div>
       <h3 className="text-lg font-semibold text-[var(--gray-900)] mb-2">
-        {isEvents ? "No events found" : "No vendors found"}
+        {title || (isEvents ? "No events found" : "No vendors found")}
       </h3>
       <p className="text-[var(--gray-500)] mb-6 max-w-sm mx-auto">
-        {isEvents 
-          ? "Try adjusting your filters or check back later for new events."
-          : "Try adjusting your filters or browse all vendors to discover something new."}
+        {message ||
+          (isEvents
+            ? "Try adjusting your filters or check back later for new events."
+            : "Try adjusting your filters or browse all vendors to discover something new.")}
       </p>
       <Link
-        href={isEvents ? "/?mode=events" : "/"}
+        href={clearHref || (isEvents ? "/?mode=events" : "/")}
         className="btn btn-gradient inline-flex"
       >
         Clear Filters

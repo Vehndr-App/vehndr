@@ -91,23 +91,37 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
 
   const applyFilters = () => {
     const params = new URLSearchParams();
-    if (searchQuery) params.set("search", searchQuery);
-    if (eventType) params.set("event_type", eventType);
+    const mode = searchParams.get("mode") || "vendors";
+    if (basePath === "/" || basePath.startsWith("/?")) {
+      params.set("mode", mode);
+    }
+
+    const trimmedSearch = searchQuery.trim();
+    if (trimmedSearch) {
+      params.set("search", trimmedSearch);
+      // Keyword search is broad — don't lock to the current event tab
+    } else {
+      // Keep event browse context when not keyword-searching
+      const urlEventType = eventType || searchParams.get("event_type");
+      if (urlEventType) params.set("event_type", urlEventType);
+    }
+
     if (serviceArea) params.set("location", serviceArea);
     if (filters.categories && filters.categories.length > 0) {
-      params.set("category", filters.categories.join(','));
+      params.set("category", filters.categories.join(","));
     }
     if (filters.minPrice) params.set("minPrice", filters.minPrice);
     if (filters.maxPrice) params.set("maxPrice", filters.maxPrice);
     if (filters.distance) params.set("distance", filters.distance);
     if (filters.rating) params.set("rating", filters.rating);
-    if (selectedDate) params.set("date", selectedDate.toISOString().split('T')[0]);
+    if (selectedDate) params.set("date", selectedDate.toISOString().split("T")[0]);
     if (userLocation) {
       params.set("lat", userLocation.lat.toString());
       params.set("lng", userLocation.lng.toString());
     }
 
-    router.push(`${basePath}${params.toString() ? `?${params.toString()}` : ""}`);
+    const path = basePath.split("?")[0] || "/";
+    router.push(`${path}${params.toString() ? `?${params.toString()}` : ""}`);
     setIsFiltersOpen(false);
     setIsDateOpen(false);
     setIsWhereOpen(false);

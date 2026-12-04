@@ -4,7 +4,12 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import SearchFilters from "./SearchFilters";
-import { EVENT_TYPES } from "../constants/categories";
+import { LandingEventHeroToggles } from "./LandingEventBrowse";
+import {
+  DEFAULT_LANDING_EVENT_SLUG,
+  EVENT_TYPES,
+  getLandingEventBrowse,
+} from "../constants/categories";
 import {
   SERVICE_AREA_NOTE,
   SERVICE_AREA_OPTIONS,
@@ -12,12 +17,17 @@ import {
 } from "../constants/serviceAreas";
 import { useAuth } from "../contexts/AuthContext";
 
-export default function HomeToggle({ categories = [], initialMode = "vendors" }) {
+export default function HomeToggle({
+  categories = [],
+  initialMode = "vendors",
+  activeEventSlug = DEFAULT_LANDING_EVENT_SLUG,
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { loading: authLoading } = useAuth();
   const canSeeEvents = true;
   const [mode, setMode] = useState(initialMode);
+  const landingEvent = getLandingEventBrowse(activeEventSlug);
 
   // Sync mode from URL
   useEffect(() => {
@@ -52,6 +62,9 @@ export default function HomeToggle({ categories = [], initialMode = "vendors" })
     params.delete("event_type");
     params.delete("minPrice");
     params.delete("maxPrice");
+    if (newMode === "vendors") {
+      params.set("event_type", DEFAULT_LANDING_EVENT_SLUG);
+    }
     router.push(`/?${params.toString()}`);
   };
 
@@ -106,16 +119,20 @@ export default function HomeToggle({ categories = [], initialMode = "vendors" })
 
         <h1 className="font-display text-3xl sm:text-4xl md:text-5xl text-white tracking-tight mb-3 drop-shadow-md">
           {mode === "vendors"
-            ? "Book local vendors for every part of your event"
+            ? landingEvent.tagline
             : "Discover amazing events"}
         </h1>
 
         <p className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm">
           {mode === "vendors"
-            ? "Makers, creatives & event vendors — all in one place."
+            ? "Pick your event type, then choose the vendors you need."
             : "Find events near you, RSVP, and connect with event organizers and vendors."}
         </p>
       </div>
+
+      {mode === "vendors" && (
+        <LandingEventHeroToggles activeEventSlug={activeEventSlug} />
+      )}
 
       {/* Search card floats over video */}
       <div className="w-full max-w-5xl mx-auto">
