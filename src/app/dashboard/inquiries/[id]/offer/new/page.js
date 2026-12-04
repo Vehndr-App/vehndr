@@ -6,6 +6,14 @@ import Link from "next/link";
 import AuthGate from "../../../../../../components/AuthGate";
 import { getInquiry } from "../../../../../../services/inquiries";
 import { createOffer, updateOffer } from "../../../../../../services/offers";
+import {
+  AgreementNotice,
+  DepositPolicyChoice,
+  OfferAgreementSection,
+  PolicySummary,
+  cancellationPolicyText,
+  useOfferAgreementForm,
+} from "../../../../../../components/agreements/AgreementParts";
 import { marketplaceBreakdown } from "../../../../../../utils/marketplacePricing";
 import {
   OFFER_EXPIRY_ERROR,
@@ -130,8 +138,24 @@ function NewProposalInner() {
   const [totalPrice, setTotalPrice] = useState("");
   const [hasDeposit, setHasDeposit] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
-  const [depositType, setDepositType] = useState("refundable");
+  const [depositType, setDepositType] = useState("non_refundable");
   const [expiresAt, setExpiresAt] = useState("");
+
+  const agreement = useOfferAgreementForm({
+    mode: isEditing ? "edit" : isPrefilledFromChangeRequest ? "prefill" : "new",
+    offer: activeOffer || prefillOffer,
+    ready: !loading,
+  });
+  const savedDepositType = agreement.savedDepositType;
+  const agreementInitialized = agreement.initialized;
+  const hasExistingOffer = isEditing || isPrefilledFromChangeRequest;
+
+  // A brand-new offer starts with the vendor's usual cancellation choice.
+  useEffect(() => {
+    if (agreementInitialized && !hasExistingOffer && savedDepositType) {
+      setDepositType(savedDepositType);
+    }
+  }, [agreementInitialized, hasExistingOffer, savedDepositType]);
 
   // Auto-calculated remaining balance
   const remaining =
@@ -158,7 +182,7 @@ function NewProposalInner() {
           if (offer.depositCents > 0) {
             setHasDeposit(true);
             setDepositAmount((offer.depositCents / 100).toString());
-            setDepositType(offer.depositType ?? "refundable");
+            setDepositType(offer.depositType ?? "non_refundable");
           }
           if (offer.expiresAt) {
             setExpiresAt(toDatetimeLocalValue(offer.expiresAt));
@@ -201,10 +225,11 @@ function NewProposalInner() {
     };
 
     try {
+      const body = agreement.buildBody(payload);
       if (isEditing) {
-        await updateOffer(id, activeOffer.id, payload);
+        await updateOffer(id, activeOffer.id, body);
       } else {
-        await createOffer(id, payload);
+        await createOffer(id, body);
       }
       router.push(`/dashboard/inquiries/${id}`);
     } catch (err) {
@@ -342,7 +367,7 @@ function NewProposalInner() {
               </label>
 
               {hasDeposit && (
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 space-y-4">
                   <div>
                     <label className="block text-xs font-medium text-[var(--gray-600)] mb-1.5">Deposit Amount</label>
                     <div className="relative">
@@ -359,26 +384,7 @@ function NewProposalInner() {
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[var(--gray-600)] mb-1.5">Deposit Type</label>
-                    <div className="flex gap-2">
-                      {["refundable", "non_refundable"].map((type) => (
-                        <button
-                          key={type}
-                          type="button"
-                          onClick={() => setDepositType(type)}
-                          className="flex-1 py-2 text-xs font-medium rounded-[var(--radius-md)] border transition-colors"
-                          style={{
-                            borderColor: depositType === type ? "var(--violet-400)" : "var(--gray-200)",
-                            background: depositType === type ? "var(--violet-50)" : "white",
-                            color: depositType === type ? "var(--violet-700)" : "var(--gray-500)",
-                          }}
-                        >
-                          {type === "refundable" ? "Refundable" : "Non-refundable"}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <DepositPolicyChoice value={depositType} onChange={setDepositType} />
                 </div>
               )}
             </div>
@@ -393,6 +399,15 @@ function NewProposalInner() {
               </span>
             </div>
           )}
+
+          <PolicySummary
+            agreement={agreement}
+            policyText={cancellationPolicyText({
+              proposalType,
+              depositType,
+              hasDeposit: proposalType === "cash" && hasDeposit,
+            })}
+          />
         </div>
 
         {/* Description */}
@@ -424,6 +439,8 @@ function NewProposalInner() {
           <p className="mt-1.5 text-xs text-[var(--gray-400)]">Earliest expiry is 12 hours from now.</p>
         </div>
 
+        <OfferAgreementSection agreement={agreement} />
+
         {error && (
           <p className="text-sm text-[var(--error)] text-center px-2">{error}</p>
         )}
@@ -439,9 +456,10 @@ function NewProposalInner() {
               ? "Updating…"
               : "Sending…"
             : isEditing
-            ? "Update Proposal"
-            : "Send Proposal"}
+            ? (agreement.active ? "Agree & Update Proposal" : "Update Proposal")
+            : (agreement.active ? "Agree & Send Proposal" : "Send Proposal")}
         </button>
+        {agreement.active && <AgreementNotice action="sending this proposal" className="text-center" />}
       </form>
     </div>
   );

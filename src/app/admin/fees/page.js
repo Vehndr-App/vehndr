@@ -24,6 +24,11 @@ export default function AdminFeesPage() {
   const [savingFixed, setSavingFixed] = useState(false);
   const [saveFixedError, setSaveFixedError] = useState(null);
 
+  // Signed booking agreements switch
+  const [agreementsRequired, setAgreementsRequired] = useState(false);
+  const [savingAgreements, setSavingAgreements] = useState(false);
+  const [agreementsError, setAgreementsError] = useState(null);
+
   // Vendor fee rates state
   const [feeRates, setFeeRates] = useState([]);
   const [ratesLoading, setRatesLoading] = useState(true);
@@ -35,6 +40,7 @@ export default function AdminFeesPage() {
       const res = await api("/api/admin/settings");
       setPlatformFee(res.platformFeePercent);
       setFixedCents(res.platformFeeFixedCents);
+      setAgreementsRequired(res.agreementsRequired === true);
       setSettingsError(null);
     } catch (err) {
       setSettingsError(err.message || "Failed to load settings");
@@ -126,6 +132,27 @@ export default function AdminFeesPage() {
       setSaveFixedError(err.message || "Failed to save");
     } finally {
       setSavingFixed(false);
+    }
+  };
+
+  const toggleAgreements = async () => {
+    const next = !agreementsRequired;
+    const message = next
+      ? "Turn ON signed agreements? From now on, every new offer needs a cancellation policy and a signature from both sides."
+      : "Turn OFF signed agreements? New offers will go back to being accepted without signatures. Offers already signed keep their agreements.";
+    if (!window.confirm(message)) return;
+    try {
+      setSavingAgreements(true);
+      setAgreementsError(null);
+      const res = await api("/api/admin/settings", {
+        method: "PATCH",
+        body: { agreementsRequired: next },
+      });
+      setAgreementsRequired(res.agreementsRequired === true);
+    } catch (err) {
+      setAgreementsError(err.message || "Failed to save");
+    } finally {
+      setSavingAgreements(false);
     }
   };
 
@@ -249,6 +276,30 @@ export default function AdminFeesPage() {
             </div>
           </>
         )}
+      </div>
+
+      {/* Signed agreements switch */}
+      <div className="bg-white rounded-2xl border border-[var(--gray-200)] p-6 mb-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1">
+            <h2 className="text-base font-semibold text-[var(--gray-900)]">Require signed booking agreements</h2>
+            <p className="text-xs text-[var(--gray-500)] mt-0.5">
+              When on, every new offer must include a cancellation policy, and both the sender and the person accepting must sign. Offers made before this was turned on are not affected.
+            </p>
+            <p className="mt-2 text-sm font-semibold" style={{ color: agreementsRequired ? "var(--mint-700, #15803d)" : "var(--gray-500)" }}>
+              {agreementsRequired ? "On" : "Off"}
+            </p>
+            {agreementsError && <p className="text-xs text-red-600 mt-1">{agreementsError}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={toggleAgreements}
+            disabled={savingAgreements || settingsLoading}
+            className="flex-shrink-0 px-4 py-2 text-sm font-medium text-[var(--gray-700)] border border-[var(--gray-300)] rounded-lg hover:bg-[var(--gray-50)] disabled:opacity-50 transition-colors"
+          >
+            {savingAgreements ? "Saving…" : agreementsRequired ? "Turn off" : "Turn on"}
+          </button>
+        </div>
       </div>
 
       {/* Vendor Fee Overrides Section */}

@@ -5,6 +5,19 @@ export async function listOffers(inquiryId) {
   return res?.offers ?? [];
 }
 
+// Offers are sent as plain JSON, unless a PDF contract is attached, in which case the
+// same fields go as a form upload. Empty values are sent as "" in that case.
+export function buildOfferBody(data, { pdfFile } = {}) {
+  if (!pdfFile) return data;
+  const form = new FormData();
+  Object.entries(data).forEach(([key, value]) => {
+    if (value === undefined) return;
+    form.append(key, value === null ? "" : String(value));
+  });
+  form.append("terms_pdf", pdfFile);
+  return form;
+}
+
 export async function createOffer(inquiryId, data) {
   return api(`/api/inquiries/${inquiryId}/offers`, {
     method: "POST",
@@ -19,9 +32,11 @@ export async function updateOffer(inquiryId, offerId, data) {
   });
 }
 
-export async function acceptOffer(inquiryId, offerId) {
+// Accepting an offer that has an agreement means signing it: pass the typed name.
+export async function acceptOffer(inquiryId, offerId, { signedName } = {}) {
   return api(`/api/inquiries/${inquiryId}/offers/${offerId}/accept`, {
     method: "PATCH",
+    body: signedName ? { signed_name: signedName, agree: true } : undefined,
   });
 }
 
@@ -35,4 +50,9 @@ export async function withdrawOffer(inquiryId, offerId) {
   return api(`/api/inquiries/${inquiryId}/offers/${offerId}/withdraw`, {
     method: "PATCH",
   });
+}
+
+export async function getOfferAgreement(inquiryId, offerId) {
+  const res = await api(`/api/inquiries/${inquiryId}/offers/${offerId}/agreement`);
+  return res?.agreement ?? null;
 }

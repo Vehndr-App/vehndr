@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../../contexts/AuthContext";
+import { AgreementLink, AgreementSummary, SignAgreementModal } from "../../../../components/agreements/AgreementParts";
 import { listOffers, acceptOffer, declineOffer } from "../../../../services/offers";
 import { getInquiry, sendMessage, updateInquiryTip } from "../../../../services/inquiries";
 import { marketplaceBreakdown, marketplaceChargeTotalCents } from "../../../../utils/marketplacePricing";
@@ -607,6 +608,7 @@ export default function OfferPage() {
   const [inquiry,             setInquiry]             = useState(null);
   const [loading,             setLoading]             = useState(true);
   const [accepting,           setAccepting]           = useState(false);
+  const [showSign,            setShowSign]            = useState(false);
   const [declining,           setDeclining]           = useState(false);
   const [declined,            setDeclined]            = useState(false);
   const [showRequestChanges,  setShowRequestChanges]  = useState(false);
@@ -628,13 +630,25 @@ export default function OfferPage() {
       .finally(() => setLoading(false));
   }, [user, router, refreshOfferState]);
 
-  async function handleAccept() {
+  // Offers with an agreement need a signature first; others accept right away.
+  function handleAccept() {
+    const active = offers.find((o) => o.isActive);
+    if (!active) return;
+    setError(null);
+    if (active.requiresAgreement) {
+      setShowSign(true);
+    } else {
+      doAccept();
+    }
+  }
+
+  async function doAccept(signedName) {
     const active = offers.find((o) => o.isActive);
     if (!active) return;
     setAccepting(true);
     setError(null);
     try {
-      await acceptOffer(inquiryId, active.id);
+      await acceptOffer(inquiryId, active.id, { signedName });
       if (active.proposalType === "cash") {
         router.push(`/messages/${inquiryId}/checkout`);
       } else {
@@ -772,6 +786,23 @@ export default function OfferPage() {
                 accepting={accepting}
                 declining={declining}
                 actionsInFooter={isActivePending}
+              />
+
+              {activeOffer.requiresAgreement && (
+                <div className="bg-white rounded-[var(--radius-xl)] border border-[var(--gray-100)] p-4 space-y-3">
+                  <p className="text-sm font-semibold text-[var(--gray-800)]">Cancellation &amp; terms</p>
+                  <AgreementSummary offer={activeOffer} />
+                  <AgreementLink inquiryId={inquiryId} offer={activeOffer} />
+                </div>
+              )}
+
+              <SignAgreementModal
+                open={showSign}
+                offer={activeOffer}
+                busy={accepting}
+                error={error}
+                onClose={() => setShowSign(false)}
+                onConfirm={({ signedName }) => doAccept(signedName)}
               />
 
               <OfferVersionHistory

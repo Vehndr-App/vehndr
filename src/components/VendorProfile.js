@@ -23,6 +23,7 @@ import GuidanceModal from "./GuidanceModal";
 import LocationField from "./vendor-profile/LocationField";
 import VendorStoryFields from "./vendor-profile/VendorStoryFields";
 import TaxJurisdictionSettings from "./TaxJurisdictionSettings";
+import { PolicyPicker } from "./agreements/AgreementParts";
 import { parseUsStateCodeFromLocation } from "../utils/vendorMarketplace";
 import {
   CATEGORY_DISPLAY,
@@ -100,6 +101,7 @@ export default function VendorProfile({ user, onSuccess }) {
     bookingAcceptsTrade: false,
     bookingAcceptsPaid: false,
     bookingStartingFeeDollars: "",
+    defaultDepositType: "non_refundable",
     yearsInBusiness: "",
     bestFor: [],
     languagesSpoken: [],
@@ -200,6 +202,7 @@ export default function VendorProfile({ user, onSuccess }) {
           const cents = vendorData.bookingStartingFeeCents ?? vendorData.booking_starting_fee_cents;
           return cents != null && cents > 0 ? String(cents / 100) : "";
         })(),
+        defaultDepositType: vendorData.defaultDepositType || "non_refundable",
         yearsInBusiness:
           vendorData.yearsInBusiness ?? vendorData.years_in_business ?? "",
         bestFor: vendorData.bestFor || vendorData.best_for || [],
@@ -297,6 +300,8 @@ export default function VendorProfile({ user, onSuccess }) {
       } else {
         formDataToSend.append('vendor[booking_starting_fee_cents]', '');
       }
+
+      formDataToSend.append('vendor[default_deposit_type]', formData.defaultDepositType || 'non_refundable');
 
       if (formData.yearsInBusiness === "" || formData.yearsInBusiness == null) {
         formDataToSend.append("vendor[years_in_business]", "");
@@ -491,7 +496,8 @@ export default function VendorProfile({ user, onSuccess }) {
         bookingStartingFeeDollars: (() => {
           const cents = resultData.bookingStartingFeeCents ?? resultData.booking_starting_fee_cents;
           return cents != null && cents > 0 ? String(cents / 100) : "";
-        })()
+        })(),
+        defaultDepositType: resultData.defaultDepositType || "non_refundable"
       }));
       const nextGalleryItems = (resultData.galleryImagesData ||
         (resultData.galleryImages || []).map((url, i) => ({ id: `legacy_${i}`, url }))
@@ -1524,6 +1530,19 @@ export default function VendorProfile({ user, onSuccess }) {
               </p>
             </div>
           )}
+        </div>
+
+        <div className="card bg-white p-5">
+          <h3 className="text-h4 mb-2">Your Cancellation Policy</h3>
+          <p className="text-sm text-[var(--gray-500)] mb-4">
+            Every booking offer you send includes a cancellation policy that both sides agree to. Pick your usual choice here and it will be filled in for you each time. You can still change it on any offer.
+          </p>
+
+          <p className="text-sm font-semibold text-[var(--gray-700)] mb-1.5">Usual cancellation policy</p>
+          <PolicyPicker
+            value={formData.defaultDepositType}
+            onChange={(value) => setFormData((prev) => ({ ...prev, defaultDepositType: value }))}
+          />
         </div>
 
         {/* Processing indicator */}

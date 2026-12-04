@@ -8,6 +8,12 @@ import CancelBookingModal from "../../../../components/CancelBookingModal";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
 import { getInquiry, declineInquiry, requestFinalPayment } from "../../../../services/inquiries";
 import { listOffers, createOffer, withdrawOffer } from "../../../../services/offers";
+import {
+  AgreementLink,
+  SignAgreementModal,
+  useAgreementsRequired,
+  useVendorBookingTerms,
+} from "../../../../components/agreements/AgreementParts";
 import { marketplaceBreakdown, vendorBoothBreakdown } from "../../../../utils/marketplacePricing";
 import { formatSalesTaxLabel, taxVendorFromInquiry, vendorTaxOptions } from "../../../../utils/salesTaxRates";
 
@@ -880,6 +886,10 @@ function VendorInquiryDetailInner() {
   const [declining,      setDeclining]      = useState(false);
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [accepting,      setAccepting]      = useState(false);
+  const [showQuickSign,  setShowQuickSign]  = useState(false);
+  const [quickSignError, setQuickSignError] = useState(null);
+  const agreementsRequired = useAgreementsRequired();
+  const savedTerms = useVendorBookingTerms();
   const [withdrawing,    setWithdrawing]    = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [requestingFinalPayment, setRequestingFinalPayment] = useState(false);
@@ -923,16 +933,41 @@ function VendorInquiryDetailInner() {
     finally { setRequestingFinalPayment(false); }
   }
 
-  async function handleQuickAccept() {
+  function quickAcceptTerms() {
+    const ct = inquiry?.coordinatorType;
+    const proposalType = ct === "charges_fees" ? "product" : ct === "no_fees" ? "both" : "cash";
+    const amount = proposalType === "product" ? (inquiry?.vendingFeeCents || 0) : (inquiry?.budgetCents || 0);
+    return { proposalType, amount };
+  }
+
+  // With signed agreements on, accepting the coordinator's terms means signing first.
+  function handleQuickAccept() {
+    setQuickSignError(null);
+    if (agreementsRequired.required) {
+      setShowQuickSign(true);
+    } else {
+      submitQuickAccept();
+    }
+  }
+
+  async function submitQuickAccept(signedName) {
     setAccepting(true);
+    setQuickSignError(null);
     try {
-      const ct = inquiry?.coordinatorType;
-      const proposalType = ct === "charges_fees" ? "product" : ct === "no_fees" ? "both" : "cash";
-      const amount = proposalType === "product" ? (inquiry?.vendingFeeCents || 0) : (inquiry?.budgetCents || 0);
-      await createOffer(id, { proposal_type: proposalType, total_price_cents: amount });
+      const { proposalType, amount } = quickAcceptTerms();
+      const payload = { proposal_type: proposalType, total_price_cents: amount };
+      if (signedName) {
+        payload.signed_name = signedName;
+        payload.agree = true;
+      }
+      await createOffer(id, payload);
+      setShowQuickSign(false);
       const [inq, list] = await Promise.all([getInquiry(id), listOffers(id)]);
       setInquiry(inq); setOffers(Array.isArray(list) ? list : []);
-    } catch (e) { alert(e.message || "Failed to create offer."); }
+    } catch (e) {
+      if (signedName) setQuickSignError(e.message || "Failed to create offer.");
+      else alert(e.message || "Failed to create offer.");
+    }
     finally { setAccepting(false); }
   }
 
@@ -966,7 +1001,10 @@ function VendorInquiryDetailInner() {
   const fresh            = isRecent(submittedAt);
 
   const vendorPaid     = hasOffer && activeOffer?.proposalType === "product" && status === "scheduled" && !isCancelled;
-  const needsVendorPay = hasOffer && activeOffer?.proposalType === "product" && status !== "scheduled" && !isCancelled;
+  // With a signed agreement, the organizer has to sign (accept) before the vendor can pay.
+  const awaitingOrganizerSign = hasOffer && activeOffer?.proposalType === "product" && activeOffer?.requiresAgreement
+    && activeOffer?.status === "pending" && !activeOffer?.createdByCoordinator && status !== "scheduled" && !isCancelled;
+  const needsVendorPay = hasOffer && activeOffer?.proposalType === "product" && status !== "scheduled" && !isCancelled && !awaitingOrganizerSign;
   const cashPending    = offerAccepted && activeOffer?.proposalType === "cash" && !isConfirmed && !isCancelled;
   const freeConfirmed  = offerAccepted && activeOffer?.proposalType === "both" && !isCancelled;
   const canWithdraw    = hasOffer && !offerAccepted && !offerDeclined && !isExpired && !isVendorDeclined && !isCancelled;
@@ -1048,6 +1086,21 @@ function VendorInquiryDetailInner() {
           />
         )}
 
+        <SignAgreementModal
+          open={showQuickSign}
+          title="Review and accept"
+          confirmLabel="Agree & accept"
+          offer={{
+            proposalType: quickAcceptTerms().proposalType,
+            depositType: savedTerms.defaultDepositType,
+            depositCents: 0,
+          }}
+          busy={accepting}
+          error={quickSignError}
+          onClose={() => setShowQuickSign(false)}
+          onConfirm={({ signedName }) => submitQuickAccept(signedName)}
+        />
+
         {/* 1. Hero — pipeline + customer + actions */}
         <HeroCard
           customer={customer} event={event} status={status}
@@ -1071,6 +1124,12 @@ function VendorInquiryDetailInner() {
           onRequestFinalPayment={handleRequestFinalPayment}
           id={id} collectTax={collectTax} taxRate={taxRate}
         />
+
+        {displayOffer?.requiresAgreement && (
+          <div className="px-1">
+            <AgreementLink inquiryId={id} offer={displayOffer} />
+          </div>
+        )}
 
         {/* 2a. Earnings confirmed card — after offer is accepted/booked */}
         {(offerAccepted || isConfirmed) && displayOffer?.proposalType === "cash" && coordinatorType === "hiring_vendor" && (
@@ -1188,6 +1247,15 @@ function VendorInquiryDetailInner() {
               <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
             </svg>
             <p className="text-[13px] font-semibold text-[var(--gray-600)]">You declined this inquiry</p>
+          </div>
+        )}
+
+        {awaitingOrganizerSign && (
+          <div className="px-5 py-4 rounded-2xl bg-[var(--amber-50)] border border-[var(--amber-100,#fde68a)]">
+            <p className="text-sm font-semibold text-[var(--amber-700)]">Waiting for the organizer to sign</p>
+            <p className="text-xs text-[var(--amber-700)] mt-0.5">
+              You signed the agreement. Once the organizer reviews and signs it, you can pay your booth fee.
+            </p>
           </div>
         )}
 

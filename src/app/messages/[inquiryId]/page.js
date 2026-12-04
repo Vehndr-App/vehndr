@@ -8,6 +8,16 @@ import { listOffers, createOffer, updateOffer, acceptOffer, declineOffer } from 
 import { getEvent } from "../../../services/events";
 import Link from "next/link";
 import {
+  AgreementLink,
+  AgreementNotice,
+  DepositPolicyChoice,
+  OfferAgreementSection,
+  PolicySummary,
+  SignAgreementModal,
+  cancellationPolicyText,
+  useOfferAgreementForm,
+} from "../../../components/agreements/AgreementParts";
+import {
   marketplaceChargeTotalCents,
   marketplacePayerFeeCents,
   marketplaceRecipientPayoutCents,
@@ -324,7 +334,7 @@ function StatusTimeline({ inquiry }) {
 
 // ─── Offer Card (in message stream) ──────────────────────────────────────────
 
-function OfferCard({ offer }) {
+function OfferCard({ offer, inquiryId }) {
   const statusConfig = {
     pending:  { label: "Awaiting review", style: "bg-[var(--amber-50)] text-[var(--amber-700)]" },
     accepted: { label: "Accepted",        style: "bg-[var(--mint-50)] text-[var(--mint-700)]"   },
@@ -353,6 +363,7 @@ function OfferCard({ offer }) {
         {offer.description && (
           <p className="text-sm text-[var(--gray-500)] mt-2 leading-relaxed">{offer.description}</p>
         )}
+        <AgreementLink inquiryId={inquiryId} offer={offer} className="mt-2" />
       </div>
     </div>
   );
@@ -373,6 +384,20 @@ function OfferForm({ inquiryId, existingOffer, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError]   = useState(null);
 
+  const agreement = useOfferAgreementForm({
+    mode: isRevision ? "edit" : "new",
+    offer: isRevision ? existingOffer : null,
+  });
+  const savedDepositType = agreement.savedDepositType;
+  const agreementInitialized = agreement.initialized;
+
+  // A brand-new offer starts with the vendor's usual cancellation choice.
+  useEffect(() => {
+    if (agreementInitialized && !isRevision && savedDepositType) {
+      setForm((prev) => ({ ...prev, depositType: savedDepositType }));
+    }
+  }, [agreementInitialized, isRevision, savedDepositType]);
+
   const hasDeposit    = form.depositAmount && parseFloat(form.depositAmount) > 0;
   const totalCents    = dollarsToC(form.totalPrice);
   const depositCents  = hasDeposit ? dollarsToC(form.depositAmount) : null;
@@ -387,7 +412,6 @@ function OfferForm({ inquiryId, existingOffer, onSaved }) {
     if (!totalCents || totalCents <= 0)             { setError("Total price is required."); return; }
     if (depositCents && depositCents >= totalCents) { setError("Deposit must be less than total."); return; }
     if (offerExpiryTooSoon(form.expiresAt))         { setError(OFFER_EXPIRY_ERROR); return; }
-
     setSaving(true);
     setError(null);
 
@@ -401,10 +425,11 @@ function OfferForm({ inquiryId, existingOffer, onSaved }) {
     };
 
     try {
+      const body = agreement.buildBody(payload);
       if (isRevision) {
-        await updateOffer(inquiryId, existingOffer.id, payload);
+        await updateOffer(inquiryId, existingOffer.id, body);
       } else {
-        await createOffer(inquiryId, payload);
+        await createOffer(inquiryId, body);
       }
       onSaved();
     } catch (err) {
@@ -472,28 +497,18 @@ function OfferForm({ inquiryId, existingOffer, onSaved }) {
         )}
       </div>
 
-      {/* Deposit type */}
+      {/* Deposit cancellation policy */}
       {hasDeposit && (
-        <div>
-          <label className={labelClass}>Deposit type</label>
-          <div className="flex gap-2">
-            {["non_refundable", "refundable"].map((type) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => set("depositType", type)}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-semibold border transition-all tracking-wide ${
-                  form.depositType === type
-                    ? "border-[var(--violet-300)] bg-[var(--violet-50)] text-[var(--violet-700)]"
-                    : "border-[var(--gray-200)] bg-white text-[var(--gray-500)] hover:bg-[var(--gray-50)]"
-                }`}
-              >
-                {type === "non_refundable" ? "Non-refundable" : "Refundable"}
-              </button>
-            ))}
-          </div>
-        </div>
+        <DepositPolicyChoice value={form.depositType} onChange={(value) => set("depositType", value)} />
       )}
+
+      <PolicySummary
+        agreement={agreement}
+        policyText={cancellationPolicyText({
+          depositType: form.depositType,
+          hasDeposit: !!hasDeposit,
+        })}
+      />
 
       {/* Expiry */}
       <div>
@@ -510,6 +525,8 @@ function OfferForm({ inquiryId, existingOffer, onSaved }) {
         <p className="text-xs text-[var(--gray-400)] mt-1.5">Earliest expiry is 12 hours from now.</p>
       </div>
 
+      <OfferAgreementSection agreement={agreement} />
+
       {error && <p className="text-xs text-[var(--error)] font-medium">{error}</p>}
 
       <button
@@ -518,8 +535,13 @@ function OfferForm({ inquiryId, existingOffer, onSaved }) {
         className="w-full py-3.5 rounded-xl text-white text-sm font-semibold tracking-wide active:scale-[0.99] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         style={{ background: saving || !form.totalPrice ? "var(--gray-400)" : "var(--gradient-vendor)" }}
       >
-        {saving ? "Sending…" : isRevision ? "Update Offer →" : "Send Offer →"}
+        {saving
+          ? "Sending…"
+          : isRevision
+          ? (agreement.active ? "Agree & Update Offer →" : "Update Offer →")
+          : (agreement.active ? "Agree & Send Offer →" : "Send Offer →")}
       </button>
+      {agreement.active && <AgreementNotice action="sending this offer" />}
     </form>
   );
 }
@@ -579,6 +601,7 @@ function VendorOfferPanel({ inquiryId, offers, onOfferSaved, tipCents = 0 }) {
                 Deposit: {formatPrice(activeOffer.depositCents)} · <span className="capitalize">{activeOffer.depositType?.replace("_", "-")}</span>
               </p>
             )}
+            <AgreementLink inquiryId={inquiryId} offer={activeOffer} className="mb-3" />
             {tipCents > 0 && (
               <div className="flex items-center justify-between mb-3 px-3 py-2 rounded-xl bg-[var(--violet-50)] border border-[var(--violet-100)]">
                 <span className="text-xs font-semibold text-[var(--violet-700)]">Customer tip</span>
@@ -680,6 +703,7 @@ function VendorOfferPanel({ inquiryId, offers, onOfferSaved, tipCents = 0 }) {
 
 function MobileOfferPanel({ inquiry, inquiryId, offers, fetchMessages, fetchOffers, tipCents = 0, onTipUpdate }) {
   const [accepting,          setAccepting]          = useState(false);
+  const [showSign,           setShowSign]           = useState(false);
   const [declining,          setDeclining]          = useState(false);
   const [showRequestChanges, setShowRequestChanges] = useState(false);
   const [requestText,        setRequestText]        = useState("");
@@ -710,12 +734,22 @@ function MobileOfferPanel({ inquiry, inquiryId, offers, fetchMessages, fetchOffe
       })()
     : null;
 
-  async function handleAccept() {
+  function startAccept() {
+    setActionError(null);
+    if (activeOffer?.requiresAgreement) {
+      setShowSign(true);
+    } else {
+      handleAccept();
+    }
+  }
+
+  async function handleAccept(signedName) {
     if (!activeOffer) return;
     setAccepting(true);
     setActionError(null);
     try {
-      await acceptOffer(inquiryId, activeOffer.id);
+      await acceptOffer(inquiryId, activeOffer.id, { signedName });
+      setShowSign(false);
       await Promise.all([fetchMessages(false), fetchOffers()]);
     } catch (err) {
       setActionError(err.message ?? "Failed to accept offer.");
@@ -982,11 +1016,20 @@ function MobileOfferPanel({ inquiry, inquiryId, offers, fetchMessages, fetchOffe
         </div>
       )}
 
+      <SignAgreementModal
+        open={showSign}
+        offer={activeOffer}
+        busy={accepting}
+        error={actionError}
+        onClose={() => setShowSign(false)}
+        onConfirm={({ signedName }) => handleAccept(signedName)}
+      />
+
       {/* Pending offer actions */}
       {isPending && !showRequestChanges && (
         <div className="space-y-2">
           <button
-            onClick={handleAccept}
+            onClick={startAccept}
             disabled={accepting || declining}
             className="w-full py-3.5 rounded-xl text-white text-sm font-semibold shadow-sm active:scale-[0.99] transition-all disabled:opacity-40"
             style={{ background: "var(--gradient-vendor)" }}
@@ -1116,6 +1159,7 @@ function MobileOfferPanel({ inquiry, inquiryId, offers, fetchMessages, fetchOffe
 
 function CustomerSidebar({ inquiry, inquiryId, offers, fetchMessages, fetchOffers, tipCents = 0, onTipUpdate }) {
   const [accepting,          setAccepting]          = useState(false);
+  const [showSign,           setShowSign]           = useState(false);
   const [declining,          setDeclining]          = useState(false);
   const [showRequestChanges, setShowRequestChanges] = useState(false);
   const [requestText,        setRequestText]        = useState("");
@@ -1146,12 +1190,22 @@ function CustomerSidebar({ inquiry, inquiryId, offers, fetchMessages, fetchOffer
       })()
     : null;
 
-  async function handleAccept() {
+  function startAccept() {
+    setActionError(null);
+    if (activeOffer?.requiresAgreement) {
+      setShowSign(true);
+    } else {
+      handleAccept();
+    }
+  }
+
+  async function handleAccept(signedName) {
     if (!activeOffer) return;
     setAccepting(true);
     setActionError(null);
     try {
-      await acceptOffer(inquiryId, activeOffer.id);
+      await acceptOffer(inquiryId, activeOffer.id, { signedName });
+      setShowSign(false);
       await Promise.all([fetchMessages(false), fetchOffers()]);
     } catch (err) {
       setActionError(err.message ?? "Failed to accept offer.");
@@ -1440,11 +1494,20 @@ function CustomerSidebar({ inquiry, inquiryId, offers, fetchMessages, fetchOffer
           <CostPreviewCard offer={activeOffer} tipCents={tipCents} collectTax={inquiryCollectTax(inquiry)} />
         )}
 
+        <SignAgreementModal
+          open={showSign}
+          offer={activeOffer}
+          busy={accepting}
+          error={actionError}
+          onClose={() => setShowSign(false)}
+          onConfirm={({ signedName }) => handleAccept(signedName)}
+        />
+
         {/* Pending offer actions */}
         {isPending && !showRequestChanges && (
           <div className="space-y-2">
             <button
-              onClick={handleAccept}
+              onClick={startAccept}
               disabled={accepting || declining}
               className="w-full py-3 rounded-xl text-white text-sm font-semibold shadow-sm active:scale-[0.99] transition-all disabled:opacity-40"
               style={{ background: "var(--gradient-vendor)" }}
@@ -1976,7 +2039,7 @@ export default function InquiryThreadPage() {
 
                         {isOfferContextMessage && activeOffer && (
                           <div className="ml-9">
-                            <OfferCard offer={activeOffer} />
+                            <OfferCard offer={activeOffer} inquiryId={inquiryId} />
                           </div>
                         )}
                       </div>

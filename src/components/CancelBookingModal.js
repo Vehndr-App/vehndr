@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { cancelMarketplaceBooking } from "../services/checkout";
 import { cancelInquiry } from "../services/inquiries";
+import { cancellationPolicyText } from "./agreements/AgreementParts";
 
 // Shared cancel + refund confirmation modal for proposals / marketplace bookings.
 // Either party (coordinator or vendor) can cancel.
@@ -17,6 +18,7 @@ export default function CancelBookingModal({ inquiry, booking, role, onClose, on
   const [error, setError] = useState(null);
 
   const hasBooking = !!booking;
+  const agreementOffer = inquiry?.activeOffer ?? inquiry?.lastOffer ?? null;
   const noun = hasBooking ? "booking" : "proposal";
   // A booked cancellation is a *request* the other party must accept before it (and any
   // refund) takes effect; an unbooked proposal is cancelled outright.
@@ -83,6 +85,21 @@ export default function CancelBookingModal({ inquiry, booking, role, onClose, on
               : <>This sends a cancellation request to <strong>{otherParty}</strong>. The booking stays active until they accept. No payment was collected, so there is nothing to refund.</>
             : <>This cancels the {noun} and notifies the other party. No payment was collected, so there is nothing to refund.</>}
         </p>
+
+        {hasBooking && agreementOffer?.requiresAgreement && (
+          <div className="mb-4 rounded-xl bg-[var(--gray-50)] border border-[var(--gray-100)] p-3">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--gray-400)] mb-1">
+              Cancellation policy you both agreed to
+            </p>
+            <p className="text-xs text-[var(--gray-600)] leading-relaxed">
+              {cancellationPolicyText({
+                proposalType: agreementOffer.proposalType,
+                depositType: agreementOffer.depositType,
+                depositCents: agreementOffer.depositCents,
+              })}
+            </p>
+          </div>
+        )}
 
         {hasRefund && (
           <div className="mb-4">

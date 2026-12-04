@@ -100,6 +100,13 @@ export default function RefundsPage() {
           The cancellation request may include a proposed refund amount (including
           a partial refund), capped by what the Platform allows for that booking.
         </p>
+        <p>
+          Many offers also include a <strong>booking agreement</strong> that both the
+          vendor and the event organizer sign on VEHNDR. It states the cancellation
+          policy and any extra terms the two of you agreed to. If anything in a
+          booking agreement conflicts with these Terms or with VEHNDR’s payment, fee,
+          or refund rules, the VEHNDR Terms and rules apply.
+        </p>
 
         <h2 className="text-lg font-semibold text-[var(--gray-900)]">
           4. Who gets a refund

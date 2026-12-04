@@ -163,6 +163,12 @@ export default function TermsPage() {
             a cancellation and refund are completed.
           </li>
           <li>Deposit terms (refundable vs non-refundable) on an offer affect refund amounts.</li>
+          <li>
+            Vendors and event organizers may sign a booking agreement on VEHNDR with
+            their own cancellation policy and additional terms. Those terms apply
+            between them, but if they conflict with these Terms or with VEHNDR’s
+            payment, fee, or refund rules, these Terms and rules control.
+          </li>
           <li>Users are encouraged to resolve disputes directly when possible.</li>
           <li>VEHNDR may assist with dispute facilitation but is not obligated to intervene.</li>
         </ul>
