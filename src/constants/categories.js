@@ -288,6 +288,21 @@ export const LANDING_EVENT_BROWSE = [
 
 export const DEFAULT_LANDING_EVENT_SLUG = LANDING_ALL_EVENT_SLUG;
 
+/** Homepage event tabs (excludes All) — used by Admin categorization tools */
+export const HOMEPAGE_LANDING_EVENTS = LANDING_EVENT_BROWSE.filter(
+  (event) => event.slug !== LANDING_ALL_EVENT_SLUG
+).map((event) => ({
+  slug: event.slug,
+  label: event.label,
+}));
+
+/** Unique vendor-type chips used across homepage event browse */
+export const HOMEPAGE_VENDOR_TYPE_LABELS = Array.from(
+  new Set(
+    LANDING_EVENT_BROWSE.flatMap((event) => event.vendorTypeLabels || [])
+  )
+);
+
 export const GENERIC_CATEGORY_LABELS = ["Other", "Uncategorized", "Services", "Service"];
 
 export const CATEGORY_SYNONYMS = {
