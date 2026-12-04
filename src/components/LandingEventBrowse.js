@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   DEFAULT_LANDING_EVENT_SLUG,
   LANDING_EVENT_BROWSE,
@@ -11,6 +19,8 @@ import {
   resolveLandingEventSlug,
   categorySlug,
 } from "../constants/categories";
+
+const LandingEventNavContext = createContext(null);
 
 function buildVendorsHref({ eventSlug, categorySlugValue, searchParams }) {
   const params = new URLSearchParams();
@@ -21,7 +31,6 @@ function buildVendorsHref({ eventSlug, categorySlugValue, searchParams }) {
     params.set("category", categorySlugValue);
   }
 
-  // Keep useful search filters when browsing
   const search = searchParams.get("search");
   const location = searchParams.get("location");
   const minPrice = searchParams.get("minPrice");
@@ -34,12 +43,147 @@ function buildVendorsHref({ eventSlug, categorySlugValue, searchParams }) {
   return `/?${params.toString()}`;
 }
 
-export function LandingEventHeroToggles({ activeEventSlug }) {
-  const searchParams = useSearchParams();
-  const active = resolveLandingEventSlug(activeEventSlug);
+function getHeroMedia(slug) {
+  const event = getLandingEventBrowse(slug);
+  return {
+    slug: event.slug,
+    videoSrc: event.videoSrc || null,
+    imageSrc: event.imageSrc || null,
+    placeholderGradient:
+      event.placeholderGradient ||
+      "linear-gradient(145deg, #1a1420 0%, #3d2a4a 50%, #1a1420 100%)",
+  };
+}
+
+function HeroVideo({ media }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !media.videoSrc) return undefined;
+
+    const tryPlay = () => {
+      el.play().catch(() => {});
+    };
+
+    el.load();
+    tryPlay();
+    el.addEventListener("canplay", tryPlay);
+    return () => el.removeEventListener("canplay", tryPlay);
+  }, [media.videoSrc, media.slug]);
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
+    <div className="absolute inset-0 overflow-hidden landing-panel-fade" aria-hidden="true">
+      <div
+        className="absolute inset-0"
+        style={{ background: media.placeholderGradient }}
+      />
+      {media.imageSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={media.imageSrc}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+      ) : null}
+      {media.videoSrc ? (
+        <video
+          ref={videoRef}
+          src={media.videoSrc}
+          className="absolute inset-0 w-full h-full object-cover"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster={media.imageSrc || undefined}
+        />
+      ) : null}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/60 pointer-events-none" />
+    </div>
+  );
+}
+
+/** Owns the selected event slug + hero video so taps always swap the clip */
+export function LandingEventNavProvider({ eventSlug, children }) {
+  const serverSlug = resolveLandingEventSlug(eventSlug);
+  const [optimisticSlug, setOptimisticSlug] = useState(serverSlug);
+
+  useEffect(() => {
+    setOptimisticSlug(serverSlug);
+  }, [serverSlug]);
+
+  const value = useMemo(
+    () => ({
+      optimisticSlug,
+      setOptimisticSlug,
+      serverSlug,
+    }),
+    [optimisticSlug, serverSlug]
+  );
+
+  const media = getHeroMedia(optimisticSlug);
+
+  useEffect(() => {
+    LANDING_EVENT_BROWSE.forEach((event) => {
+      if (!event.videoSrc) return;
+      const video = document.createElement("video");
+      video.preload = "auto";
+      video.muted = true;
+      video.src = event.videoSrc;
+    });
+  }, []);
+
+  return (
+    <LandingEventNavContext.Provider value={value}>
+      <div className="absolute inset-0 z-0 bg-[var(--gray-900)] overflow-hidden pointer-events-none">
+        <HeroVideo key={media.slug} media={media} />
+      </div>
+      {children}
+    </LandingEventNavContext.Provider>
+  );
+}
+
+export function useLandingEventNav(fallbackSlug = DEFAULT_LANDING_EVENT_SLUG) {
+  const ctx = useContext(LandingEventNavContext);
+  if (ctx) return ctx;
+  const resolved = resolveLandingEventSlug(fallbackSlug);
+  return {
+    optimisticSlug: resolved,
+    setOptimisticSlug: () => {},
+    serverSlug: resolved,
+  };
+}
+
+/** @deprecated hero video now lives in LandingEventNavProvider */
+export function LandingHeroBackdrop() {
+  return null;
+}
+
+export function LandingEventHeroToggles({ activeEventSlug }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
+  const { optimisticSlug, setOptimisticSlug } = useLandingEventNav(activeEventSlug);
+  const active = optimisticSlug;
+
+  const selectEvent = (slug) => {
+    if (slug === active) return;
+    setOptimisticSlug(slug);
+    startTransition(() => {
+      router.replace(
+        buildVendorsHref({ eventSlug: slug, searchParams }),
+        { scroll: false }
+      );
+    });
+  };
+
+  return (
+    <div
+      className={`w-full max-w-3xl mx-auto transition-opacity duration-300 ${
+        isPending ? "opacity-90" : "opacity-100"
+      }`}
+    >
       <p className="text-center text-xs font-medium text-white/75 mb-2.5">
         I&apos;m planning a…
       </p>
@@ -51,20 +195,21 @@ export function LandingEventHeroToggles({ activeEventSlug }) {
         {LANDING_EVENT_BROWSE.map((event) => {
           const selected = event.slug === active;
           return (
-            <Link
+            <button
               key={event.slug}
-              href={buildVendorsHref({ eventSlug: event.slug, searchParams })}
+              type="button"
               role="tab"
               aria-selected={selected}
-              className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap ${
+              onClick={() => selectEvent(event.slug)}
+              className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-all duration-200 whitespace-nowrap ${
                 selected
-                  ? "bg-white text-[var(--gray-900)] shadow-lg"
+                  ? "bg-white text-[var(--gray-900)] shadow-lg scale-[1.02]"
                   : "bg-white/15 text-white/90 border border-white/25 hover:bg-white/25"
               }`}
             >
               <span aria-hidden="true">{event.icon}</span>
               {event.label}
-            </Link>
+            </button>
           );
         })}
       </div>
@@ -79,7 +224,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
   const activeCatSlug = activeCategory ? categorySlug(activeCategory) : "";
 
   return (
-    <section className="bg-white border-b border-[var(--gray-100)]">
+    <section className="bg-white border-b border-[var(--gray-100)] landing-panel-fade" key={event.slug}>
       <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-5 pb-4">
         <div className="flex items-end justify-between gap-3 mb-4">
           <div>
@@ -93,6 +238,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
           {activeCatSlug && (
             <Link
               href={buildVendorsHref({ eventSlug: event.slug, searchParams })}
+              scroll={false}
               className="text-sm font-medium text-[var(--gray-600)] hover:text-[var(--gray-900)] flex-shrink-0 underline-offset-2 hover:underline"
             >
               Show all
@@ -112,6 +258,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
                 categorySlugValue: selected ? null : type.slug,
                 searchParams,
               })}
+              scroll={false}
               aria-pressed={selected}
               className="group flex flex-col items-center gap-2.5 min-w-[76px] sm:min-w-[84px] snap-start focus-visible:outline-offset-2"
             >
@@ -142,55 +289,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
   );
 }
 
-export function LandingEventPlaceholder({ eventSlug }) {
-  const event = getLandingEventBrowse(eventSlug);
-  const videoRef = useRef(null);
-
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el || !event.videoSrc) return undefined;
-
-    const tryPlay = () => {
-      el.play().catch(() => {
-        // Autoplay can be blocked; muted + playsInline usually works after load.
-      });
-    };
-
-    tryPlay();
-    el.addEventListener("canplay", tryPlay);
-    return () => el.removeEventListener("canplay", tryPlay);
-  }, [event.videoSrc, event.slug]);
-
-  return (
-    <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div
-        className="absolute inset-0"
-        style={{ background: event.placeholderGradient }}
-      />
-      {event.imageSrc && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={event.imageSrc}
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-      )}
-      {event.videoSrc && (
-        <video
-          ref={videoRef}
-          key={event.videoSrc}
-          className="absolute inset-0 w-full h-full object-cover"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster={event.imageSrc || undefined}
-        >
-          <source src={event.videoSrc} type="video/mp4" />
-        </video>
-      )}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/60 pointer-events-none" />
-    </div>
-  );
+/** @deprecated hero video now lives in LandingEventNavProvider */
+export function LandingEventPlaceholder() {
+  return null;
 }

@@ -6,7 +6,7 @@ import FavoriteButton from "../components/FavoriteButton";
 import HeroMedia from "../components/HeroMedia";
 import HomeToggle from "../components/HomeToggle";
 import {
-  LandingEventPlaceholder,
+  LandingEventNavProvider,
   LandingVendorTypeChips,
 } from "../components/LandingEventBrowse";
 import UserTypePopup from "../components/UserTypePopup";
@@ -169,29 +169,40 @@ export default async function Home({ searchParams }) {
     <div className="w-full">
       <UserTypePopup />
 
-      {/* Hero: video for All / Events mode; photo placeholders for specific event types */}
+      {/* Hero: crossfading videos for vendor event types; shared video for Events mode */}
       <section className="relative min-h-[78svh] sm:min-h-[70vh] flex items-center">
-        <div className="absolute inset-0 bg-[var(--gray-900)] overflow-hidden">
-          {mode === "vendors" && !isAllLanding ? (
-            <LandingEventPlaceholder key={landingEventSlug} eventSlug={landingEventSlug} />
-          ) : (
-            <HeroMedia
-              videoSrc="/hero-video.mp4"
-              imageSrc="/hero-image.jpg"
-              overlayOpacity={0.5}
-            />
-          )}
-        </div>
-
-        <div className="relative w-full mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16">
+        {mode === "vendors" ? (
           <Suspense fallback={null}>
-            <HomeToggle
-              categories={allCategories}
-              initialMode={mode}
-              activeEventSlug={landingEventSlug}
-            />
+            <LandingEventNavProvider eventSlug={landingEventSlug}>
+              <div className="relative z-10 w-full mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16">
+                <HomeToggle
+                  categories={allCategories}
+                  initialMode={mode}
+                  activeEventSlug={landingEventSlug}
+                />
+              </div>
+            </LandingEventNavProvider>
           </Suspense>
-        </div>
+        ) : (
+          <>
+            <div className="absolute inset-0 z-0 bg-[var(--gray-900)] overflow-hidden pointer-events-none">
+              <HeroMedia
+                videoSrc="/hero-video.mp4"
+                imageSrc="/hero-image.jpg"
+                overlayOpacity={0.5}
+              />
+            </div>
+            <div className="relative z-10 w-full mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16">
+              <Suspense fallback={null}>
+                <HomeToggle
+                  categories={allCategories}
+                  initialMode={mode}
+                  activeEventSlug={landingEventSlug}
+                />
+              </Suspense>
+            </div>
+          </>
+        )}
       </section>
 
       {/* Vendor-type chips for the selected event */}
@@ -309,14 +320,14 @@ export default async function Home({ searchParams }) {
           </div>
 
           {/* Vendors grouped only by locked vendor types for this event */}
-          <div className="space-y-10">
+          <div key={search || landingEventSlug} className="space-y-10 landing-panel-fade">
             {landingSections.length > 0 ? (
               landingSections.map((section) => (
                 <CategorySection
                   key={section.slug}
                   category={section.label}
                   vendors={section.vendors}
-                  eventTypeSlug={search ? null : landingEventSlug}
+                  eventTypeSlug={search || isAllLanding ? null : landingEventSlug}
                   moreHref={
                     search
                       ? `/vendors?search=${encodeURIComponent(search)}`

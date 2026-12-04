@@ -667,6 +667,27 @@ body {
   transform-origin: center center;
 }
 
+@keyframes landing-panel-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-panel-fade {
+  animation: landing-panel-fade 320ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-panel-fade {
+    animation: none;
+  }
+}
+
 .landing-ken-burns-a {
   animation: landing-ken-burns-a 28s ease-in-out infinite;
 }

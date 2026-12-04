@@ -147,6 +147,9 @@ export const LANDING_EVENT_BROWSE = [
     tagline: "Book local vendors for every part of your event",
     icon: "✨",
     useHeroVideo: true,
+    imageSrc: "/hero-image.jpg",
+    videoSrc: "/hero-video.mp4",
+    placeholderGradient: "linear-gradient(145deg, #1a1420 0%, #3d2a4a 50%, #1a1420 100%)",
     vendorTypeLabels: [
       "Food & Drink",
       "Wellness",

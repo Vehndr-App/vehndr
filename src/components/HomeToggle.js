@@ -4,7 +4,10 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import SearchFilters from "./SearchFilters";
-import { LandingEventHeroToggles } from "./LandingEventBrowse";
+import {
+  LandingEventHeroToggles,
+  useLandingEventNav,
+} from "./LandingEventBrowse";
 import {
   DEFAULT_LANDING_EVENT_SLUG,
   EVENT_TYPES,
@@ -27,7 +30,9 @@ export default function HomeToggle({
   const { loading: authLoading } = useAuth();
   const canSeeEvents = true;
   const [mode, setMode] = useState(initialMode);
-  const landingEvent = getLandingEventBrowse(activeEventSlug);
+  // Optimistic slug updates the headline the moment you tap an event type
+  const { optimisticSlug } = useLandingEventNav(activeEventSlug);
+  const landingEvent = getLandingEventBrowse(optimisticSlug);
 
   // Sync mode from URL
   useEffect(() => {
@@ -65,7 +70,7 @@ export default function HomeToggle({
     if (newMode === "vendors") {
       params.set("event_type", DEFAULT_LANDING_EVENT_SLUG);
     }
-    router.push(`/?${params.toString()}`);
+    router.replace(`/?${params.toString()}`, { scroll: false });
   };
 
   return (
@@ -117,13 +122,19 @@ export default function HomeToggle({
           {mode === "vendors" ? "75+ trusted vendors" : "Live at 50+ events"}
         </div>
 
-        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl text-white tracking-tight mb-3 drop-shadow-md">
+        <h1
+          key={mode === "vendors" ? landingEvent.slug : "events"}
+          className="font-display text-3xl sm:text-4xl md:text-5xl text-white tracking-tight mb-3 drop-shadow-md landing-panel-fade"
+        >
           {mode === "vendors"
             ? landingEvent.tagline
             : "Discover amazing events"}
         </h1>
 
-        <p className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm">
+        <p
+          key={`sub-${mode === "vendors" ? landingEvent.slug : "events"}`}
+          className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm landing-panel-fade"
+        >
           {mode === "vendors"
             ? landingEvent.slug === "all"
               ? "Makers, creatives & event vendors — all in one place."
