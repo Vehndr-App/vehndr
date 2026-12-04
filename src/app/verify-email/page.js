@@ -79,7 +79,7 @@ function VerifyEmailContent() {
             ? "/dashboard/setup"
             : verifiedUser?.role === "coordinator"
               ? "/coordinator-dashboard"
-              : "/dashboard";
+              : "/";
         setTimeout(() => {
           router.push(destination);
         }, 2000);
