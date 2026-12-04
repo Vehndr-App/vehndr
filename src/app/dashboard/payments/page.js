@@ -4,9 +4,9 @@ import AuthGate from "../../../components/AuthGate";
 import { getCurrentUser } from "../../../services/auth";
 import { api } from "../../../services/api";
 import { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
 import StripeConnectButton from "../../../components/StripeConnectButton";
 import TaxJurisdictionSettings from "../../../components/TaxJurisdictionSettings";
+import VendorAccountShell from "../../../components/VendorAccountShell";
 
 export default function PaymentsPage() {
   return (
@@ -143,23 +143,8 @@ function PaymentsInner() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-24">
-      {/* Header */}
-      <div className="bg-white border-b border-[var(--gray-200)] px-4 pt-12 pb-4 safe-area-top">
-        <div className="max-w-lg mx-auto">
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="w-10 h-10 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
-              <svg className="w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </Link>
-            <h1 className="text-h2">Banking & Payments</h1>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-4 py-6">
-        <div className="max-w-lg mx-auto space-y-6">
+    <VendorAccountShell>
+      <div className="space-y-6">
           {/* Status Card */}
           <div className={`card p-5 ${isConnected ? 'bg-[var(--success)]/5 border border-[var(--success)]/20' : 'bg-[var(--warning)]/5 border border-[var(--warning)]/20'}`}>
             <div className="flex items-start gap-4">
@@ -197,13 +182,13 @@ function PaymentsInner() {
             onStatusUpdate={() => fetchAccountStatus(user?.vendorId)}
           />
 
-          {/* Tax Collection */}
+          {/* Tax Collection — same settings as Store Basics */}
           <div className="card bg-white p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-h4">Tax Collection</h3>
                 <p className="text-sm text-[var(--gray-500)] mt-1">
-                  Automatically collect tax during checkout
+                  Same tax settings as on your Store profile. Automatically collect tax during checkout.
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -316,9 +301,8 @@ function PaymentsInner() {
               </div>
             </div>
           </div>
-        </div>
       </div>
-    </div>
+    </VendorAccountShell>
   );
 }
 

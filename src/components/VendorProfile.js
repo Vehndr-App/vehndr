@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import Link from "next/link";
 import {
   DndContext,
   closestCenter,
@@ -781,10 +782,77 @@ export default function VendorProfile({ user, onSuccess }) {
     );
   };
 
+  const completenessChecks = [
+    { key: "name", label: "Business name", done: Boolean(formData.name?.trim()) },
+    { key: "description", label: "Description", done: Boolean(formData.description?.trim()) },
+    { key: "location", label: "Location", done: Boolean(formData.location?.trim()) },
+    { key: "categories", label: "Category", done: formData.categories.length > 0 },
+    {
+      key: "photo",
+      label: "Profile or cover photo",
+      done: Boolean(
+        formData.profileImage ||
+          formData.profileImageUrl ||
+          formData.heroImage ||
+          formData.heroImageUrl
+      ),
+    },
+    { key: "tax", label: "Tax settings", done: Boolean(formData.salesTaxState) },
+  ];
+  const completenessDone = completenessChecks.filter((item) => item.done).length;
+  const completenessTotal = completenessChecks.length;
+  const completenessPercent = Math.round((completenessDone / completenessTotal) * 100);
+  const storefrontHref = formData.slug ? `/store/${formData.slug}` : null;
+
   return (
     <div className="space-y-6">
       {/* Preview */}
       {renderPreview()}
+
+      <div className="card bg-white p-5">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <h3 className="text-h4">Profile completeness</h3>
+            <p className="text-sm text-[var(--gray-500)] mt-1">
+              {completenessDone} of {completenessTotal} essentials filled in
+            </p>
+          </div>
+          <span className="text-sm font-semibold text-[var(--violet-700)]">{completenessPercent}%</span>
+        </div>
+        <div className="h-2 rounded-full bg-[var(--gray-100)] overflow-hidden mb-3">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-500)] transition-all"
+            style={{ width: `${completenessPercent}%` }}
+          />
+        </div>
+        {completenessDone < completenessTotal && (
+          <ul className="flex flex-wrap gap-2 mb-3">
+            {completenessChecks
+              .filter((item) => !item.done)
+              .map((item) => (
+                <li
+                  key={item.key}
+                  className="text-xs px-2.5 py-1 rounded-full bg-[var(--gray-100)] text-[var(--gray-600)]"
+                >
+                  Add {item.label.toLowerCase()}
+                </li>
+              ))}
+          </ul>
+        )}
+        {storefrontHref && (
+          <Link
+            href={storefrontHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+          >
+            View my storefront
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </Link>
+        )}
+      </div>
 
       {error && (
         <div className="card bg-[var(--error)]/10 border border-[var(--error)]/30 p-4">
@@ -797,7 +865,11 @@ export default function VendorProfile({ user, onSuccess }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6 pb-24">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] px-1">
+          1. Basics
+        </p>
+
         {/* Business Logo Card - near the top, optional */}
         <div className="card bg-white p-5">
           <h3 className="text-h4 mb-2">Business Logo <span className="text-sm font-normal text-[var(--gray-400)]">(optional)</span></h3>
@@ -960,8 +1032,14 @@ export default function VendorProfile({ user, onSuccess }) {
               }}
             />
 
-            {/* Tax Setting */}
+            {/* Tax Setting — also editable under Account → Payments & Tax */}
             <div className="p-4 rounded-[var(--radius-lg)] bg-[var(--gray-50)] border border-[var(--gray-200)] space-y-4">
+              <div>
+                <p className="text-sm font-semibold text-[var(--gray-900)]">Sales tax</p>
+                <p className="text-xs text-[var(--gray-500)] mt-1">
+                  Used at checkout. You can also change this under Payments &amp; Tax.
+                </p>
+              </div>
               <TaxJurisdictionSettings
                 salesTaxState={formData.salesTaxState}
                 salesTaxCity={formData.salesTaxCity}
@@ -993,7 +1071,9 @@ export default function VendorProfile({ user, onSuccess }) {
           </div>
         </div>
 
-        <VendorStoryFields formData={formData} setFormData={setFormData} />
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] px-1 pt-2">
+          2. Photos
+        </p>
 
         {/* Profile Photo Card - Photo of the actual person */}
         <div id="profile-photo" className="card bg-white p-5 scroll-mt-20">
@@ -1351,109 +1431,126 @@ export default function VendorProfile({ user, onSuccess }) {
           </label>
         </div>
 
-        {/* Categories Card */}
-        <div className="card bg-white p-5">
-          <h3 className="text-h4 mb-2">Categories</h3>
-          <p className="text-sm text-[var(--gray-500)] mb-4">
-            Select categories that best describe your business
-          </p>
-          
-          <div className="space-y-4">
-            {VENDOR_CATEGORY_TREE.filter((category) => !category.parent).map((parent) => {
-              const children = VENDOR_CATEGORY_TREE.filter((category) => (
-                category.parent === parent.slug || category.groups?.includes(parent.slug)
-              ));
-              const options = [parent, ...children];
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] px-1 pt-2">
+          3. What you offer
+        </p>
 
-              return (
-                <div key={parent.slug}>
+        {/* Categories + event types in one place */}
+        <div className="card bg-white p-5 space-y-8">
+          <div>
+            <h3 className="text-h4 mb-1">What you offer &amp; who you book</h3>
+            <p className="text-sm text-[var(--gray-500)]">
+              Two quick picks — what kind of vendor you are, and which events you take.
+            </p>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-semibold text-[var(--gray-900)] mb-1">
+              What do you offer?
+            </h4>
+            <p className="text-sm text-[var(--gray-500)] mb-4">
+              Pick the categories that describe your business (required).
+            </p>
+
+            <div className="space-y-4">
+              {VENDOR_CATEGORY_TREE.filter((category) => !category.parent).map((parent) => {
+                const children = VENDOR_CATEGORY_TREE.filter((category) => (
+                  category.parent === parent.slug || category.groups?.includes(parent.slug)
+                ));
+                const options = [parent, ...children];
+
+                return (
+                  <div key={parent.slug}>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-2">
+                      {parent.label}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {options.map((category) => (
+                        <button
+                          key={category.slug}
+                          type="button"
+                          onClick={() => toggleCategory(category.label)}
+                          className={`chip ${
+                            formData.categories.includes(category.label)
+                              ? "chip-active"
+                              : "chip-outlined"
+                          }`}
+                        >
+                          {formData.categories.includes(category.label) && (
+                            <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          )}
+                          {CATEGORY_DISPLAY[category.label]?.label || category.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {formData.categories.some((category) => !VENDOR_CATEGORIES.includes(category)) && (
+                <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-2">
-                    {parent.label}
+                    Custom tags
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {options.map((category) => (
+                    {formData.categories.filter((category) => !VENDOR_CATEGORIES.includes(category)).map((category) => (
                       <button
-                        key={category.slug}
+                        key={category}
                         type="button"
-                        onClick={() => toggleCategory(category.label)}
-                        className={`chip ${
-                          formData.categories.includes(category.label)
-                            ? 'chip-active'
-                            : 'chip-outlined'
-                        }`}
+                        onClick={() => toggleCategory(category)}
+                        className="chip chip-active"
                       >
-                        {formData.categories.includes(category.label) && (
-                          <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                        {CATEGORY_DISPLAY[category.label]?.label || category.label}
+                        <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                        {category}
                       </button>
                     ))}
                   </div>
                 </div>
-              );
-            })}
-            {formData.categories.some((category) => !VENDOR_CATEGORIES.includes(category)) && (
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-2">
-                  Custom tags
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {formData.categories.filter((category) => !VENDOR_CATEGORIES.includes(category)).map((category) => (
-                    <button
-                      key={category}
-                      type="button"
-                      onClick={() => toggleCategory(category)}
-                      className="chip chip-active"
-                    >
-                      <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      {category}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
+            </div>
+
+            {formData.categories.length === 0 && (
+              <p className="text-sm text-[var(--error)] mt-3 flex items-center gap-1">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                Please select at least one category
+              </p>
             )}
           </div>
-          
-          {formData.categories.length === 0 && (
-            <p className="text-sm text-[var(--error)] mt-3 flex items-center gap-1">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              Please select at least one category
+
+          <div className="pt-6 border-t border-[var(--gray-100)]">
+            <h4 className="text-sm font-semibold text-[var(--gray-900)] mb-1">
+              What events do you book?
+            </h4>
+            <p className="text-sm text-[var(--gray-500)] mb-4">
+              Leave blank if you are open to any event type.
             </p>
-          )}
-        </div>
 
-        <div className="card bg-white p-5">
-          <h3 className="text-h4 mb-2">Bookable Event Types</h3>
-          <p className="text-sm text-[var(--gray-500)] mb-4">
-            Select the types of events you are open to being booked for. Leave blank if you are open to any event type.
-          </p>
-
-          <div className="flex flex-wrap gap-2">
-            {EVENT_TYPES.map((eventType) => (
-              <button
-                key={eventType.slug}
-                type="button"
-                onClick={() => toggleEventType(eventType.slug)}
-                className={`chip ${
-                  formData.eventTypes.includes(eventType.slug)
-                    ? 'chip-active'
-                    : 'chip-outlined'
-                }`}
-              >
-                {formData.eventTypes.includes(eventType.slug) && (
-                  <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-                {eventType.label}
-              </button>
-            ))}
+            <div className="flex flex-wrap gap-2">
+              {EVENT_TYPES.map((eventType) => (
+                <button
+                  key={eventType.slug}
+                  type="button"
+                  onClick={() => toggleEventType(eventType.slug)}
+                  className={`chip ${
+                    formData.eventTypes.includes(eventType.slug)
+                      ? "chip-active"
+                      : "chip-outlined"
+                  }`}
+                >
+                  {formData.eventTypes.includes(eventType.slug) && (
+                    <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                  {eventType.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -1545,6 +1642,12 @@ export default function VendorProfile({ user, onSuccess }) {
           />
         </div>
 
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] px-1 pt-2">
+          4. About
+        </p>
+
+        <VendorStoryFields formData={formData} setFormData={setFormData} />
+
         {/* Processing indicator */}
         {(processingImages || savingOrder) && (
           <div className="card bg-[var(--violet-50)] border border-[var(--violet-200)] p-4">
@@ -1560,20 +1663,29 @@ export default function VendorProfile({ user, onSuccess }) {
           </div>
         )}
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={saving || processingImages || formData.categories.length === 0}
-          className="w-full btn btn-gradient flex items-center justify-center gap-2"
-        >
-          {saving && (
-            <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-          )}
-          {saving ? 'Saving...' : (vendor ? 'Save Changes' : 'Create Store Profile')}
-        </button>
+        {/* Sticky Save */}
+        <div className="fixed bottom-16 left-0 right-0 z-30 px-4 pb-3 pointer-events-none safe-area-bottom">
+          <div className="max-w-lg mx-auto pointer-events-auto">
+            <button
+              type="submit"
+              disabled={saving || processingImages || formData.categories.length === 0}
+              className="w-full btn btn-gradient flex items-center justify-center gap-2 shadow-lg"
+            >
+              {saving && (
+                <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              )}
+              {saving ? "Saving..." : vendor ? "Save Changes" : "Create Store Profile"}
+            </button>
+            {formData.categories.length === 0 && (
+              <p className="text-center text-xs text-[var(--error)] mt-2 bg-white/90 rounded-lg py-1">
+                Pick at least one category to save
+              </p>
+            )}
+          </div>
+        </div>
       </form>
 
       {confirmRemove && (

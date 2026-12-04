@@ -58,7 +58,13 @@ export default function BottomNav() {
         { href: '/dashboard/inquiries', label: 'Inquiries', icon: MessagesIcon, badge: newInquiriesCount > 0 ? newInquiriesCount : null },
         { href: '/dashboard/events', label: 'Events', icon: EventsIcon },
         { href: '/dashboard/storefront', label: 'Storefront', icon: StorefrontIcon },
-        { href: '/dashboard/profile', label: 'Account', icon: ProfileIcon },
+        {
+          href: '/dashboard/profile',
+          label: 'Account',
+          icon: ProfileIcon,
+          // Keep Account highlighted on Store, Personal, and Payments tabs
+          alsoMatch: ['/dashboard/payments', '/profile'],
+        },
       ];
     }
     
@@ -105,7 +111,14 @@ export default function BottomNav() {
 
   // Find the single best-matching nav item (longest prefix wins)
   const activeHref = navItems
-    .filter(item => pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href + '/')))
+    .filter((item) => {
+      if (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href + '/'))) {
+        return true;
+      }
+      return (item.alsoMatch || []).some(
+        (prefix) => pathname === prefix || pathname.startsWith(prefix + '/')
+      );
+    })
     .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? (pathname === '/' ? '/' : null);
 
   return (

@@ -64,9 +64,9 @@ function SettingsInner() {
           <div>
             <h3 className="text-sm font-medium text-[var(--gray-500)] uppercase tracking-wide mb-3 px-1">Account</h3>
             <div className="card bg-white p-0 overflow-hidden">
-              <SettingsLink href="/dashboard/profile" icon={<StoreIcon />} label="Store Profile" />
-              <SettingsLink href="/profile" icon={<UserIcon />} label="Personal Account" />
-              <SettingsLink href="/dashboard/payments" icon={<PaymentIcon />} label="Banking & Payments" isLast />
+              <SettingsLink href="/dashboard/profile" icon={<StoreIcon />} label="Store" />
+              <SettingsLink href="/profile" icon={<UserIcon />} label="Personal" />
+              <SettingsLink href="/dashboard/payments" icon={<PaymentIcon />} label="Payments & Tax" isLast />
             </div>
           </div>
 

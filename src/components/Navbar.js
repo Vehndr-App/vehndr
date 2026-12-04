@@ -329,11 +329,17 @@ export default function Navbar() {
                   )}
                   
                   <MenuLink 
-                    href="/profile" 
+                    href={user.role === 'vendor' ? '/dashboard/profile' : '/profile'} 
                     icon={<ProfileIcon />}
-                    active={pathname === '/profile'}
+                    active={
+                      user.role === 'vendor'
+                        ? pathname?.startsWith('/dashboard/profile') ||
+                          pathname === '/profile' ||
+                          pathname?.startsWith('/dashboard/payments')
+                        : pathname === '/profile'
+                    }
                   >
-                    Profile Settings
+                    {user.role === 'vendor' ? 'Account' : 'Profile Settings'}
                   </MenuLink>
                   <MenuLink 
                     href="/orders" 
