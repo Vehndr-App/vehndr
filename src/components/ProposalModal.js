@@ -61,9 +61,49 @@ function fmtDayLabel(dateStr) {
 }
 
 const STEP_META = {
-  create: { title: "Event details", subtitle: "A few basics — then send your request." },
-  send: { title: "Send Request", subtitle: "Choose how you're booking, then send your message." },
+  choose: { title: "Which event is this for?", subtitle: "Pick an event or create a new one." },
+  create: { title: "Event details", subtitle: "A few basics — then finish your request." },
+  send: { title: "Finish your request", subtitle: "Choose how you're booking, then send your message." },
 };
+
+const BOOKING_STEPS = [
+  { id: "choose", label: "Event" },
+  { id: "create", label: "Details" },
+  { id: "send", label: "Request" },
+];
+
+function BookingProgressDots({ step }) {
+  const activeIndex = BOOKING_STEPS.findIndex((s) => s.id === step);
+  if (activeIndex < 0) return null;
+
+  return (
+    <div className="mt-4" aria-label={`Step ${activeIndex + 1} of ${BOOKING_STEPS.length}`}>
+      <div className="flex items-center justify-center gap-2">
+        {BOOKING_STEPS.map((s, index) => {
+          const done = index < activeIndex;
+          const current = index === activeIndex;
+          return (
+            <span
+              key={s.id}
+              title={s.label}
+              className={`rounded-full transition-all ${
+                current
+                  ? "w-2.5 h-2.5 bg-[var(--violet-600)]"
+                  : done
+                    ? "w-2 h-2 bg-[var(--violet-300)]"
+                    : "w-2 h-2 bg-[var(--gray-200)]"
+              }`}
+            />
+          );
+        })}
+      </div>
+      <p className="text-center text-[11px] text-[var(--gray-400)] mt-2">
+        Step {activeIndex + 1} of {BOOKING_STEPS.length}
+        {BOOKING_STEPS[activeIndex]?.label ? ` · ${BOOKING_STEPS[activeIndex].label}` : ""}
+      </p>
+    </div>
+  );
+}
 
 const COORDINATOR_TYPES = [
   {
@@ -1008,7 +1048,7 @@ function EventForm({
         onBack={onBack}
         onSubmit={onSave}
         submitting={submitting}
-        nextLabel={submitting ? "Saving…" : "Continue to send"}
+        nextLabel={submitting ? "Saving…" : "Next: finish your request"}
       />
     </>
   );
@@ -1739,10 +1779,12 @@ export default function ProposalModal({
 
   const marketplaceBookable = isVendorMarketplaceBookable(vendor);
   const vendorInitial = vendor?.name?.charAt(0)?.toUpperCase() || "V";
-  const headerTitle =
-    step === "choose"
-      ? "Which event is this for?"
-      : STEP_META[step]?.title ?? "";
+  const progressStep = authGateOpen ? "send" : step;
+  const headerTitle = STEP_META[progressStep]?.title ?? STEP_META.choose.title;
+  const headerSubtitle = STEP_META[progressStep]?.subtitle;
+  const showProgress =
+    marketplaceBookable &&
+    (authGateOpen || step === "choose" || step === "create" || step === "send");
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -1777,9 +1819,11 @@ export default function ProposalModal({
             </button>
           </div>
 
-          {(step === "create" || step === "send") && (
-            <p className="text-xs text-[var(--gray-400)] mt-3">{STEP_META[step]?.subtitle}</p>
+          {headerSubtitle && (progressStep === "create" || progressStep === "send" || progressStep === "choose") && (
+            <p className="text-xs text-[var(--gray-400)] mt-3">{headerSubtitle}</p>
           )}
+
+          {showProgress && <BookingProgressDots step={progressStep} />}
         </div>
 
         {/* Step content */}
