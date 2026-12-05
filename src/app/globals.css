@@ -3,36 +3,48 @@
 :root {
   /* Design System: Foundations */
   
-  /* Primary - Violet */
-  --violet-50: #F5F3FF;
-  --violet-100: #EDE9FE;
-  --violet-200: #DDD6FE;
-  --violet-300: #C4B5FD;
-  --violet-400: #A78BFA;
-  --violet-500: #8B5CF6;
-  --violet-600: #7C3AED;
-  --violet-700: #6D28D9;
-  --violet-800: #5B21B6;
-  --violet-900: #4C1D95;
+  /* Primary — logo blue (token name --violet-* kept for compatibility) */
+  --violet-50: #F0F9FF;
+  --violet-100: #E0F2FE;
+  --violet-200: #BAE6FD;
+  --violet-300: #7DD3FC;
+  --violet-400: #38BDF8;
+  --violet-500: #2AA9FF;
+  --violet-600: #1490E6;
+  --violet-700: #0B74C4;
+  --violet-800: #075985;
+  --violet-900: #0C4A6E;
   
-  /* Primary - Magenta */
-  --magenta-50: #FDF4FF;
-  --magenta-100: #FAE8FF;
-  --magenta-200: #F5D0FE;
-  --magenta-300: #F0ABFC;
-  --magenta-400: #E879F9;
-  --magenta-500: #D946EF;
-  --magenta-600: #C026D3;
-  --magenta-700: #A21CAF;
-  --magenta-800: #86198F;
-  --magenta-900: #701A75;
+  /* Secondary — logo orange/gold (token name --magenta-* kept for compatibility) */
+  --magenta-50: #FFF8EB;
+  --magenta-100: #FFEDD5;
+  --magenta-200: #FED7AA;
+  --magenta-300: #FDBA74;
+  --magenta-400: #FB923C;
+  --magenta-500: #FFC24B;
+  --magenta-600: #EA8A1A;
+  --magenta-700: #C26A0A;
+  --magenta-800: #9A550C;
+  --magenta-900: #7C450D;
   
+  /* Logo accents — pink + a little purple (used sparingly) */
+  --brand-pink-50: #FFF5FA;
+  --brand-pink-100: #FFE3F2;
+  --brand-pink-400: #FF9FD6;
+  --brand-pink-500: #FF4BB1;
+  --brand-pink-600: #E8329A;
+  --brand-purple-50: #F6F3FF;
+  --brand-purple-100: #EDE7FF;
+  --brand-purple-400: #A78BFA;
+  --brand-purple-500: #8B6CF7;
+  --brand-purple-600: #6D4DE8;
+
   /* Accent Colors */
   --coral-500: #FF6B6B;
   --coral-600: #EE5A5A;
   --mint-500: #10B981;
   --mint-600: #059669;
-  --amber-500: #F59E0B;
+  --amber-500: #FFC24B;
   --amber-600: #D97706;
   --coral-50: color-mix(in srgb, var(--coral-500) 12%, white);
   --coral-100: color-mix(in srgb, var(--coral-500) 18%, white);
@@ -70,7 +82,7 @@
   --success: #22C55E;
   --warning: #F59E0B;
   --error: #EF4444;
-  --info: #3B82F6;
+  --info: #2AA9FF;
   --success-50: color-mix(in srgb, var(--success) 12%, white);
   --success-100: color-mix(in srgb, var(--success) 20%, white);
   --warning-50: color-mix(in srgb, var(--warning) 12%, white);
@@ -86,15 +98,15 @@
   --foreground: #1C1917;
   --muted: #78716C;
   
-  /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #7C3AED 0%, #C026D3 50%, #F472B6 100%);
-  --gradient-secondary: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
-  --gradient-warm: linear-gradient(180deg, #FFF9F0 0%, #FFE4E1 100%);
-  --gradient-sunset: linear-gradient(135deg, #F472B6 0%, #FB923C 100%);
-  --gradient-vendor: linear-gradient(135deg, #8B5CF6 0%, #D946EF 55%, #F472B6 100%);
+  /* Gradients — logo candy: blue, soft purple, pink, orange */
+  --gradient-primary: linear-gradient(135deg, #2AA9FF 0%, #8B6CF7 32%, #FF4BB1 66%, #FFC24B 100%);
+  --gradient-secondary: linear-gradient(135deg, #38BDF8 0%, #A78BFA 50%, #FB923C 100%);
+  --gradient-warm: linear-gradient(180deg, #FFFBF5 0%, #F5F5F4 100%);
+  --gradient-sunset: linear-gradient(135deg, #FF4BB1 0%, #FFC24B 55%, #FB923C 100%);
+  --gradient-vendor: linear-gradient(135deg, #2AA9FF 0%, #8B6CF7 40%, #FF4BB1 70%, #FFC24B 100%);
   --gradient-organizer: linear-gradient(135deg, #0EA5E9 0%, #14B8A6 55%, #22C55E 100%);
-  --gradient-customer: linear-gradient(135deg, #F59E0B 0%, #FB7185 60%, #A855F7 100%);
-  --gradient-browse: linear-gradient(135deg, #F5F3FF 0%, #FAE8FF 100%);
+  --gradient-customer: linear-gradient(135deg, #FFC24B 0%, #FB923C 55%, #FF4BB1 100%);
+  --gradient-browse: linear-gradient(135deg, #E0F2FE 0%, #EDE7FF 35%, #FFE3F2 70%, #FFF8EB 100%);
   
   /* Shadows */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -103,8 +115,8 @@
   --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
   --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-colored: 0 8px 32px rgba(124, 58, 237, 0.2);
-  --shadow-button: 0 4px 12px rgba(124, 58, 237, 0.25);
+  --shadow-colored: 0 8px 28px rgba(42, 169, 255, 0.16), 0 4px 14px rgba(255, 75, 177, 0.1);
+  --shadow-button: 0 4px 14px rgba(42, 169, 255, 0.22), 0 2px 8px rgba(255, 194, 75, 0.18);
   
   /* Border Radius */
   --radius-sm: 4px;
@@ -325,7 +337,7 @@ body {
 }
 
 .btn-gradient:hover {
-  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.35);
+  box-shadow: 0 6px 20px rgba(42, 169, 255, 0.3);
   transform: translateY(-2px);
 }
 
@@ -686,6 +698,378 @@ body {
   .landing-panel-fade {
     animation: none;
   }
+}
+
+/* Homepage clay preview: frosted transparent top nav + banner over the hero */
+html[data-clay-home] header[role="banner"] {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.22) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+html[data-clay-home] header[role="banner"] button,
+html[data-clay-home] header[role="banner"] a[aria-label="Shopping cart"],
+html[data-clay-home] header[role="banner"] a[aria-label="Toggle menu"],
+html[data-clay-home] header[role="banner"] button[aria-label] {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html[data-clay-home] header[role="banner"] button:hover,
+html[data-clay-home] header[role="banner"] a[aria-label="Shopping cart"]:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+html[data-clay-home] .clay-banner {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.2) !important;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* Pull hero media up behind the sticky nav + preview banner */
+html[data-clay-home] .clay-hero-underlap {
+  margin-top: -6.75rem;
+  padding-top: 6.75rem;
+}
+
+/* ── Clay / glossy homepage experiment (local preview only) ─────────────── */
+.clay-home-experiment {
+  /* Warm stone shadow — no purple halo */
+  --clay-shadow:
+    0 2px 4px rgba(40, 35, 30, 0.12),
+    0 6px 12px rgba(40, 35, 30, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(180, 170, 155, 0.2);
+  --clay-shadow-hover:
+    0 3px 6px rgba(40, 35, 30, 0.14),
+    0 8px 16px rgba(40, 35, 30, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(180, 170, 155, 0.22);
+  /* Soft clay gloss — warm white, not purple */
+  --clay-gloss:
+    linear-gradient(
+      165deg,
+      #ffffff 0%,
+      #ffffff 20%,
+      #f7f6f4 55%,
+      #f0eeeb 100%
+    );
+  --clay-border: rgba(255, 255, 255, 1);
+}
+
+.clay-home-experiment .clay-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: linear-gradient(90deg, #e0f2fe 0%, #ede7ff 28%, #ffe3f2 58%, #fff8eb 100%);
+  color: var(--gray-800);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.clay-home-experiment .clay-card {
+  background: var(--clay-gloss);
+  border: 1.5px solid var(--clay-border);
+  border-radius: 28px;
+  box-shadow: var(--clay-shadow);
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.clay-home-experiment .clay-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--clay-shadow-hover);
+}
+
+.clay-home-experiment .clay-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: var(--clay-shadow) !important;
+  background: var(--clay-gloss) !important;
+  color: var(--gray-900) !important;
+}
+
+.clay-home-experiment .clay-btn::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 12%;
+  right: 12%;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.35) 55%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.clay-home-experiment .clay-btn-active {
+  background:
+    linear-gradient(
+      185deg,
+      #ffffff 0%,
+      #e0f2fe 40%,
+      #ffe3f2 72%,
+      #fff8eb 100%
+    ) !important;
+  box-shadow: var(--clay-shadow-hover) !important;
+}
+
+.clay-home-experiment .clay-chip {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: var(--clay-shadow) !important;
+}
+
+.clay-home-experiment .clay-chip::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 10%;
+  right: 10%;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Round clay icon buttons (search, etc.) */
+.clay-home-experiment .clay-icon-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: var(--clay-shadow) !important;
+  background:
+    linear-gradient(
+      165deg,
+      #ffffff 0%,
+      #f0f9ff 45%,
+      #fff8eb 100%
+    ) !important;
+}
+
+.clay-home-experiment .clay-icon-btn::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 14%;
+  right: 14%;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.clay-home-experiment .clay-icon-btn > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.clay-home-experiment .clay-icon-btn-primary {
+  background: var(--gradient-primary) !important;
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  box-shadow:
+    var(--clay-shadow),
+    var(--shadow-button) !important;
+}
+
+.clay-home-experiment .clay-icon-btn-primary::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.clay-home-experiment .clay-emoji-icon > span {
+  position: relative;
+  z-index: 1;
+  font-size: 1.15rem;
+  line-height: 1;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.35));
+}
+
+.clay-home-experiment .clay-search-submit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.55) !important;
+  background: var(--gradient-primary) !important;
+  color: #fff !important;
+  box-shadow:
+    var(--clay-shadow),
+    var(--shadow-button) !important;
+}
+
+.clay-home-experiment .clay-search-submit::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 12%;
+  right: 12%;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.clay-home-experiment .clay-search-submit > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Opaque search (unused in hero — kept for solid clay surfaces) */
+.clay-home-experiment .clay-search {
+  background: var(--clay-gloss) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+  border-radius: 28px !important;
+  box-shadow: var(--clay-shadow) !important;
+}
+
+.clay-home-experiment .clay-search-collapsed {
+  background: var(--clay-gloss) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--clay-shadow) !important;
+}
+
+/* Hero: frosted / transparent chips + search */
+.clay-home-experiment .clay-btn-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+.clay-home-experiment .clay-btn-glass::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 12%;
+  right: 12%;
+  height: 45%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.clay-home-experiment .clay-btn-glass-active {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: var(--gray-900) !important;
+  border-color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+
+.clay-home-experiment .clay-search-glass {
+  background: rgba(255, 255, 255, 0.28) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border-radius: 28px !important;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+.clay-home-experiment .clay-search-glass-collapsed {
+  background: rgba(255, 255, 255, 0.28) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Hero event chips: horizontal scroll again */
+.clay-home-experiment .clay-scroll-row-hero {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 0.35rem 0.25rem 0.75rem;
+  margin: 0;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+.clay-home-experiment .clay-scroll-row-hero::-webkit-scrollbar {
+  display: none;
+}
+
+.clay-home-experiment .clay-scroll-row-hero > * {
+  flex-shrink: 0;
+}
+
+/* Vendor card rows: a little end padding so the last card isn’t chopped */
+.clay-home-experiment .clay-scroll-row {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 0.35rem 1rem 0.85rem 0.15rem;
+  scroll-padding-inline: 0.5rem;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+}
+
+/* Type icon chips — keep tight under the labels */
+.clay-home-experiment .clay-scroll-row--chips {
+  padding: 0.15rem 0.75rem 0.15rem 0.05rem;
+}
+
+.clay-home-experiment .clay-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
+.clay-home-experiment .clay-scroll-row > * {
+  flex-shrink: 0;
 }
 
 .landing-ken-burns-a {

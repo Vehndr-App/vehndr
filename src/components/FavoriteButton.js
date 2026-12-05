@@ -65,7 +65,7 @@ function ParticleBurst({ active, onComplete }) {
 
     const ctx = canvas.getContext("2d");
     const particles = [];
-    const colors = ["#FF6B6B", "#D946EF", "#F59E0B", "#8B5CF6", "#10B981"];
+    const colors = ["#2AA9FF", "#8B6CF7", "#FF4BB1", "#FFC24B", "#FB923C"];
 
     // Create particles
     for (let i = 0; i < 12; i++) {

@@ -160,7 +160,7 @@ export function LandingHeroBackdrop() {
   return null;
 }
 
-export function LandingEventHeroToggles({ activeEventSlug }) {
+export function LandingEventHeroToggles({ activeEventSlug, clayPreview = false }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
@@ -188,7 +188,7 @@ export function LandingEventHeroToggles({ activeEventSlug }) {
         I&apos;m planning a…
       </p>
       <div
-        className="flex gap-2 overflow-x-auto scrollbar-hide pb-1 -mx-1 px-1"
+        className="flex gap-2.5 overflow-x-auto scrollbar-hide -mx-1 px-1 pb-2"
         role="tablist"
         aria-label="Event types"
       >
@@ -201,10 +201,14 @@ export function LandingEventHeroToggles({ activeEventSlug }) {
               role="tab"
               aria-selected={selected}
               onClick={() => selectEvent(event.slug)}
-              className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-semibold transition-all duration-200 whitespace-nowrap ${
-                selected
-                  ? "bg-white text-[var(--gray-900)] shadow-lg scale-[1.02]"
-                  : "bg-white/15 text-white/90 border border-white/25 hover:bg-white/25"
+              className={`flex-shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold transition-all duration-200 whitespace-nowrap px-3.5 py-2 rounded-full ${
+                clayPreview
+                  ? selected
+                    ? "bg-white text-[var(--gray-900)] shadow-md scale-[1.02]"
+                    : "bg-white/20 text-white border border-white/30 hover:bg-white/30"
+                  : selected
+                    ? "bg-white text-[var(--gray-900)] shadow-lg scale-[1.02]"
+                    : "bg-white/15 text-white/90 border border-white/25 hover:bg-white/25"
               }`}
             >
               <span aria-hidden="true">{event.icon}</span>
@@ -217,21 +221,28 @@ export function LandingEventHeroToggles({ activeEventSlug }) {
   );
 }
 
-export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
+export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPreview = false }) {
   const searchParams = useSearchParams();
   const event = getLandingEventBrowse(activeEventSlug);
   const vendorTypes = getLandingVendorTypes(event.slug);
   const activeCatSlug = activeCategory ? categorySlug(activeCategory) : "";
 
   return (
-    <section className="bg-white border-b border-[var(--gray-100)] landing-panel-fade" key={event.slug}>
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-5 pb-4">
-        <div className="flex items-end justify-between gap-3 mb-4">
+    <section
+      className={`border-b border-[var(--gray-100)] landing-panel-fade ${
+        clayPreview
+          ? "bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]"
+          : "bg-white"
+      }`}
+      key={event.slug}
+    >
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-3">
+        <div className="flex items-end justify-between gap-3 mb-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--gray-400)]">
               Browse by type
             </p>
-            <h2 className="text-lg font-semibold text-[var(--gray-900)] mt-1">
+            <h2 className="text-lg font-semibold text-[var(--gray-900)] mt-0.5">
               {event.slug === "all" ? "All vendors" : event.label}
             </h2>
           </div>
@@ -245,45 +256,57 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory }) {
             </Link>
           )}
         </div>
-      </div>
 
-      <div className="scroll-horizontal scrollbar-hide gap-3 sm:gap-4 -mx-0 px-4 sm:px-6 pb-5 max-w-6xl mx-auto">
-        {vendorTypes.map((type) => {
-          const selected = activeCatSlug === type.slug;
-          return (
-            <Link
-              key={type.slug}
-              href={buildVendorsHref({
-                eventSlug: event.slug,
-                categorySlugValue: selected ? null : type.slug,
-                searchParams,
-              })}
-              scroll={false}
-              aria-pressed={selected}
-              className="group flex flex-col items-center gap-2.5 min-w-[76px] sm:min-w-[84px] snap-start focus-visible:outline-offset-2"
-            >
-              <span
-                className={`relative w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-[22px] flex items-center justify-center text-[1.65rem] transition-all duration-200 ${
-                  selected
-                    ? "ring-2 ring-[var(--gray-900)] ring-offset-2 shadow-md scale-[1.02]"
-                    : "shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5"
-                }`}
-                style={{ backgroundColor: type.color || "var(--gray-100)" }}
+        <div
+          className={
+            clayPreview
+              ? "clay-scroll-row clay-scroll-row--chips gap-3 sm:gap-4"
+              : "scroll-horizontal scrollbar-hide gap-3 sm:gap-4 pb-1"
+          }
+        >
+          {vendorTypes.map((type) => {
+            const selected = activeCatSlug === type.slug;
+            return (
+              <Link
+                key={type.slug}
+                href={buildVendorsHref({
+                  eventSlug: event.slug,
+                  categorySlugValue: selected ? null : type.slug,
+                  searchParams,
+                })}
+                scroll={false}
+                aria-pressed={selected}
+                className="group flex flex-col items-center gap-1.5 min-w-[76px] sm:min-w-[84px] snap-start focus-visible:outline-offset-2"
               >
-                <span aria-hidden="true" className="leading-none">
-                  {type.icon}
+                <span
+                  className={`relative w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-[22px] flex items-center justify-center text-[1.65rem] transition-all duration-200 ${
+                    clayPreview
+                      ? `clay-chip ${selected ? "scale-[1.04] ring-2 ring-[var(--violet-400)] ring-offset-2" : ""}`
+                      : selected
+                        ? "ring-2 ring-[var(--gray-900)] ring-offset-2 shadow-md scale-[1.02]"
+                        : "shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5"
+                  }`}
+                  style={
+                    clayPreview
+                      ? { background: `linear-gradient(165deg, #ffffff 0%, ${type.color || "var(--violet-50)"} 100%)` }
+                      : { backgroundColor: type.color || "var(--gray-100)" }
+                  }
+                >
+                  <span aria-hidden="true" className="leading-none relative z-[1]">
+                    {type.icon}
+                  </span>
                 </span>
-              </span>
-              <span
-                className={`text-[11px] sm:text-xs font-medium text-center leading-snug max-w-[84px] ${
-                  selected ? "text-[var(--gray-900)]" : "text-[var(--gray-600)] group-hover:text-[var(--gray-900)]"
-                }`}
-              >
-                {type.label}
-              </span>
-            </Link>
-          );
-        })}
+                <span
+                  className={`text-[11px] sm:text-xs font-medium text-center leading-snug max-w-[84px] ${
+                    selected ? "text-[var(--gray-900)]" : "text-[var(--gray-600)] group-hover:text-[var(--gray-900)]"
+                  }`}
+                >
+                  {type.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

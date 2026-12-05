@@ -123,15 +123,6 @@ export default function Navbar() {
                   </span>
                   <span className="sr-only">Vehndr</span>
                 </Link>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/snooki-nav.jpg"
-                  alt="Snooki"
-                  width={32}
-                  height={32}
-                  className="h-8 w-8 rounded-full object-cover border-2 border-[var(--violet-300)] shadow-sm shrink-0"
-                  title="Snooki (CC BY 2.0, Wikimedia Commons)"
-                />
               </div>
             )}
           </div>

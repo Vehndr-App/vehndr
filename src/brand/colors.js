@@ -1,35 +1,35 @@
-// Brand colors aligned with design-system.json
-// Vehndr Design System v1.0.0
+// Brand colors — clay-friendly, gender-neutral
+// Primary = logo blue; secondary = logo gold. Token keys kept for compatibility.
 
 export const brand = {
-  // Primary - Violet scale
+  // Primary — logo blue (key name "violet" kept for compatibility)
   violet: {
-    50: "#F5F3FF",
-    100: "#EDE9FE",
-    200: "#DDD6FE",
-    300: "#C4B5FD",
-    400: "#A78BFA",
-    500: "#8B5CF6",
-    600: "#7C3AED",
-    700: "#6D28D9",
-    800: "#5B21B6",
-    900: "#4C1D95",
+    50: "#F0F9FF",
+    100: "#E0F2FE",
+    200: "#BAE6FD",
+    300: "#7DD3FC",
+    400: "#38BDF8",
+    500: "#2AA9FF",
+    600: "#1490E6",
+    700: "#0B74C4",
+    800: "#075985",
+    900: "#0C4A6E",
   },
-  
-  // Primary - Magenta scale
+
+  // Secondary — logo orange/gold (key name "magenta" kept for compatibility)
   magenta: {
-    50: "#FDF4FF",
-    100: "#FAE8FF",
-    200: "#F5D0FE",
-    300: "#F0ABFC",
-    400: "#E879F9",
-    500: "#D946EF",
-    600: "#C026D3",
-    700: "#A21CAF",
-    800: "#86198F",
-    900: "#701A75",
+    50: "#FFF8EB",
+    100: "#FFEDD5",
+    200: "#FED7AA",
+    300: "#FDBA74",
+    400: "#FB923C",
+    500: "#FFC24B",
+    600: "#EA8A1A",
+    700: "#C26A0A",
+    800: "#9A550C",
+    900: "#7C450D",
   },
-  
+
   // Accent colors
   accent: {
     coral: {
@@ -41,11 +41,11 @@ export const brand = {
       600: "#059669",
     },
     amber: {
-      500: "#F59E0B",
+      500: "#FFC24B",
       600: "#D97706",
     },
   },
-  
+
   // Neutral - Warm Grays (not cool grays)
   neutral: {
     white: "#FFFFFF",
@@ -62,31 +62,49 @@ export const brand = {
     800: "#292524",
     900: "#1C1917",
   },
-  
+
   // Semantic colors
   semantic: {
     success: "#22C55E",
-    warning: "#F59E0B",
+    warning: "#FFC24B",
     error: "#EF4444",
-    info: "#3B82F6",
+    info: "#2AA9FF",
   },
-  
+
+  // Logo pink + soft purple (use sparingly in UI)
+  pink: {
+    50: "#FFF5FA",
+    100: "#FFE3F2",
+    400: "#FF9FD6",
+    500: "#FF4BB1",
+    600: "#E8329A",
+  },
+  purple: {
+    50: "#F6F3FF",
+    100: "#EDE7FF",
+    400: "#A78BFA",
+    500: "#8B6CF7",
+    600: "#6D4DE8",
+  },
+
   // Gradients (as CSS values)
   gradients: {
-    primary: "linear-gradient(135deg, #7C3AED 0%, #C026D3 50%, #F472B6 100%)",
-    secondary: "linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%)",
-    warm: "linear-gradient(180deg, #FFF9F0 0%, #FFE4E1 100%)",
-    cool: "linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%)",
-    sunset: "linear-gradient(135deg, #F472B6 0%, #FB923C 100%)",
+    primary: "linear-gradient(135deg, #2AA9FF 0%, #8B6CF7 32%, #FF4BB1 66%, #FFC24B 100%)",
+    secondary: "linear-gradient(135deg, #38BDF8 0%, #A78BFA 50%, #FB923C 100%)",
+    warm: "linear-gradient(180deg, #FFFBF5 0%, #F5F5F4 100%)",
+    cool: "linear-gradient(180deg, #F0F9FF 0%, #EDE7FF 40%, #FFF8EB 100%)",
+    sunset: "linear-gradient(135deg, #FF4BB1 0%, #FFC24B 55%, #FB923C 100%)",
   },
-  
+
   // Semantic mappings for convenience
-  primary: "#7C3AED",    // violet-600
-  secondary: "#C026D3",  // magenta-600
+  primary: "#1490E6", // logo blue (links/buttons)
+  secondary: "#EA8A1A", // logo orange
+  accentPink: "#FF4BB1",
+  accentPurple: "#8B6CF7",
   background: "#FAFAF9", // neutral-50
   surface: "#FFFFFF",
-  text: "#1C1917",       // neutral-900
-  textMuted: "#78716C",  // neutral-500
+  text: "#1C1917", // neutral-900
+  textMuted: "#78716C", // neutral-500
 };
 
 // Shadow tokens
@@ -97,8 +115,8 @@ export const shadows = {
   xl: "0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04)",
   card: "0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04)",
   cardHover: "0 8px 24px rgba(0, 0, 0, 0.1), 0 2px 8px rgba(0, 0, 0, 0.06)",
-  colored: "0 8px 32px rgba(124, 58, 237, 0.2)",
-  button: "0 4px 12px rgba(124, 58, 237, 0.25)",
+  colored: "0 8px 32px rgba(42, 169, 255, 0.22)",
+  button: "0 4px 12px rgba(42, 169, 255, 0.28)",
 };
 
 // Border radius tokens

@@ -9,6 +9,7 @@ import {
   LandingEventNavProvider,
   LandingVendorTypeChips,
 } from "../components/LandingEventBrowse";
+import ClayHomeChrome from "../components/ClayHomeChrome";
 import UserTypePopup from "../components/UserTypePopup";
 import VendorRatingBadge from "../components/VendorRatingBadge";
 import { getVendorPlaceholderImage } from "../utils/placeholderImages";
@@ -166,11 +167,15 @@ export default async function Home({ searchParams }) {
   const eventType = mode === "events" ? rawEventType : landingEventSlug;
 
   return (
-    <div className="w-full">
+    <div className="w-full clay-home-experiment">
+      <ClayHomeChrome />
+      <div className="clay-banner">
+        Claymorphism preview (local only) — cards &amp; buttons first. Nothing pushed live.
+      </div>
       <UserTypePopup />
 
       {/* Hero: crossfading videos for vendor event types; shared video for Events mode */}
-      <section className="relative min-h-[78svh] sm:min-h-[70vh] flex items-center">
+      <section className="relative min-h-[78svh] sm:min-h-[70vh] flex items-center clay-hero-underlap">
         {mode === "vendors" ? (
           <Suspense fallback={null}>
             <LandingEventNavProvider eventSlug={landingEventSlug}>
@@ -180,6 +185,7 @@ export default async function Home({ searchParams }) {
                   initialMode={mode}
                   activeEventSlug={landingEventSlug}
                   vendorCount={vendors.length}
+                  clayPreview
                 />
               </div>
             </LandingEventNavProvider>
@@ -200,6 +206,7 @@ export default async function Home({ searchParams }) {
                   initialMode={mode}
                   activeEventSlug={landingEventSlug}
                   vendorCount={vendors.length}
+                  clayPreview
                 />
               </Suspense>
             </div>
@@ -213,6 +220,7 @@ export default async function Home({ searchParams }) {
           <LandingVendorTypeChips
             activeEventSlug={landingEventSlug}
             activeCategory={category}
+            clayPreview
           />
         </Suspense>
       )}
@@ -294,8 +302,8 @@ export default async function Home({ searchParams }) {
 
       {/* Main Content - Vendors */}
       {mode === "vendors" && (
-        <div className="py-6">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-6">
+        <div className="pt-4 pb-6">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-4">
             {/* Results Count */}
             <div className="flex items-center justify-between">
               <div>
@@ -468,7 +476,7 @@ function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefP
           </svg>
         </Link>
       </div>
-      <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-2">
+      <div className="clay-scroll-row gap-4">
         {vendors.map((vendor, index) => (
           <VendorCard key={vendor.id} vendor={vendor} index={index} />
         ))}
@@ -487,53 +495,55 @@ function VendorCard({ vendor, index }) {
       className="group flex-shrink-0 w-[200px] sm:w-[220px]"
       style={{ animationDelay: `${index * 50}ms` }}
     >
-      {/* Cover Image (Business in action) */}
-      <div className="relative aspect-[4/3] rounded-[var(--radius-xl)] overflow-hidden mb-2 shadow-[var(--shadow-card)] group-hover:shadow-[var(--shadow-card-hover)] transition-all">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={hasImage ? vendor.heroImage : placeholderImage}
-          alt={vendor.name}
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
-        
-        {/* Favorite button - Airbnb style */}
-        <FavoriteButton vendorId={vendor.id} className="absolute top-3 left-3 z-10" />
+      <div className="clay-card p-2.5 pb-3 h-full">
+        {/* Cover Image (Business in action) */}
+        <div className="relative aspect-[4/3] rounded-[22px] overflow-hidden mb-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={hasImage ? vendor.heroImage : placeholderImage}
+            alt={vendor.name}
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
 
-        <VendorRatingBadge vendor={vendor} />
+          {/* Favorite button - Airbnb style */}
+          <FavoriteButton vendorId={vendor.id} className="absolute top-3 left-3 z-10" />
 
-        {/* Vendor Profile Photo (The actual person) */}
-        <div className="absolute bottom-2 right-2 w-9 h-9 rounded-full border-2 border-white shadow-md overflow-hidden bg-[var(--violet-100)]">
-          {vendor.profileImage ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={vendor.profileImage}
-              alt={`${vendor.name} profile`}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <svg className="w-5 h-5 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </div>
-          )}
+          <VendorRatingBadge vendor={vendor} />
+
+          {/* Vendor Profile Photo (The actual person) */}
+          <div className="absolute bottom-2 right-2 z-10 w-9 h-9 rounded-full border-2 border-white shadow-md overflow-hidden bg-[var(--violet-100)]">
+            {vendor.profileImage ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={vendor.profileImage}
+                alt={`${vendor.name} profile`}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <svg className="w-5 h-5 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Info */}
-      <div>
-        <h4 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors">
-          {vendor.name}
-        </h4>
-        <p className="text-xs text-[var(--gray-500)] line-clamp-1 mt-0.5">
-          {vendor.description}
-        </p>
-        <div className="flex items-center gap-1 mt-1 text-xs text-[var(--gray-400)]">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-            <circle cx="12" cy="10" r="3"/>
-          </svg>
-          {vendor.location}
+        {/* Info */}
+        <div className="px-1">
+          <h4 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors">
+            {vendor.name}
+          </h4>
+          <p className="text-xs text-[var(--gray-500)] line-clamp-1 mt-0.5">
+            {vendor.description}
+          </p>
+          <div className="flex items-center gap-1 mt-1 text-xs text-[var(--gray-400)]">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            {vendor.location}
+          </div>
         </div>
       </div>
     </Link>
@@ -549,9 +559,9 @@ function EventCard({ event, index }) {
       className="group"
       style={{ animationDelay: `${index * 50}ms` }}
     >
-      <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-all overflow-hidden">
+      <div className="clay-card overflow-hidden">
         {/* Event Image */}
-        <div className="relative aspect-[16/9]">
+        <div className="relative aspect-[16/9] rounded-t-[26px] overflow-hidden">
           {event.image_url ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img

@@ -6,7 +6,8 @@ const slugify = (value) =>
     .toString()
     .trim()
     .toLowerCase()
-    .replace(/&/g, "and")
+    // Keep "&" as a separator so "Food & Drink" → food-drink (matches parent slugs)
+    .replace(/&/g, " ")
     .replace(/\//g, " ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -125,16 +126,16 @@ export const HOMEPAGE_VENDOR_GROUPS = [
   { label: "Food & Drink", slug: "food-drink", icon: "🍕", color: "var(--coral-100)" },
   { label: "Wellness", slug: "wellness", icon: "💆", color: "var(--mint-100)" },
   { label: "Beauty", slug: "beauty", icon: "💄", color: "var(--amber-100)" },
-  { label: "Fashion", slug: "fashion-apparel", icon: "👗", color: "var(--magenta-100)" },
-  { label: "Wedding", slug: "wedding-vendors", icon: "💒", color: "var(--coral-100)" },
+  { label: "Fashion / Apparel", slug: "fashion-apparel", icon: "👗", color: "var(--magenta-100)" },
+  { label: "Wedding Vendors", slug: "wedding-vendors", icon: "💒", color: "var(--coral-100)" },
   { label: "Venues", slug: "venues", icon: "🏛️", color: "var(--info-50)" },
   { label: "Rentals", slug: "rentals", icon: "⛺", color: "var(--amber-50)" },
   { label: "Photo & Video", slug: "photo-video", icon: "🎬", color: "var(--magenta-50)" },
   { label: "DJs / Music", slug: "djs-music", icon: "🎵", color: "var(--violet-100)" },
   { label: "Performers", slug: "performers", icon: "🎭", color: "var(--coral-50)" },
-  { label: "Staff", slug: "staff", icon: "👥", color: "var(--gray-100)" },
-  { label: "Experiences", slug: "experiences", icon: "🪄", color: "var(--mint-100)" },
-  { label: "Workshops", slug: "workshops", icon: "🎤", color: "var(--violet-50)" }
+  { label: "Event Staff", slug: "staff", icon: "👥", color: "var(--gray-100)" },
+  { label: "Interactive Experiences", slug: "experiences", icon: "🪄", color: "var(--mint-100)" },
+  { label: "Speakers / Workshop Hosts", slug: "workshops", icon: "🎤", color: "var(--violet-50)" }
 ];
 
 /** Homepage Vendors-mode browse: event types → vendor-type chips (locked Dec 4, 2026). */
@@ -484,14 +485,20 @@ export function getLandingVendorTypes(eventSlug) {
   return (event.vendorTypeLabels || [])
     .map((label) => {
       const meta = getVendorCategory(label) || CATEGORY_DISPLAY[label];
-      if (!meta) {
+      const group = HOMEPAGE_VENDOR_GROUPS.find(
+        (item) =>
+          item.slug === (meta?.slug || slugify(label)) ||
+          slugify(item.label) === slugify(label) ||
+          slugify(item.label) === slugify(meta?.label || "")
+      );
+      if (!meta && !group) {
         return { label, slug: slugify(label), icon: "✨", color: "var(--gray-100)" };
       }
       return {
-        label: meta.label || label,
-        slug: meta.slug || slugify(label),
-        icon: meta.icon || "✨",
-        color: meta.color || "var(--gray-100)",
+        label: meta?.label || group?.label || label,
+        slug: group?.slug || meta?.slug || slugify(label),
+        icon: meta?.icon || group?.icon || "✨",
+        color: meta?.color || group?.color || "var(--gray-100)",
       };
     })
     .filter(Boolean);

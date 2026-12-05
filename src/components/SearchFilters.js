@@ -9,7 +9,7 @@ import {
   getServiceAreaOption,
 } from "../constants/serviceAreas";
 
-export default function SearchFilters({ categories = [], variant = "full", basePath = "/", eventType = "", glass = false }) {
+export default function SearchFilters({ categories = [], variant = "full", basePath = "/", eventType = "", glass = false, clay = false }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   
@@ -21,8 +21,6 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
   const [isExpanded, setIsExpanded] = useState(!glass); // glass hero starts collapsed
   const [selectedDate, setSelectedDate] = useState(null);
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [userLocation, setUserLocation] = useState(null);
-  const [locationLoading, setLocationLoading] = useState(false);
 
   // Initialize selected categories from URL params (supports multiple categories)
   const initialCategories = searchParams.get("category")
@@ -33,7 +31,6 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     categories: initialCategories,
     minPrice: searchParams.get("minPrice") || "",
     maxPrice: searchParams.get("maxPrice") || "",
-    distance: searchParams.get("distance") || "",
     rating: searchParams.get("rating") || "",
     availability: searchParams.get("availability") || "",
   });
@@ -61,34 +58,6 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Get user location
-  const getUserLocation = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser");
-      return;
-    }
-    
-    setLocationLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-        setLocationLoading(false);
-        // Auto-set a default distance when location is obtained
-        if (!filters.distance) {
-          setFilters(prev => ({ ...prev, distance: "10" }));
-        }
-      },
-      (error) => {
-        console.error("Error getting location:", error);
-        setLocationLoading(false);
-        alert("Unable to get your location. Please enable location services.");
-      }
-    );
-  };
-
   const applyFilters = () => {
     const params = new URLSearchParams();
     const mode = searchParams.get("mode") || "vendors";
@@ -112,13 +81,8 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     }
     if (filters.minPrice) params.set("minPrice", filters.minPrice);
     if (filters.maxPrice) params.set("maxPrice", filters.maxPrice);
-    if (filters.distance) params.set("distance", filters.distance);
     if (filters.rating) params.set("rating", filters.rating);
     if (selectedDate) params.set("date", selectedDate.toISOString().split("T")[0]);
-    if (userLocation) {
-      params.set("lat", userLocation.lat.toString());
-      params.set("lng", userLocation.lng.toString());
-    }
 
     const path = basePath.split("?")[0] || "/";
     router.push(`${path}${params.toString() ? `?${params.toString()}` : ""}`);
@@ -134,12 +98,10 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
       categories: [],
       minPrice: "",
       maxPrice: "",
-      distance: "",
       rating: "",
       availability: "",
     });
     setSelectedDate(null);
-    setUserLocation(null);
     router.push(basePath);
   };
 
@@ -148,11 +110,9 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     (filters.categories.length > 0 ? 1 : 0) +
     (filters.minPrice ? 1 : 0) +
     (filters.maxPrice ? 1 : 0) +
-    (filters.distance ? 1 : 0) +
     (filters.rating ? 1 : 0) +
     (filters.availability ? 1 : 0) +
-    (selectedDate ? 1 : 0) +
-    (userLocation ? 1 : 0);
+    (selectedDate ? 1 : 0);
 
   // Generate calendar days
   const generateCalendarDays = () => {
@@ -202,9 +162,11 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     );
   }
 
-  const shellClass = glass
-    ? "bg-white/90 rounded-[var(--radius-2xl)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/70 p-2"
-    : "bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--gray-100)] p-2";
+  const shellClass = clay
+    ? "bg-white/80 backdrop-blur-xl rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 p-2"
+    : glass
+      ? "bg-white/90 rounded-[var(--radius-2xl)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/70 p-2"
+      : "bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--gray-100)] p-2";
   const rowHover = glass
     ? "hover:bg-black/[0.04] focus-within:bg-black/[0.04]"
     : "hover:bg-[var(--gray-50)] focus-within:bg-[var(--gray-50)]";
@@ -231,30 +193,34 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
       <button
         type="button"
         onClick={openExpanded}
-        className="w-full flex items-center gap-3 px-4 py-3.5 rounded-full bg-white/90 shadow-[0_16px_40px_rgba(0,0,0,0.3)] border border-white/70 text-left hover:bg-white transition-colors"
+        className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-full text-left transition-colors ${
+          clay
+            ? "bg-white/80 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 hover:bg-white/90"
+            : "bg-white/90 shadow-[0_16px_40px_rgba(0,0,0,0.3)] border border-white/70 hover:bg-white"
+        }`}
         aria-expanded="false"
         aria-label="Open search"
       >
-        <div className="w-10 h-10 rounded-full bg-[var(--coral-100)] flex items-center justify-center flex-shrink-0">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--coral-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <path d="m21 21-4.35-4.35"/>
-          </svg>
-        </div>
+        {clay ? (
+          <div className="w-10 h-10 rounded-full clay-icon-btn clay-icon-btn-primary clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
+            <span>🔍</span>
+          </div>
+        ) : (
+          <div className="w-10 h-10 rounded-full bg-[var(--coral-100)] flex items-center justify-center flex-shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--coral-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+          </div>
+        )}
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
+          <div className={`text-sm font-semibold truncate ${clay ? "text-[var(--gray-950)]" : "text-[var(--gray-900)]"}`}>
             {summary || "Search vendors"}
           </div>
-          <div className="text-xs text-[var(--gray-500)] truncate">
+          <div className={`text-xs truncate ${clay ? "text-[var(--gray-700)]" : "text-[var(--gray-500)]"}`}>
             {summary ? "Tap to edit search" : "TX & AZ · date · filters"}
           </div>
         </div>
-        <span className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-primary text-white flex items-center justify-center">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <path d="m21 21-4.35-4.35"/>
-          </svg>
-        </span>
       </button>
     );
   }
@@ -285,12 +251,18 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
               htmlFor="vendor-search"
               className={`flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHover} focus-within:ring-2 focus-within:ring-[var(--violet-500)]/20 transition-colors cursor-text`}
             >
-              <div className="w-10 h-10 rounded-full bg-[var(--coral-100)] flex items-center justify-center flex-shrink-0">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--coral-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8"/>
-                  <path d="m21 21-4.35-4.35"/>
-                </svg>
-              </div>
+              {clay ? (
+                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                  <span>🔍</span>
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-[var(--coral-100)] flex items-center justify-center flex-shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--coral-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="m21 21-4.35-4.35"/>
+                  </svg>
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="text-xs font-medium text-[var(--gray-500)]">Search</div>
                 <input
@@ -329,12 +301,18 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
               aria-expanded={isWhereOpen}
               aria-haspopup="listbox"
             >
-              <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                  <circle cx="12" cy="10" r="3"/>
-                </svg>
-              </div>
+              {clay ? (
+                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                  <span>📍</span>
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                  </svg>
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="text-xs font-medium text-[var(--gray-500)]">Where</div>
                 <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
@@ -399,14 +377,20 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
               onClick={() => { setIsDateOpen(!isDateOpen); setIsFiltersOpen(false); setIsWhereOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors text-left`}
             >
-              <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6"/>
-                  <line x1="8" y1="2" x2="8" y2="6"/>
-                  <line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
-              </div>
+              {clay ? (
+                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                  <span>📅</span>
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="text-xs font-medium text-[var(--gray-500)]">When</div>
                 <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
@@ -539,11 +523,17 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
               onClick={() => { setIsFiltersOpen(true); setIsDateOpen(false); setIsWhereOpen(false); }}
               className={`w-full flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors text-left`}
             >
-              <div className="w-10 h-10 rounded-full bg-[var(--magenta-100)] flex items-center justify-center flex-shrink-0">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--magenta-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-                </svg>
-              </div>
+              {clay ? (
+                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                  <span>✨</span>
+                </div>
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-[var(--magenta-100)] flex items-center justify-center flex-shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--magenta-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                  </svg>
+                </div>
+              )}
               <div className="min-w-0">
                 <div className="text-xs font-medium text-[var(--gray-500)]">Filters</div>
                 <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
@@ -564,13 +554,21 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
           {/* Search Button */}
           <button
             onClick={applyFilters}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-primary text-white font-semibold rounded-[var(--radius-xl)] hover:shadow-lg hover:shadow-[var(--violet-500)]/25 transition-all sm:px-8"
+            className={`flex items-center justify-center gap-2 px-6 py-3 font-semibold transition-all sm:px-8 ${
+              clay
+                ? "clay-search-submit rounded-full"
+                : "bg-gradient-primary text-white rounded-[var(--radius-xl)] hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
+            }`}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"/>
-              <path d="m21 21-4.35-4.35"/>
-            </svg>
-            <span className="hidden sm:inline">Search</span>
+            {clay ? (
+              <span aria-hidden="true">🔍</span>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.35-4.35"/>
+              </svg>
+            )}
+            <span className={clay ? "" : "hidden sm:inline"}>Search</span>
           </button>
         </div>
       </div>
@@ -610,78 +608,6 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
             </div>
 
             <div className="p-6 space-y-6">
-              {/* Location */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">
-                  Location
-                </label>
-                <button
-                  onClick={getUserLocation}
-                  disabled={locationLoading}
-                  className={`w-full flex items-center gap-3 p-4 rounded-[var(--radius-xl)] border-2 transition-all ${
-                    userLocation 
-                      ? "border-[var(--violet-500)] bg-[var(--violet-50)]"
-                      : "border-[var(--gray-200)] hover:border-[var(--gray-300)]"
-                  }`}
-                >
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    userLocation ? "bg-[var(--violet-500)] text-white" : "bg-[var(--gray-100)]"
-                  }`}>
-                    {locationLoading ? (
-                      <svg className="animate-spin" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10" strokeOpacity="0.25"/>
-                        <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round"/>
-                      </svg>
-                    ) : (
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
-                      </svg>
-                    )}
-                  </div>
-                  <div className="text-left">
-                    <div className="font-medium text-[var(--gray-900)]">
-                      {userLocation ? "Location enabled" : "Use my location"}
-                    </div>
-                    <div className="text-xs text-[var(--gray-500)]">
-                      {userLocation ? "Finding vendors near you" : "Find vendors nearby"}
-                    </div>
-                  </div>
-                  {userLocation && (
-                    <svg className="ml-auto text-[var(--violet-500)]" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <polyline points="20 6 9 17 4 12"/>
-                    </svg>
-                  )}
-                </button>
-                
-                {/* Distance slider - only show when location is enabled */}
-                {userLocation && (
-                  <div className="mt-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-[var(--gray-600)]">Search radius</span>
-                      <span className="text-sm font-semibold text-[var(--violet-600)]">
-                        {filters.distance || "10"} miles
-                      </span>
-                    </div>
-                    <div className="flex gap-2">
-                      {["5", "10", "25", "50"].map(dist => (
-                        <button
-                          key={dist}
-                          onClick={() => setFilters({ ...filters, distance: dist })}
-                          className={`flex-1 py-2 rounded-full text-sm font-medium transition-all ${
-                            filters.distance === dist
-                              ? "bg-[var(--violet-600)] text-white"
-                              : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]"
-                          }`}
-                        >
-                          {dist} mi
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
               {/* Category */}
               <div>
                 <label className="block text-sm font-semibold text-[var(--gray-900)] mb-2">
