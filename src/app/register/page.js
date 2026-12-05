@@ -6,6 +6,7 @@ import { register, resendVerification } from "../../services/auth";
 import { useAuth } from "../../contexts/AuthContext";
 import Link from "next/link";
 import ConfettiBurst from "../../components/ConfettiBurst";
+import RoleInfoTip, { ROLE_INFO_COPY } from "../../components/RoleInfoTip";
 function safeRedirectPath(value) {
   if (!value || typeof value !== "string") return null;
   if (!value.startsWith("/") || value.startsWith("//")) return null;
@@ -263,48 +264,66 @@ export default function RegisterPage() {
                 I am a...
               </label>
               <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedRole("vendor")}
-                  aria-pressed={selectedRole === "vendor"}
-                  className={`flex flex-col items-center gap-1 px-1 py-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
-                    selectedRole === "vendor"
-                      ? "border-[var(--violet-500)] bg-[var(--violet-50)]"
-                      : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--gray-50)]"
-                  }`}
-                >
-                  <span className="text-2xl">🏪</span>
-                  <span className="font-semibold text-sm leading-tight text-[var(--gray-900)]">Vendor</span>
-                  <span className="text-xs leading-tight text-[var(--gray-500)]">Sell to event hosts</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedRole("coordinator")}
-                  aria-pressed={selectedRole === "coordinator"}
-                  className={`flex flex-col items-center gap-1 px-1 py-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
-                    selectedRole === "coordinator"
-                      ? "border-[var(--magenta-500)] bg-[var(--magenta-50)]"
-                      : "border-[var(--gray-200)] hover:border-[var(--magenta-300)] hover:bg-[var(--gray-50)]"
-                  }`}
-                >
-                  <span className="text-2xl">🎪</span>
-                  <span className="font-semibold text-sm leading-tight text-[var(--gray-900)]">Event Organizer</span>
-                  <span className="text-xs leading-tight text-[var(--gray-500)]">Plan and book events</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedRole("customer")}
-                  aria-pressed={selectedRole === "customer"}
-                  className={`flex flex-col items-center gap-1 px-1 py-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
-                    selectedRole === "customer"
-                      ? "border-[var(--violet-500)] bg-[var(--violet-50)]"
-                      : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--gray-50)]"
-                  }`}
-                >
-                  <span className="text-2xl">🛍️</span>
-                  <span className="font-semibold text-sm leading-tight text-[var(--gray-900)]">Customer</span>
-                  <span className="text-xs leading-tight text-[var(--gray-500)]">Book vendors</span>
-                </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRole("vendor")}
+                    aria-pressed={selectedRole === "vendor"}
+                    className={`w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
+                      selectedRole === "vendor"
+                        ? "border-[var(--violet-500)] bg-[var(--violet-50)]"
+                        : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--gray-50)]"
+                    }`}
+                  >
+                    <span className="text-2xl">🏪</span>
+                    <span className="font-semibold text-sm leading-tight text-[var(--gray-900)]">Vendor</span>
+                  </button>
+                  <span className="absolute top-1.5 right-1.5 z-10 text-[var(--violet-600)]">
+                    <RoleInfoTip title={ROLE_INFO_COPY.vendor.title} align="left">
+                      {ROLE_INFO_COPY.vendor.body}
+                    </RoleInfoTip>
+                  </span>
+                </div>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRole("coordinator")}
+                    aria-pressed={selectedRole === "coordinator"}
+                    className={`w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
+                      selectedRole === "coordinator"
+                        ? "border-[var(--magenta-500)] bg-[var(--magenta-50)]"
+                        : "border-[var(--gray-200)] hover:border-[var(--magenta-300)] hover:bg-[var(--gray-50)]"
+                    }`}
+                  >
+                    <span className="text-2xl">🎪</span>
+                    <span className="font-semibold text-sm leading-tight text-[var(--gray-900)]">Event Organizer</span>
+                  </button>
+                  <span className="absolute top-1.5 right-1.5 z-10 text-[var(--magenta-600)]">
+                    <RoleInfoTip title={ROLE_INFO_COPY.coordinator.title}>
+                      {ROLE_INFO_COPY.coordinator.body}
+                    </RoleInfoTip>
+                  </span>
+                </div>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRole("customer")}
+                    aria-pressed={selectedRole === "customer"}
+                    className={`w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
+                      selectedRole === "customer"
+                        ? "border-[var(--violet-500)] bg-[var(--violet-50)]"
+                        : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--gray-50)]"
+                    }`}
+                  >
+                    <span className="text-2xl">🛍️</span>
+                    <span className="font-semibold text-sm leading-tight text-[var(--gray-900)]">Customer</span>
+                  </button>
+                  <span className="absolute top-1.5 right-1.5 z-10 text-[var(--coral-600)]">
+                    <RoleInfoTip title={ROLE_INFO_COPY.customer.title} align="right">
+                      {ROLE_INFO_COPY.customer.body}
+                    </RoleInfoTip>
+                  </span>
+                </div>
               </div>
             </div>
 

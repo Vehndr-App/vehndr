@@ -20,10 +20,18 @@ import {
 } from "../constants/serviceAreas";
 import { useAuth } from "../contexts/AuthContext";
 
+/** Round down to a multiple of 5 for cleaner hero copy (57 → "55+", 72 → "70+"). */
+function formatTrustedVendorCount(count) {
+  const n = Math.max(0, Number(count) || 0);
+  if (n < 5) return n > 0 ? String(n) : null;
+  return `${Math.floor(n / 5) * 5}+`;
+}
+
 export default function HomeToggle({
   categories = [],
   initialMode = "vendors",
   activeEventSlug = DEFAULT_LANDING_EVENT_SLUG,
+  vendorCount = 0,
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -119,7 +127,12 @@ export default function HomeToggle({
       <div className="text-center max-w-2xl mx-auto">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 text-white/90 text-xs font-medium mb-4">
           <span className="w-1.5 h-1.5 rounded-full bg-[var(--mint-500)] animate-pulse" />
-          {mode === "vendors" ? "75+ trusted vendors" : "Live at 50+ events"}
+          {mode === "vendors"
+            ? (() => {
+                const label = formatTrustedVendorCount(vendorCount);
+                return label ? `${label} trusted vendors` : "Trusted local vendors";
+              })()
+            : "Live at 50+ events"}
         </div>
 
         <h1

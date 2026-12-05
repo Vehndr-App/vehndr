@@ -179,6 +179,7 @@ export default async function Home({ searchParams }) {
                   categories={allCategories}
                   initialMode={mode}
                   activeEventSlug={landingEventSlug}
+                  vendorCount={vendors.length}
                 />
               </div>
             </LandingEventNavProvider>
@@ -198,6 +199,7 @@ export default async function Home({ searchParams }) {
                   categories={allCategories}
                   initialMode={mode}
                   activeEventSlug={landingEventSlug}
+                  vendorCount={vendors.length}
                 />
               </Suspense>
             </div>
