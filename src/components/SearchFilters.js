@@ -270,6 +270,7 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                   ref={searchInputRef}
                   type="text"
                   inputMode="search"
+                  enterKeyHint="search"
                   autoComplete="off"
                   autoCorrect="off"
                   autoCapitalize="none"
@@ -551,10 +552,13 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
             </button>
           </div>
 
-          {/* Search Button */}
+          {/* Search CTA — hide on mobile hero (keyboard Search key); keep on desktop */}
           <button
+            type="button"
             onClick={applyFilters}
-            className={`flex items-center justify-center gap-2 px-6 py-3 font-semibold transition-all sm:px-8 ${
+            className={`items-center justify-center gap-2 px-6 py-3 font-semibold transition-all sm:px-8 ${
+              glass ? "hidden sm:flex" : "flex"
+            } ${
               clay
                 ? "clay-search-submit rounded-full"
                 : "bg-gradient-primary text-white rounded-[var(--radius-xl)] hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
@@ -568,7 +572,7 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                 <path d="m21 21-4.35-4.35"/>
               </svg>
             )}
-            <span className={clay ? "" : "hidden sm:inline"}>Search</span>
+            <span>Search</span>
           </button>
         </div>
       </div>
