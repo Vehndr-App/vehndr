@@ -730,10 +730,10 @@ html[data-clay-home] .clay-banner {
   -webkit-backdrop-filter: blur(14px) saturate(150%);
 }
 
-/* Pull hero media up behind the sticky nav + preview banner */
+/* Pull hero media up behind the sticky nav */
 html[data-clay-home] .clay-hero-underlap {
-  margin-top: -6.75rem;
-  padding-top: 6.75rem;
+  margin-top: -3.5rem;
+  padding-top: 3.5rem;
 }
 
 /* ── Clay / glossy homepage experiment (local preview only) ─────────────── */

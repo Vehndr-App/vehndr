@@ -169,9 +169,6 @@ export default async function Home({ searchParams }) {
   return (
     <div className="w-full clay-home-experiment">
       <ClayHomeChrome />
-      <div className="clay-banner">
-        Claymorphism preview (local only) — cards &amp; buttons first. Nothing pushed live.
-      </div>
       <UserTypePopup />
 
       {/* Hero: crossfading videos for vendor event types; shared video for Events mode */}
