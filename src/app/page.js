@@ -191,8 +191,8 @@ export default async function Home({ searchParams }) {
           <>
             <div className="absolute inset-0 z-0 bg-[var(--gray-900)] overflow-hidden pointer-events-none">
               <HeroMedia
-                videoSrc="/hero-video.mp4"
-                imageSrc="/hero-image.jpg"
+                videoSrc="/landing/all-v3.mp4"
+                imageSrc="/landing/all-v3.jpg"
                 overlayOpacity={0.5}
               />
             </div>

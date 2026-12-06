@@ -99,7 +99,13 @@ function HeroVideo({ media }) {
           poster={media.imageSrc || undefined}
         />
       ) : null}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/60 pointer-events-none" />
+      <div
+        className={`absolute inset-0 bg-gradient-to-b pointer-events-none ${
+          media.slug === "festivals"
+            ? "from-black/20 via-black/10 to-black/40"
+            : "from-black/45 via-black/30 to-black/60"
+        }`}
+      />
     </div>
   );
 }
