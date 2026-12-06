@@ -850,6 +850,23 @@ html[data-clay-home] .clay-hero-underlap {
   z-index: 0;
 }
 
+/* Clay text fields (sign-in / forms) */
+.clay-home-experiment .input {
+  background: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 1);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 2px 4px rgba(40, 35, 30, 0.1),
+    0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.clay-home-experiment .input:focus {
+  border-color: var(--violet-400);
+  box-shadow:
+    inset 0 2px 4px rgba(40, 35, 30, 0.08),
+    0 0 0 3px rgba(42, 169, 255, 0.18);
+}
+
 /* Round clay icon buttons (search, etc.) */
 .clay-home-experiment .clay-icon-btn {
   position: relative;
@@ -944,6 +961,44 @@ html[data-clay-home] .clay-hero-underlap {
 }
 
 .clay-home-experiment .clay-search-submit > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sign-in primary button: black, glossy clay, rectangular */
+.clay-home-experiment .clay-login-submit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 10px !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.18) !important;
+  background: linear-gradient(180deg, #3a3a3a 0%, #111111 55%, #000000 100%) !important;
+  color: #fff !important;
+  height: 52px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 4px 0 #000000,
+    0 8px 16px rgba(0, 0, 0, 0.25) !important;
+}
+
+.clay-home-experiment .clay-login-submit::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 6%;
+  right: 6%;
+  height: 45%;
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.clay-home-experiment .clay-login-submit > * {
   position: relative;
   z-index: 1;
 }
