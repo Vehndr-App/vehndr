@@ -176,8 +176,11 @@ function AdminLayoutInner({ children }) {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[var(--gray-200)] z-50">
-        <nav className="flex justify-around py-2">
+      <div
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[var(--gray-200)] z-50"
+        style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)" }}
+      >
+        <nav className="flex justify-around pt-2 pb-1">
           {navItems.map((item) => {
             const isActive = pathname === item.href ||
               (item.href !== "/admin" && pathname.startsWith(item.href));
@@ -185,12 +188,12 @@ function AdminLayoutInner({ children }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center px-3 py-1 ${
+                className={`flex flex-col items-center px-2 py-1 min-w-0 ${
                   isActive ? "text-[var(--violet-600)]" : "text-[var(--gray-500)]"
                 }`}
               >
-                <item.icon className="h-6 w-6" />
-                <span className="text-xs mt-1">{item.label}</span>
+                <item.icon className="h-6 w-6 flex-shrink-0" />
+                <span className="text-[10px] leading-tight mt-1 truncate max-w-[64px]">{item.label}</span>
               </Link>
             );
           })}
@@ -203,7 +206,7 @@ function AdminLayoutInner({ children }) {
           isSidebarCollapsed ? "md:pl-20" : "md:pl-64"
         }`}
       >
-        <main className="flex-1 pb-20 md:pb-0">
+        <main className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
           {children}
         </main>
       </div>
