@@ -208,25 +208,27 @@ export default function StorefrontPage() {
         onShowAll={openPhotoTour}
       />
 
-      {/* Vendor info card overlapping gallery */}
-      <div className="relative z-10 -mt-6 rounded-t-[40px] bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(255,253,248,0.98)_100%)] border-t border-white/70 shadow-[0_-8px_32px_rgba(15,23,42,0.06)]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-2">
+      {/* Vendor info sheet — one continuous rounded surface over the hero */}
+      <div className="relative z-10 -mt-7 rounded-t-[28px] bg-white shadow-[0_-10px_28px_rgba(40,35,30,0.08)]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-5 pb-2">
           <div className="flex items-center gap-3">
             {vendor.logo && (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={vendor.logo}
                 alt={`${vendor.name} logo`}
-                className="clay-chip h-12 w-12 sm:h-14 sm:w-14 rounded-full object-contain shrink-0 relative z-[1]"
+                className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl object-contain shrink-0 bg-[var(--gray-50)] border border-[var(--gray-100)]"
               />
             )}
-            <h1 className="text-2xl sm:text-[26px] font-display font-bold text-[var(--gray-900)] tracking-tight leading-tight">
-              {vendor.name}
-            </h1>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-[26px] font-display font-bold text-[var(--gray-900)] tracking-tight leading-tight truncate">
+                {vendor.name}
+              </h1>
+              {subtitleParts.length > 0 && (
+                <p className="text-sm text-[var(--gray-500)] mt-0.5">{subtitleParts.join(" · ")}</p>
+              )}
+            </div>
           </div>
-          {subtitleParts.length > 0 && (
-            <p className="text-sm text-[var(--gray-500)] mt-1">{subtitleParts.join(" · ")}</p>
-          )}
           {!marketplaceBookable && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <MarketplaceComingSoonBadge />
@@ -427,13 +429,17 @@ export default function StorefrontPage() {
         </div>
       </div>
 
-      {/* Sticky footer — booking on Door 1, cart on Door 2 */}
+      {/* Sticky footer — solid bar so iOS overscroll doesn’t show content underneath */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-30 footer-safe overflow-hidden"
-        style={{ boxShadow: "0 -4px 24px rgba(0,0,0,0.08)" }}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--gray-200)] bg-white"
+        style={{
+          paddingBottom: "max(env(safe-area-inset-bottom, 0px), 10px)",
+          boxShadow: "0 -6px 20px rgba(40,35,30,0.08)",
+          transform: "translateZ(0)",
+        }}
       >
         {isBookDoor && preselectedEvent && (
-          <div className="bg-[var(--gray-900)] px-4 sm:px-6 py-2.5 flex items-center gap-2.5">
+          <div className="bg-[var(--gray-900)] px-4 sm:px-6 py-2.5">
             <div className="mx-auto max-w-6xl w-full flex items-center gap-2.5">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 opacity-70">
                 <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
@@ -444,56 +450,54 @@ export default function StorefrontPage() {
           </div>
         )}
 
-        <div className="bg-white/80 backdrop-blur-xl border-t border-white/60">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-            {isBookDoor ? (
-              <>
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-bold text-[var(--gray-900)] underline decoration-[var(--gray-300)] underline-offset-2">
-                    {footerPriceLabel}
-                  </p>
-                  <p className="text-xs text-[var(--gray-500)] mt-0.5 leading-snug">
-                    {marketplaceBookable
-                      ? (preselectedEvent ? "Ready to send your request" : VENDOR_BOOKING_FOOTER_SUBTITLE)
-                      : "This vendor is not bookable yet in your area"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleBookClick}
-                  disabled={!marketplaceBookable}
-                  className={`tap-scale flex-shrink-0 px-6 sm:px-8 py-3.5 text-sm font-bold whitespace-nowrap min-w-[140px] sm:min-w-[160px] ${
-                    marketplaceBookable
-                      ? "clay-login-submit"
-                      : "text-[var(--gray-600)] bg-[var(--gray-100)] rounded-xl cursor-not-allowed"
-                  }`}
-                >
-                  <span className="relative z-[1]">
-                    {marketplaceBookable ? "Message" : "Coming soon"}
-                  </span>
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-bold text-[var(--gray-900)]">
-                    {totalItems > 0 ? `${totalItems} in cart` : "Shop items"}
-                  </p>
-                  <p className="text-xs text-[var(--gray-500)] mt-0.5 leading-snug">
-                    In-person style shopping — checkout when you&apos;re ready
-                  </p>
-                </div>
-                <Link
-                  href="/cart"
-                  className="clay-login-submit tap-scale flex-shrink-0 px-6 sm:px-8 py-3.5 text-sm font-bold whitespace-nowrap min-w-[140px] sm:min-w-[160px] text-center"
-                >
-                  <span className="relative z-[1]">
-                    {totalItems > 0 ? "View cart" : "Go to cart"}
-                  </span>
-                </Link>
-              </>
-            )}
-          </div>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+          {isBookDoor ? (
+            <>
+              <div className="flex-1 min-w-0">
+                <p className="text-base font-bold text-[var(--gray-900)]">
+                  {footerPriceLabel}
+                </p>
+                <p className="text-xs text-[var(--gray-500)] mt-0.5 leading-snug">
+                  {marketplaceBookable
+                    ? (preselectedEvent ? "Ready to send your request" : VENDOR_BOOKING_FOOTER_SUBTITLE)
+                    : "This vendor is not bookable yet in your area"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleBookClick}
+                disabled={!marketplaceBookable}
+                className={`tap-scale flex-shrink-0 !h-11 !min-h-0 px-5 sm:px-7 text-sm font-bold whitespace-nowrap min-w-[120px] sm:min-w-[140px] inline-flex items-center justify-center ${
+                  marketplaceBookable
+                    ? "clay-login-submit !rounded-[14px]"
+                    : "text-[var(--gray-600)] bg-[var(--gray-100)] rounded-[14px] cursor-not-allowed"
+                }`}
+              >
+                <span className="relative z-[1]">
+                  {marketplaceBookable ? "Message" : "Coming soon"}
+                </span>
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="flex-1 min-w-0">
+                <p className="text-base font-bold text-[var(--gray-900)]">
+                  {totalItems > 0 ? `${totalItems} in cart` : "Shop items"}
+                </p>
+                <p className="text-xs text-[var(--gray-500)] mt-0.5 leading-snug">
+                  In-person style shopping — checkout when you&apos;re ready
+                </p>
+              </div>
+              <Link
+                href="/cart"
+                className="clay-login-submit tap-scale flex-shrink-0 !h-11 !min-h-0 !rounded-[14px] px-5 sm:px-7 text-sm font-bold whitespace-nowrap min-w-[120px] sm:min-w-[140px] inline-flex items-center justify-center"
+              >
+                <span className="relative z-[1]">
+                  {totalItems > 0 ? "View cart" : "Go to cart"}
+                </span>
+              </Link>
+            </>
+          )}
         </div>
       </div>
 

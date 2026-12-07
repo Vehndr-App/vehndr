@@ -215,15 +215,15 @@ export default function Navbar() {
                   <div className="flex gap-2">
                     <Link 
                       href="/login" 
-                      className="clay-btn flex-1 h-9 flex items-center justify-center text-sm font-semibold rounded-[var(--radius-lg)]"
+                      className="clay-btn flex-1 !h-11 flex items-center justify-center text-sm font-semibold !rounded-[14px]"
                     >
                       <span className="relative z-[1]">Sign In</span>
                     </Link>
                     <Link 
                       href="/register" 
-                      className="btn btn-gradient clay-search-submit flex-1 h-9 flex items-center justify-center text-sm font-semibold"
+                      className="clay-search-submit flex-1 !h-11 flex items-center justify-center text-sm font-semibold !rounded-[14px] !px-0"
                     >
-                      Sign Up
+                      <span className="relative z-[1]">Sign Up</span>
                     </Link>
                   </div>
                 </div>
