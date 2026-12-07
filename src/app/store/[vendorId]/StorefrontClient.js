@@ -54,6 +54,7 @@ export default function StorefrontPage() {
   const [preselectedEvent, setPreselectedEvent] = useState(null);
   const [door, setDoor] = useState("book"); // "book" | "shop"
   const [prefillBudget, setPrefillBudget] = useState(""); // dollars, from package price
+  const [descExpanded, setDescExpanded] = useState(false);
   const { user } = useAuth();
   const { totalItems } = useCart();
 
@@ -182,11 +183,13 @@ export default function StorefrontPage() {
 
   if (!vendor) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 pb-24">
-        <div className="animate-pulse space-y-4">
-          <div className="h-[45vh] max-h-[480px] bg-[var(--gray-200)] rounded-none md:rounded-2xl" />
-          <div className="h-8 bg-[var(--gray-200)] rounded w-1/3" />
-          <div className="h-4 bg-[var(--gray-200)] rounded w-2/3" />
+      <div className="clay-home-experiment w-full min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 pb-24">
+          <div className="animate-pulse space-y-4">
+            <div className="h-[45vh] max-h-[480px] bg-white/60 rounded-[28px]" />
+            <div className="h-8 bg-white/60 rounded-full w-1/3" />
+            <div className="h-4 bg-white/60 rounded-full w-2/3" />
+          </div>
         </div>
       </div>
     );
@@ -195,7 +198,7 @@ export default function StorefrontPage() {
   const subtitleParts = [vendor.location].filter(Boolean);
 
   return (
-    <div className="w-full pb-36">
+    <div className="clay-home-experiment w-full min-h-screen pb-36 bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
       <StorefrontHeroGallery
         images={allImages}
         heroObjectPosition={heroObjectPosition}
@@ -206,7 +209,7 @@ export default function StorefrontPage() {
       />
 
       {/* Vendor info card overlapping gallery */}
-      <div className="relative z-10 -mt-6 rounded-t-3xl bg-white">
+      <div className="relative z-10 -mt-6 rounded-t-[40px] bg-[linear-gradient(180deg,rgba(255,255,255,0.96)_0%,rgba(255,253,248,0.98)_100%)] border-t border-white/70 shadow-[0_-8px_32px_rgba(15,23,42,0.06)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-2">
           <div className="flex items-center gap-3">
             {vendor.logo && (
@@ -214,7 +217,7 @@ export default function StorefrontPage() {
               <img
                 src={vendor.logo}
                 alt={`${vendor.name} logo`}
-                className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-contain shrink-0"
+                className="clay-chip h-12 w-12 sm:h-14 sm:w-14 rounded-full object-contain shrink-0 relative z-[1]"
               />
             )}
             <h1 className="text-2xl sm:text-[26px] font-display font-bold text-[var(--gray-900)] tracking-tight leading-tight">
@@ -265,36 +268,50 @@ export default function StorefrontPage() {
           </div>
         )}
 
-        <p className="text-[var(--gray-600)] text-sm mt-4 mb-6 whitespace-pre-wrap leading-relaxed">
-          {vendor.description}
-        </p>
+        {vendor.description && (
+          <div className="mt-4 mb-6">
+            <p
+              className={`text-[var(--gray-600)] text-sm whitespace-pre-wrap leading-relaxed ${
+                descExpanded ? "" : "line-clamp-3"
+              }`}
+            >
+              {vendor.description}
+            </p>
+            {vendor.description.trim().length > 160 && (
+              <button
+                type="button"
+                onClick={() => setDescExpanded((open) => !open)}
+                className="mt-1.5 text-sm font-semibold text-[var(--gray-800)] underline decoration-[var(--gray-300)] underline-offset-2"
+                aria-expanded={descExpanded}
+              >
+                {descExpanded ? "Show less" : "Read more"}
+              </button>
+            )}
+          </div>
+        )}
 
         <StorefrontMetaChips vendor={vendor} />
 
         {/* Door toggle: Book for events vs Shop in person */}
         <div className="mb-3">
-          <div className="flex gap-1 p-1 bg-[var(--gray-100)] rounded-full w-full sm:w-fit">
+          <div className="flex gap-1.5 p-1.5 clay-card !rounded-full w-full sm:w-fit">
             <button
               type="button"
               onClick={() => setDoor("book")}
-              className={`flex-1 sm:flex-none px-4 py-2.5 rounded-full text-sm font-semibold transition-all ${
-                isBookDoor
-                  ? "bg-white text-[var(--gray-900)] shadow-sm"
-                  : "text-[var(--gray-500)] hover:text-[var(--gray-700)]"
+              className={`clay-btn flex-1 sm:flex-none px-4 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                isBookDoor ? "clay-btn-active" : ""
               }`}
             >
-              Book for your event
+              <span className="relative z-[1]">Book for your event</span>
             </button>
             <button
               type="button"
               onClick={() => setDoor("shop")}
-              className={`flex-1 sm:flex-none px-4 py-2.5 rounded-full text-sm font-semibold transition-all ${
-                !isBookDoor
-                  ? "bg-white text-[var(--gray-900)] shadow-sm"
-                  : "text-[var(--gray-500)] hover:text-[var(--gray-700)]"
+              className={`clay-btn flex-1 sm:flex-none px-4 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                !isBookDoor ? "clay-btn-active" : ""
               }`}
             >
-              Shop in person
+              <span className="relative z-[1]">Shop in person</span>
             </button>
           </div>
           <p className="text-xs text-[var(--gray-500)] mt-2.5 leading-relaxed">
@@ -312,9 +329,9 @@ export default function StorefrontPage() {
                 <button
                   type="button"
                   onClick={handleBookClick}
-                  className="text-sm font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+                  className="text-sm font-semibold text-[var(--gray-800)] underline decoration-[var(--gray-300)] underline-offset-2 hover:text-[var(--gray-950)]"
                 >
-                  Request to book
+                  Message
                 </button>
               )}
             </div>
@@ -331,7 +348,7 @@ export default function StorefrontPage() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-[var(--gray-200)] bg-[var(--gray-50)] px-4 py-8 text-center">
+              <div className="clay-card px-4 py-8 text-center border-dashed">
                 <p className="text-sm font-medium text-[var(--gray-800)] mb-1">No packages listed yet</p>
                 <p className="text-xs text-[var(--gray-500)] mb-4">
                   You can still send a custom booking request.
@@ -340,10 +357,9 @@ export default function StorefrontPage() {
                   <button
                     type="button"
                     onClick={handleBookClick}
-                    className="px-5 py-2.5 rounded-xl text-sm font-bold text-white"
-                    style={{ background: "var(--gradient-vendor)" }}
+                    className="clay-login-submit px-5 py-2.5 text-sm font-bold"
                   >
-                    Request to book
+                    <span className="relative z-[1]">Message</span>
                   </button>
                 )}
               </div>
@@ -391,6 +407,8 @@ export default function StorefrontPage() {
           </>
         )}
 
+        <StorefrontStorySections vendor={vendor} />
+
         <div className="mt-8 mb-4 grid grid-cols-3 gap-3">
           {[
             { icon: "⚡", label: "Easy Booking", sub: "Book in a few taps" },
@@ -399,16 +417,14 @@ export default function StorefrontPage() {
           ].map(({ icon, label, sub }) => (
             <div
               key={label}
-              className="flex flex-col items-center text-center p-3 rounded-xl bg-[var(--gray-50)] border border-[var(--gray-100)]"
+              className="clay-card flex flex-col items-center text-center p-3 !rounded-[22px]"
             >
-              <span className="text-xl mb-1">{icon}</span>
-              <p className="text-[11px] font-bold text-[var(--gray-800)]">{label}</p>
-              <p className="text-[10px] text-[var(--gray-400)] leading-tight mt-0.5">{sub}</p>
+              <span className="text-xl mb-1 relative z-[1]">{icon}</span>
+              <p className="text-[11px] font-bold text-[var(--gray-800)] relative z-[1]">{label}</p>
+              <p className="text-[10px] text-[var(--gray-400)] leading-tight mt-0.5 relative z-[1]">{sub}</p>
             </div>
           ))}
         </div>
-
-        <StorefrontStorySections vendor={vendor} />
       </div>
 
       {/* Sticky footer — booking on Door 1, cart on Door 2 */}
@@ -428,7 +444,7 @@ export default function StorefrontPage() {
           </div>
         )}
 
-        <div className="bg-white/90 backdrop-blur-xl border-t border-[var(--gray-100)]">
+        <div className="bg-white/80 backdrop-blur-xl border-t border-white/60">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
             {isBookDoor ? (
               <>
@@ -446,18 +462,15 @@ export default function StorefrontPage() {
                   type="button"
                   onClick={handleBookClick}
                   disabled={!marketplaceBookable}
-                  className={`tap-scale flex-shrink-0 px-6 sm:px-8 py-3.5 rounded-xl text-sm font-bold whitespace-nowrap min-w-[140px] sm:min-w-[160px] ${
+                  className={`tap-scale flex-shrink-0 px-6 sm:px-8 py-3.5 text-sm font-bold whitespace-nowrap min-w-[140px] sm:min-w-[160px] ${
                     marketplaceBookable
-                      ? "text-white"
-                      : "text-[var(--gray-600)] bg-[var(--gray-100)] cursor-not-allowed"
+                      ? "clay-login-submit"
+                      : "text-[var(--gray-600)] bg-[var(--gray-100)] rounded-xl cursor-not-allowed"
                   }`}
-                  style={
-                    marketplaceBookable
-                      ? { background: "var(--gradient-vendor)", boxShadow: "var(--shadow-button)" }
-                      : undefined
-                  }
                 >
-                  {marketplaceBookable ? "Request to Book" : "Coming soon"}
+                  <span className="relative z-[1]">
+                    {marketplaceBookable ? "Message" : "Coming soon"}
+                  </span>
                 </button>
               </>
             ) : (
@@ -472,10 +485,11 @@ export default function StorefrontPage() {
                 </div>
                 <Link
                   href="/cart"
-                  className="tap-scale flex-shrink-0 px-6 sm:px-8 py-3.5 rounded-xl text-sm font-bold whitespace-nowrap min-w-[140px] sm:min-w-[160px] text-white text-center"
-                  style={{ background: "var(--gradient-vendor)", boxShadow: "var(--shadow-button)" }}
+                  className="clay-login-submit tap-scale flex-shrink-0 px-6 sm:px-8 py-3.5 text-sm font-bold whitespace-nowrap min-w-[140px] sm:min-w-[160px] text-center"
                 >
-                  {totalItems > 0 ? "View cart" : "Go to cart"}
+                  <span className="relative z-[1]">
+                    {totalItems > 0 ? "View cart" : "Go to cart"}
+                  </span>
                 </Link>
               </>
             )}
@@ -527,16 +541,18 @@ function StorefrontMetaChips({ vendor }) {
   return (
     <div className="flex flex-wrap gap-2 mb-6">
       {hasYears && (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--gray-50)] border border-[var(--gray-100)] text-xs font-medium text-[var(--gray-700)]">
-          {Number(years) === 1 ? "1 year in business" : `${years} years in business`}
+        <span className="clay-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-[var(--gray-700)]">
+          <span className="relative z-[1]">
+            {Number(years) === 1 ? "1 year in business" : `${years} years in business`}
+          </span>
         </span>
       )}
       {languages.map((language) => (
         <span
           key={language}
-          className="inline-flex items-center px-3 py-1.5 rounded-full bg-[var(--mint-50)] border border-[var(--mint-100)] text-xs font-medium text-[var(--gray-700)]"
+          className="clay-chip inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-[var(--gray-700)]"
         >
-          {language}
+          <span className="relative z-[1]">{language}</span>
         </span>
       ))}
     </div>
@@ -565,9 +581,9 @@ function StorefrontStorySections({ vendor }) {
             {trustedBy.map((name) => (
               <span
                 key={name}
-                className="px-3 py-1.5 rounded-lg bg-[var(--gray-50)] border border-[var(--gray-100)] text-xs font-medium text-[var(--gray-800)]"
+                className="clay-chip px-3 py-1.5 rounded-full text-xs font-medium text-[var(--gray-800)]"
               >
-                {name}
+                <span className="relative z-[1]">{name}</span>
               </span>
             ))}
           </div>
@@ -583,7 +599,7 @@ function StorefrontStorySections({ vendor }) {
               return (
                 <li
                   key={`${event.name}-${index}`}
-                  className="flex-none w-64 sm:w-72 snap-start flex items-start gap-3 rounded-xl border border-[var(--gray-100)] bg-[var(--gray-50)] px-4 py-3"
+                  className="clay-card flex-none w-64 sm:w-72 snap-start flex items-start gap-3 !rounded-[22px] px-4 py-3"
                 >
                   <span className="mt-0.5 text-[var(--violet-500)]" aria-hidden>
                     ✦
@@ -649,7 +665,7 @@ function StorefrontStorySections({ vendor }) {
             {faqs.map((faq, index) => (
               <details
                 key={`${faq.question}-${index}`}
-                className="group rounded-xl border border-[var(--gray-100)] bg-[var(--gray-50)] px-4 py-3"
+                className="group clay-card !rounded-[22px] px-4 py-3"
               >
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-medium text-[var(--gray-900)]">
                   <span>{faq.question}</span>
@@ -672,21 +688,21 @@ function PackageCard({ pkg, href, onRequest }) {
   const hasImage = pkg.images && pkg.images.length > 0;
 
   return (
-    <div className="flex gap-3 rounded-2xl border border-[var(--gray-100)] bg-white p-3 shadow-[var(--shadow-sm)]">
+    <div className="clay-card flex items-stretch gap-3 p-3 !rounded-[24px]">
       <Link
         href={href}
-        className="relative w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 rounded-xl overflow-hidden bg-[var(--gray-100)]"
+        className="relative z-[1] w-28 sm:w-32 min-h-[7.5rem] flex-shrink-0 self-stretch rounded-[18px] overflow-hidden bg-[var(--gray-100)]"
       >
         {hasImage ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={pkg.images[0]} alt="" className="w-full h-full object-cover" />
+          <img src={pkg.images[0]} alt="" className="absolute inset-0 w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-2xl text-[var(--violet-300)]">
+          <div className="absolute inset-0 flex items-center justify-center text-2xl">
             ✨
           </div>
         )}
       </Link>
-      <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+      <div className="relative z-[1] flex-1 min-w-0 flex flex-col justify-between py-0.5">
         <div>
           <Link href={href} className="block">
             <p className="text-sm font-semibold text-[var(--gray-900)] leading-snug line-clamp-2">
@@ -705,16 +721,16 @@ function PackageCard({ pkg, href, onRequest }) {
             <button
               type="button"
               onClick={onRequest}
-              className="text-xs font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+              className="clay-login-submit !h-9 !min-h-0 px-4 text-xs font-semibold"
             >
-              Request
+              <span className="relative z-[1]">Message</span>
             </button>
           ) : (
             <Link
               href={href}
-              className="text-xs font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+              className="clay-login-submit !h-9 !min-h-0 px-4 text-xs font-semibold inline-flex items-center justify-center"
             >
-              View
+              <span className="relative z-[1]">View</span>
             </Link>
           )}
         </div>
@@ -726,11 +742,11 @@ function PackageCard({ pkg, href, onRequest }) {
 function SortChip({ label, active, onClick }) {
   return (
     <button
-      className={`chip flex-shrink-0 ${active ? "chip-active" : "chip-outlined"}`}
+      className={`clay-btn flex-shrink-0 px-4 py-2 rounded-full text-sm font-medium ${active ? "clay-btn-active" : ""}`}
       onClick={onClick}
       type="button"
     >
-      {label}
+      <span className="relative z-[1]">{label}</span>
     </button>
   );
 }

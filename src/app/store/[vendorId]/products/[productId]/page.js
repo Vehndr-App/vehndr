@@ -110,9 +110,9 @@ export default function ProductPage() {
 
   if (!product || !vendor) {
     return (
-      <div className="min-h-screen bg-[var(--gray-50)] flex items-center justify-center">
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-3 border-[var(--violet-600)] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-3 border-[var(--gray-400)] border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-[var(--gray-500)]">Loading...</p>
         </div>
       </div>
@@ -213,7 +213,7 @@ export default function ProductPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--gray-50)] pb-24">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
       {/* Success Toast */}
       {addedToCart && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-bounce-in">
@@ -227,16 +227,16 @@ export default function ProductPage() {
       )}
 
       {/* Breadcrumb Header */}
-      <div className="bg-white border-b border-[var(--gray-100)]">
+      <div className="border-b border-white/40">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4">
           <div className="flex items-center gap-2 text-sm">
-            <Link href="/vendors" className="text-[var(--gray-500)] hover:text-[var(--violet-600)] transition-colors">
+            <Link href="/vendors" className="text-[var(--gray-500)] hover:text-[var(--gray-800)] transition-colors">
               Vendors
             </Link>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2">
               <polyline points="9 18 15 12 9 6"/>
             </svg>
-            <Link href={`/store/${vendorId}`} className="text-[var(--gray-500)] hover:text-[var(--violet-600)] transition-colors">
+            <Link href={`/store/${vendorId}`} className="text-[var(--gray-500)] hover:text-[var(--gray-800)] transition-colors">
               {vendor.name}
             </Link>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2">
@@ -252,7 +252,7 @@ export default function ProductPage() {
           {/* Product Images */}
           <div className="space-y-4">
             {/* Main Image */}
-            <div className="relative aspect-square rounded-[var(--radius-2xl)] overflow-hidden bg-white shadow-[var(--shadow-card)]">
+            <div className="clay-card relative aspect-square !rounded-[28px] overflow-hidden">
               {isService && (
                 <div className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-full bg-[var(--amber-500)] text-white text-xs font-semibold shadow-lg">
                   ⏱️ Service • {product.duration} min
@@ -282,9 +282,9 @@ export default function ProductPage() {
                   <button
                     key={index}
                     onClick={() => setSelectedImageIndex(index)}
-                    className={`aspect-square rounded-[var(--radius-xl)] overflow-hidden transition-all ${
+                    className={`clay-card aspect-square !rounded-[18px] overflow-hidden transition-all ${
                       selectedImageIndex === index
-                        ? "ring-2 ring-[var(--violet-600)] ring-offset-2"
+                        ? "ring-2 ring-[var(--gray-800)] ring-offset-2"
                         : "opacity-70 hover:opacity-100"
                     }`}
                   >
@@ -303,12 +303,12 @@ export default function ProductPage() {
           {/* Product Details */}
           <div className="space-y-6">
             {/* Title & Price */}
-            <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] p-6">
-              <h1 className="font-display text-2xl sm:text-3xl text-[var(--gray-900)] tracking-tight mb-3">
+            <div className="clay-card p-6">
+              <h1 className="font-display text-2xl sm:text-3xl text-[var(--gray-900)] tracking-tight mb-3 relative z-[1]">
                 {product.name}
               </h1>
-              <div className="flex items-baseline gap-2 mb-4">
-                <span className="text-3xl font-bold text-gradient-primary">
+              <div className="flex items-baseline gap-2 mb-4 relative z-[1]">
+                <span className="text-3xl font-bold text-[var(--gray-900)]">
                   ${(product.price / 100).toFixed(2)}
                 </span>
                 {isService && (
@@ -317,23 +317,23 @@ export default function ProductPage() {
               </div>
               <FormattedText
                 text={product.description}
-                className="text-[var(--gray-600)] leading-relaxed"
+                className="text-[var(--gray-600)] leading-relaxed relative z-[1]"
               />
             </div>
 
             {/* Vendor Info Card */}
             <Link 
               href={`/store/${vendorId}`}
-              className="flex items-center gap-4 bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] p-4 hover:shadow-[var(--shadow-card-hover)] transition-all group"
+              className="clay-card flex items-center gap-4 p-4 transition-all group"
             >
-              <div className="w-14 h-14 rounded-full bg-gradient-primary flex items-center justify-center text-white text-xl font-bold shrink-0">
-                {vendor.name?.charAt(0)}
+              <div className="clay-chip w-14 h-14 rounded-full flex items-center justify-center text-[var(--gray-800)] text-xl font-bold shrink-0 relative z-[1]">
+                <span className="relative z-[1]">{vendor.name?.charAt(0)}</span>
               </div>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 relative z-[1]">
                 <p className="text-xs text-[var(--gray-400)] uppercase tracking-wider font-medium mb-0.5">
                   {isService ? "Service Provider" : "Sold by"}
                 </p>
-                <p className="font-semibold text-[var(--gray-900)] group-hover:text-[var(--violet-600)] transition-colors truncate">
+                <p className="font-semibold text-[var(--gray-900)] group-hover:text-[var(--gray-700)] transition-colors truncate">
                   {vendor.name}
                 </p>
                 <div className="flex items-center gap-3 mt-1 text-xs text-[var(--gray-500)]">
@@ -356,14 +356,14 @@ export default function ProductPage() {
                   )}
                 </div>
               </div>
-              <svg className="text-[var(--gray-300)] group-hover:text-[var(--violet-600)] transition-colors" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg className="relative z-[1] text-[var(--gray-300)] group-hover:text-[var(--gray-600)] transition-colors" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
             </Link>
 
             {/* Date & Time Selection for Services */}
             {isService && (
-              <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] p-6 space-y-6">
+              <div className="clay-card p-6 space-y-6">
                 {/* Date Selection */}
                 <div>
                   <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">
@@ -420,12 +420,12 @@ export default function ProductPage() {
                             disabled={isPast}
                             className={`w-9 h-9 rounded-full text-sm font-medium transition-all ${
                               isSelected
-                                ? "bg-[var(--violet-600)] text-white"
+                                ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] text-white shadow-md"
                                 : isToday
-                                ? "ring-2 ring-[var(--violet-400)] text-[var(--violet-700)]"
+                                ? "ring-2 ring-[var(--gray-400)] text-[var(--gray-800)]"
                                 : isPast
                                 ? "text-[var(--gray-300)] cursor-not-allowed"
-                                : "hover:bg-[var(--gray-100)] text-[var(--gray-700)]"
+                                : "clay-btn text-[var(--gray-700)]"
                             }`}
                           >
                             {day.getDate()}
@@ -441,14 +441,14 @@ export default function ProductPage() {
 
                   {selectedDate && (
                     <>
-                      <div className="mt-3 flex items-center gap-2 p-3 bg-[var(--violet-50)] rounded-[var(--radius-lg)]">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2">
+                      <div className="mt-3 flex items-center gap-2 p-3 clay-chip rounded-[18px]">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-700)" strokeWidth="2" className="relative z-[1]">
                           <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                           <line x1="16" y1="2" x2="16" y2="6"/>
                           <line x1="8" y1="2" x2="8" y2="6"/>
                           <line x1="3" y1="10" x2="21" y2="10"/>
                         </svg>
-                        <span className="text-sm font-medium text-[var(--violet-700)]">
+                        <span className="text-sm font-medium text-[var(--gray-800)] relative z-[1]">
                           {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                         </span>
                       </div>
@@ -499,11 +499,11 @@ export default function ProductPage() {
                             key={slot.time}
                             onClick={() => slot.available && setSelectedTimeSlot(slot.time)}
                             disabled={!slot.available}
-                            className={`px-3 py-2.5 rounded-[var(--radius-lg)] text-sm font-medium transition-all relative ${
+                            className={`px-3 py-2.5 rounded-[14px] text-sm font-medium transition-all relative ${
                               selectedTimeSlot === slot.time
-                                ? "bg-[var(--violet-600)] text-white shadow-md"
+                                ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] text-white shadow-md"
                                 : slot.available
-                                ? "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--violet-100)] hover:text-[var(--violet-700)]"
+                                ? "clay-btn text-[var(--gray-700)]"
                                 : "bg-[var(--gray-50)] text-[var(--gray-300)] cursor-not-allowed"
                             }`}
                           >
@@ -532,9 +532,9 @@ export default function ProductPage() {
 
             {/* Options */}
             {hasOptions && (
-              <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] p-6 space-y-5">
+              <div className="clay-card p-6 space-y-5">
                 {optionDefs.map((opt) => (
-                  <div key={opt.id}>
+                  <div key={opt.id} className="relative z-[1]">
                     <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">
                       {opt.name} <span className="text-[var(--coral-500)]">*</span>
                     </label>
@@ -543,13 +543,11 @@ export default function ProductPage() {
                         <button
                           key={v}
                           onClick={() => setSelected((prev) => ({ ...prev, [opt.id]: v }))}
-                          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                            selected[opt.id] === v
-                              ? "bg-[var(--violet-600)] text-white shadow-md"
-                              : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--violet-100)] hover:text-[var(--violet-700)]"
+                          className={`clay-btn px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                            selected[opt.id] === v ? "clay-btn-active" : ""
                           }`}
                         >
-                          {v}
+                          <span className="relative z-[1]">{v}</span>
                         </button>
                       ))}
                     </div>
@@ -563,36 +561,36 @@ export default function ProductPage() {
 
             {/* Quantity - Only for products */}
             {!isService && !isPackage && (
-              <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] p-6">
-                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">Quantity</label>
-                <div className="flex items-center gap-3">
+              <div className="clay-card p-6">
+                <label className="relative z-[1] block text-sm font-semibold text-[var(--gray-900)] mb-3">Quantity</label>
+                <div className="relative z-[1] flex items-center gap-3">
                   <button
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="w-11 h-11 rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] flex items-center justify-center text-lg font-medium transition-colors"
+                    className="clay-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-medium"
                   >
-                    −
+                    <span className="relative z-[1]">−</span>
                   </button>
                   <input
                     type="number"
                     min={1}
-                    className="w-16 text-center rounded-[var(--radius-lg)] border border-[var(--gray-200)] px-3 py-2 text-lg font-semibold focus:border-[var(--violet-500)] focus:ring-2 focus:ring-[var(--violet-500)]/20 outline-none"
+                    className="w-16 text-center rounded-[14px] border border-white/70 bg-white/70 px-3 py-2 text-lg font-semibold outline-none"
                     value={quantity}
                     onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
                   />
                   <button
                     onClick={() => setQuantity(quantity + 1)}
-                    className="w-11 h-11 rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] flex items-center justify-center text-lg font-medium transition-colors"
+                    className="clay-btn w-11 h-11 rounded-full flex items-center justify-center text-lg font-medium"
                   >
-                    +
+                    <span className="relative z-[1]">+</span>
                   </button>
                 </div>
               </div>
             )}
 
             {/* Total & Actions */}
-            <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] p-6 space-y-4">
+            <div className="clay-card p-6 space-y-4">
               {/* Total */}
-              <div className="flex items-center justify-between pb-4 border-b border-[var(--gray-100)]">
+              <div className="relative z-[1] flex items-center justify-between pb-4 border-b border-white/50">
                 <span className="text-[var(--gray-600)] font-medium">
                   {isPackage
                     ? "Package price"
@@ -600,20 +598,20 @@ export default function ProductPage() {
                       ? "Service Total"
                       : `Total (${quantity} ${quantity === 1 ? "item" : "items"})`}
                 </span>
-                <span className="text-2xl font-bold text-gradient-primary">
+                <span className="text-2xl font-bold text-[var(--gray-900)]">
                   ${((product.price * (isService || isPackage ? 1 : quantity)) / 100).toFixed(2)}
                 </span>
               </div>
 
               {isService && selectedDate && selectedTimeSlot && (
-                <div className="flex items-center gap-2 p-3 bg-[var(--violet-50)] rounded-[var(--radius-lg)]">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2">
+                <div className="relative z-[1] flex items-center gap-2 p-3 clay-chip rounded-[18px]">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-700)" strokeWidth="2" className="relative z-[1]">
                     <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                     <line x1="16" y1="2" x2="16" y2="6"/>
                     <line x1="8" y1="2" x2="8" y2="6"/>
                     <line x1="3" y1="10" x2="21" y2="10"/>
                   </svg>
-                  <span className="text-sm text-[var(--violet-700)]">
+                  <span className="text-sm text-[var(--gray-800)] relative z-[1]">
                     <span className="font-semibold">{selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span> at <span className="font-semibold">{selectedTimeSlot}</span> • {product.duration} min
                   </span>
                 </div>
@@ -623,62 +621,49 @@ export default function ProductPage() {
               {isPackage ? (
                 <button
                   type="button"
-                  className="w-full h-14 rounded-[var(--radius-xl)] font-semibold text-lg transition-all flex items-center justify-center gap-2 bg-gradient-primary text-white hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
+                  className="relative z-[1] clay-login-submit w-full h-14 font-semibold text-lg flex items-center justify-center gap-2"
                   onClick={() => setInquiryOpen(true)}
                 >
-                  Request to Book
+                  <span className="relative z-[1]">Message</span>
                 </button>
               ) : (
                 <button
-                  className={`w-full h-14 rounded-[var(--radius-xl)] font-semibold text-lg transition-all flex items-center justify-center gap-2 ${
+                  className={`relative z-[1] w-full h-14 font-semibold text-lg transition-all flex items-center justify-center gap-2 ${
                     isValid && !bookingInProgress
-                      ? "bg-gradient-primary text-white hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
-                      : "bg-[var(--gray-200)] text-[var(--gray-400)] cursor-not-allowed"
+                      ? "clay-login-submit"
+                      : "bg-[var(--gray-200)] text-[var(--gray-400)] rounded-xl cursor-not-allowed"
                   }`}
                   disabled={!isValid || bookingInProgress}
                   onClick={isService ? handleBookService : handleAddToCart}
                 >
-                  {bookingInProgress ? (
-                    <>
-                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Booking...
-                    </>
-                  ) : isService ? (
-                    <>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                        <line x1="16" y1="2" x2="16" y2="6"/>
-                        <line x1="8" y1="2" x2="8" y2="6"/>
-                        <line x1="3" y1="10" x2="21" y2="10"/>
-                      </svg>
-                      Book Now
-                    </>
-                  ) : (
-                    <>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="9" cy="21" r="1"/>
-                        <circle cx="20" cy="21" r="1"/>
-                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-                      </svg>
-                      Add to Cart
-                    </>
-                  )}
+                  <span className="relative z-[1] flex items-center justify-center gap-2">
+                    {bookingInProgress ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        Booking...
+                      </>
+                    ) : isService ? (
+                      <>Book Now</>
+                    ) : (
+                      <>Add to Cart</>
+                    )}
+                  </span>
                 </button>
               )}
 
               {/* Secondary Actions */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="relative z-[1] grid grid-cols-2 gap-3">
                 <button
                   onClick={() => router.push("/cart")}
-                  className="h-11 rounded-[var(--radius-xl)] border-2 border-[var(--violet-200)] text-[var(--violet-600)] font-medium hover:bg-[var(--violet-50)] transition-colors"
+                  className="clay-btn h-11 rounded-[18px] font-medium"
                 >
-                  View Cart
+                  <span className="relative z-[1]">View Cart</span>
                 </button>
                 <button
                   onClick={() => router.push(`/store/${vendorId}`)}
-                  className="h-11 rounded-[var(--radius-xl)] border-2 border-[var(--gray-200)] text-[var(--gray-600)] font-medium hover:bg-[var(--gray-50)] transition-colors"
+                  className="clay-btn h-11 rounded-[18px] font-medium"
                 >
-                  Back to Store
+                  <span className="relative z-[1]">Back to Store</span>
                 </button>
               </div>
             </div>
@@ -689,7 +674,7 @@ export default function ProductPage() {
       {/* Booking Modal - For collecting guest info */}
       {showBookingModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[var(--radius-2xl)] shadow-xl max-w-md w-full">
+          <div className="clay-card max-w-md w-full !rounded-[28px] overflow-hidden">
             <div className="p-6 border-b border-[var(--gray-100)]">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold text-[var(--gray-900)]">Complete Your Booking</h2>
@@ -790,7 +775,7 @@ export default function ProductPage() {
       {/* Success Modal - Shows after booking is confirmed */}
       {showSuccessModal && confirmedBooking && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-[var(--radius-2xl)] shadow-xl max-w-md w-full">
+          <div className="clay-card max-w-md w-full !rounded-[28px] overflow-hidden">
             <div className="p-6 text-center">
               {/* Success Icon */}
               <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--mint-100)] flex items-center justify-center">

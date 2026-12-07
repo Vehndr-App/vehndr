@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { getVendorProfile } from "../../services/vendors";
 import { useRouter } from "next/navigation";
 import { getStorefrontPath } from "../../utils/storefrontLinks";
+import ClayHomeChrome from "../../components/ClayHomeChrome";
 
 export default function CartPage() {
   const { vendorCarts, removeItem, clearVendor, getVendorTotal, totalItems, allItems, updateQuantity } = useCart();
@@ -30,6 +31,8 @@ export default function CartPage() {
   }, [vendorIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
+    <div className="clay-home-experiment bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] min-h-screen">
+      <ClayHomeChrome />
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-6 w-full">
       {/* Header */}
       <div className="mb-6">
@@ -45,7 +48,7 @@ export default function CartPage() {
 
       {!hasItems ? (
         <div className="text-center py-16">
-          <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
+          <div className="clay-chip w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="9" cy="21" r="1"/>
               <circle cx="20" cy="21" r="1"/>
@@ -58,7 +61,7 @@ export default function CartPage() {
           </p>
           <Link
             href="/vendors"
-            className="btn btn-gradient inline-flex"
+            className="btn btn-gradient clay-search-submit inline-flex"
           >
             Browse Vendors
           </Link>
@@ -222,13 +225,13 @@ export default function CartPage() {
                   
                   <div className="flex gap-2">
                     <button
-                      className="flex-1 btn btn-gradient"
+                      className="flex-1 btn btn-primary clay-login-submit"
                       onClick={() => router.push('/checkout')}
                     >
                       Checkout
                     </button>
                     <button
-                      className="px-4 py-2 rounded-[var(--radius-lg)] border border-[var(--gray-200)] text-sm font-medium text-[var(--gray-600)] hover:bg-[var(--gray-50)] transition-colors"
+                      className="clay-btn px-4 py-2 rounded-[var(--radius-lg)] text-sm font-medium"
                       onClick={() => clearVendor(vendorId)}
                     >
                       Clear
@@ -257,6 +260,7 @@ export default function CartPage() {
           )}
         </div>
       )}
+    </div>
     </div>
   );
 }

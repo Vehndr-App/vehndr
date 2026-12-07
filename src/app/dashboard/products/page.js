@@ -268,74 +268,87 @@ function ProductsInner() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center pb-20">
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] flex items-center justify-center pb-20">
         <div className="animate-pulse-soft">
-          <div className="w-12 h-12 rounded-full bg-[var(--violet-200)]"></div>
+          <div className="clay-chip w-12 h-12 !rounded-full" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-24">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
       {/* Success Toast */}
       {successMessage && (
         <div className="fixed top-4 right-4 z-50 animate-slide-up">
-          <div className="bg-[var(--success)] text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-            <span className="font-medium">{successMessage}</span>
+          <div className="clay-chip !rounded-[16px] bg-[var(--mint-50)] text-[var(--mint-800)] px-5 py-3 flex items-center gap-3">
+            <span className="relative z-[1] flex items-center gap-3 font-medium">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              {successMessage}
+            </span>
           </div>
         </div>
       )}
 
       {/* Header */}
-      <div className="bg-white border-b border-[var(--gray-200)] px-4 pt-12 pb-4 safe-area-top sticky top-0 z-10">
+      <div className="sticky top-0 z-10 border-b border-white/50 bg-white/70 backdrop-blur-xl px-4 pt-12 pb-4 safe-area-top">
         <div className="max-w-lg mx-auto">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Link href="/dashboard" className="w-10 h-10 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
-                <svg className="w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                </svg>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <Link
+                href="/dashboard"
+                className="clay-btn !h-10 !w-10 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0"
+              >
+                <span className="relative z-[1]">
+                  <svg className="w-5 h-5 text-[var(--gray-700)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
+                </span>
               </Link>
-              <h1 className="text-h2">Items & Services</h1>
+              <h1 className="text-[20px] font-bold text-[var(--gray-900)] truncate">Items & Services</h1>
             </div>
             <button
               onClick={() => openModal()}
-              className="btn bg-[var(--violet-600)] text-white rounded-full h-10 px-4 text-sm flex items-center gap-2"
+              className="clay-login-submit !h-10 !min-h-0 !rounded-full px-4 text-sm font-bold inline-flex items-center gap-1.5 flex-shrink-0"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              Add New
+              <span className="relative z-[1] flex items-center gap-1.5">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Add New
+              </span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Products Grid */}
-      <div className="px-4 py-4">
+      <div className="px-4 py-5">
         <div className="max-w-lg mx-auto">
           {products.length === 0 ? (
-            <div className="card bg-white p-8 text-center">
-              <div className="w-16 h-16 mx-auto rounded-full bg-[var(--violet-50)] flex items-center justify-center mb-4">
-                <svg className="w-8 h-8 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                </svg>
+            <div className="clay-card !rounded-[28px] p-8 text-center">
+              <div className="relative z-[1]">
+                <div className="clay-chip w-16 h-16 mx-auto !rounded-full flex items-center justify-center mb-4">
+                  <span className="relative z-[1]">
+                    <svg className="w-8 h-8 text-[var(--gray-500)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                  </span>
+                </div>
+                <h3 className="text-[17px] font-bold text-[var(--gray-800)] mb-2">No products yet</h3>
+                <p className="text-sm text-[var(--gray-500)] mb-5">Add your first product or service to start selling</p>
+                <button
+                  onClick={() => openModal()}
+                  className="clay-login-submit !h-11 !min-h-0 !rounded-[14px] px-5 text-sm font-bold inline-flex items-center"
+                >
+                  <span className="relative z-[1]">Add Product</span>
+                </button>
               </div>
-              <h3 className="text-h4 text-[var(--gray-700)] mb-2">No products yet</h3>
-              <p className="text-sm text-[var(--gray-500)] mb-4">Add your first product or service to start selling</p>
-              <button
-                onClick={() => openModal()}
-                className="btn btn-gradient"
-              >
-                Add Product
-              </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               {products.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -354,17 +367,24 @@ function ProductsInner() {
       {/* Product Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-          <div className="absolute inset-0 overlay" onClick={closeModal} />
-          <div className="relative bg-white bottom-sheet sm:rounded-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto safe-area-bottom">
-            <div className="p-6">
-              <div className="bottom-sheet-handle sm:hidden" />
-              
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={closeModal} />
+          <div className="relative clay-card !rounded-t-[28px] sm:!rounded-[28px] w-full sm:max-w-md max-h-[90vh] overflow-y-auto safe-area-bottom !shadow-[0_-8px_40px_rgba(40,35,30,0.18)]">
+            <div className="relative z-[1] p-6">
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--gray-200)] sm:hidden" />
+
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-h3">{editingProduct ? 'Edit Product' : 'Add Product'}</h2>
-                <button onClick={closeModal} className="w-8 h-8 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
-                  <svg className="w-4 h-4 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                <h2 className="text-[18px] font-bold text-[var(--gray-900)]">
+                  {editingProduct ? "Edit Product" : "Add Product"}
+                </h2>
+                <button
+                  onClick={closeModal}
+                  className="clay-btn !h-8 !w-8 !rounded-full !p-0 inline-flex items-center justify-center"
+                >
+                  <span className="relative z-[1]">
+                    <svg className="w-4 h-4 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </span>
                 </button>
               </div>
 
@@ -386,11 +406,11 @@ function ProductsInner() {
                           duration: type.value === "service" ? productForm.duration : "",
                         })
                       }
-                      className={`flex-1 chip ${
-                        productForm.listingType === type.value ? "chip-active" : "chip-filled"
+                      className={`clay-btn flex-1 !h-10 !rounded-[14px] text-[13px] font-semibold ${
+                        productForm.listingType === type.value ? "clay-btn-active" : ""
                       }`}
                     >
-                      {type.label}
+                      <span className="relative z-[1]">{type.label}</span>
                     </button>
                   ))}
                 </div>
@@ -442,32 +462,32 @@ function ProductsInner() {
                 </div>
 
                 {productForm.listingType === "service" && (
-                  <>
-                    <div>
-                      <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Duration (minutes)</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={productForm.duration}
-                        onChange={(e) => setProductForm({ ...productForm, duration: e.target.value })}
-                        className="input"
-                        placeholder="60"
-                      />
-                    </div>
-                  </>
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Duration (minutes)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={productForm.duration}
+                      onChange={(e) => setProductForm({ ...productForm, duration: e.target.value })}
+                      className="input"
+                      placeholder="60"
+                    />
+                  </div>
                 )}
 
                 <div>
                   <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Visible</label>
-                  <div className="mt-2 flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={productForm.active}
-                      onChange={(e) => setProductForm({ ...productForm, active: e.target.checked })}
-                      className="h-4 w-4 rounded border-[var(--gray-300)] text-[var(--violet-600)]"
-                    />
-                    <span className="text-sm text-[var(--gray-600)]">Show on marketplace</span>
-                  </div>
+                  <label className="clay-chip mt-1 inline-flex items-center gap-2.5 px-3.5 py-2.5 !rounded-[14px] cursor-pointer">
+                    <span className="relative z-[1] flex items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={productForm.active}
+                        onChange={(e) => setProductForm({ ...productForm, active: e.target.checked })}
+                        className="h-4 w-4 rounded border-[var(--gray-300)] text-[var(--gray-900)]"
+                      />
+                      <span className="text-sm text-[var(--gray-700)]">Show on marketplace</span>
+                    </span>
+                  </label>
                 </div>
 
                 <div>
@@ -522,7 +542,7 @@ function ProductsInner() {
                             imageItems: [...prev.imageItems, ...resizedFiles.map(createImageItem)]
                           }));
                         } catch (err) {
-                          console.error('Failed to resize images:', err);
+                          console.error("Failed to resize images:", err);
                           setProductForm((prev) => ({
                             ...prev,
                             imageItems: [...prev.imageItems, ...files.map(createImageItem)]
@@ -532,12 +552,12 @@ function ProductsInner() {
                         }
                       }
                     }}
-                    className="w-full text-sm text-[var(--gray-500)] file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-medium file:bg-[var(--violet-50)] file:text-[var(--violet-600)]"
+                    className="w-full text-sm text-[var(--gray-500)] file:mr-3 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--gray-900)] file:text-white"
                   />
                 </div>
 
                 {processingImages && (
-                  <div className="flex items-center gap-2 text-sm text-[var(--violet-600)]">
+                  <div className="flex items-center gap-2 text-sm text-[var(--gray-600)]">
                     <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -547,11 +567,21 @@ function ProductsInner() {
                 )}
 
                 <div className="flex gap-3 pt-4">
-                  <button type="button" onClick={closeModal} className="btn btn-outline flex-1">
-                    Cancel
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="clay-btn flex-1 !h-11 !rounded-[14px] text-[13px] font-semibold"
+                  >
+                    <span className="relative z-[1]">Cancel</span>
                   </button>
-                  <button type="submit" disabled={saving || processingImages} className="btn btn-gradient flex-1">
-                    {saving ? 'Saving...' : (editingProduct ? 'Update' : 'Create')}
+                  <button
+                    type="submit"
+                    disabled={saving || processingImages}
+                    className="clay-login-submit flex-1 !h-11 !min-h-0 !rounded-[14px] text-[13px] font-bold disabled:opacity-50"
+                  >
+                    <span className="relative z-[1]">
+                      {saving ? "Saving..." : editingProduct ? "Update" : "Create"}
+                    </span>
                   </button>
                 </div>
               </form>
@@ -592,65 +622,70 @@ function ProductCard({ product, onEdit, onDelete, onToggleActive, toggling }) {
     listingType === "package" ? "Package" : listingType === "service" ? "Service" : null;
 
   return (
-    <div className={`card bg-white overflow-hidden ${product.active === false ? 'opacity-70' : ''}`}>
-      {images.length > 0 ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={images[0]}
-          alt={product.name}
-          className="w-full aspect-square object-cover"
-        />
-      ) : (
-        <div className="w-full aspect-square bg-[var(--gray-100)] flex items-center justify-center">
-          <svg className="w-12 h-12 text-[var(--gray-300)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
-      )}
-      <div className="p-3">
-        <div className="flex items-start justify-between gap-1 mb-1">
-          <h3 className="font-semibold text-sm line-clamp-1">{product.name}</h3>
-          <div className="flex items-center gap-1">
-            {typeLabel && (
-              <span className="chip text-[10px] px-1.5 py-0.5 bg-[var(--magenta-500)]/10 text-[var(--magenta-600)] flex-shrink-0">
-                {typeLabel}
-              </span>
-            )}
-            {product.active === false && (
-              <span className="chip text-[10px] px-1.5 py-0.5 bg-[var(--gray-200)] text-[var(--gray-600)] flex-shrink-0">
-                Hidden
-              </span>
-            )}
-          </div>
-        </div>
-        <p className="text-lg font-bold text-[var(--foreground)]">${price.toFixed(2)}</p>
-        {listingType === "service" && (
-          <div className="text-xs text-[var(--gray-500)] space-y-0.5">
-            {product.duration && <p>{product.duration} min</p>}
+    <div className={`clay-card !rounded-[24px] overflow-hidden ${product.active === false ? "opacity-70" : ""}`}>
+      <div className="relative z-[1]">
+        {images.length > 0 ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={images[0]}
+            alt={product.name}
+            className="w-full aspect-square object-cover"
+          />
+        ) : (
+          <div className="w-full aspect-square bg-[linear-gradient(165deg,#e0f2fe_0%,#ffe3f2_55%,#fff8eb_100%)] flex items-center justify-center">
+            <svg className="w-12 h-12 text-[var(--gray-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
           </div>
         )}
-        <div className="flex gap-2 mt-3">
-          <button
-            onClick={onEdit}
-            className="flex-1 chip chip-outlined text-xs justify-center"
-          >
-            Edit
-          </button>
-          <button
-            onClick={onToggleActive}
-            disabled={toggling}
-            className="flex-1 chip text-xs bg-[var(--gray-100)] text-[var(--gray-700)] justify-center"
-          >
-            {toggling ? 'Saving...' : (product.active === false ? 'Show' : 'Hide')}
-          </button>
-          <button
-            onClick={onDelete}
-            className="chip text-xs bg-[var(--error)]/10 text-[var(--error)] px-3"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </button>
+        <div className="p-3">
+          <div className="flex items-start justify-between gap-1.5 mb-1">
+            <h3 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-1">{product.name}</h3>
+            <div className="flex items-center gap-1 flex-shrink-0">
+              {typeLabel && (
+                <span className="clay-chip text-[10px] font-bold px-2 py-0.5 !rounded-full text-[var(--gray-700)]">
+                  <span className="relative z-[1]">{typeLabel}</span>
+                </span>
+              )}
+              {product.active === false && (
+                <span className="clay-chip text-[10px] font-bold px-2 py-0.5 !rounded-full text-[var(--gray-500)]">
+                  <span className="relative z-[1]">Hidden</span>
+                </span>
+              )}
+            </div>
+          </div>
+          <p className="text-lg font-bold text-[var(--gray-900)]">${price.toFixed(2)}</p>
+          {listingType === "service" && product.duration && (
+            <p className="text-xs text-[var(--gray-500)] mt-0.5">{product.duration} min</p>
+          )}
+          <div className="flex gap-1.5 mt-3">
+            <button
+              onClick={onEdit}
+              className="clay-btn flex-1 !h-8 !rounded-[12px] text-[11px] font-semibold"
+            >
+              <span className="relative z-[1]">Edit</span>
+            </button>
+            <button
+              onClick={onToggleActive}
+              disabled={toggling}
+              className="clay-btn flex-1 !h-8 !rounded-[12px] text-[11px] font-semibold disabled:opacity-50"
+            >
+              <span className="relative z-[1]">
+                {toggling ? "…" : product.active === false ? "Show" : "Hide"}
+              </span>
+            </button>
+            <button
+              onClick={onDelete}
+              className="clay-btn !h-8 !w-8 !rounded-[12px] !p-0 inline-flex items-center justify-center text-[var(--error)]"
+              aria-label="Delete"
+            >
+              <span className="relative z-[1]">
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -673,9 +708,11 @@ function SortableProductImage({ id, item, onEdit, onRemove }) {
       {...listeners}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={item.url} alt="" className="w-16 h-16 rounded-lg object-cover" />
+      <img src={item.url} alt="" className="w-16 h-16 rounded-[14px] object-cover border border-white shadow-[0_4px_10px_rgba(40,35,30,0.12)]" />
       {!item.isExisting && (
-        <span className="absolute top-1 left-1 badge bg-[var(--violet-600)] text-white text-[10px]">New</span>
+        <span className="absolute top-1 left-1 clay-chip text-[10px] font-bold px-1.5 py-0.5 !rounded-full text-[var(--gray-800)]">
+          <span className="relative z-[1]">New</span>
+        </span>
       )}
       <button
         type="button"
@@ -695,7 +732,7 @@ function SortableProductImage({ id, item, onEdit, onRemove }) {
           e.stopPropagation();
           onRemove?.();
         }}
-        className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--error)] text-white flex items-center justify-center"
+        className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--error)] text-white flex items-center justify-center shadow-md"
       >
         <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

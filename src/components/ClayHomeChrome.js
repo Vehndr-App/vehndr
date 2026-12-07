@@ -2,14 +2,20 @@
 
 import { useEffect } from "react";
 
-/** Local clay preview: marks the page so the top nav can go frosted/transparent. */
-export default function ClayHomeChrome() {
+/**
+ * Keeps the frosted top nav on across the site.
+ * Pass hero on the homepage so the bar can go more transparent over the video.
+ */
+export default function ClayHomeChrome({ hero = false }) {
   useEffect(() => {
     document.documentElement.setAttribute("data-clay-home", "1");
+    if (!hero) return undefined;
+
+    document.documentElement.setAttribute("data-clay-hero", "1");
     return () => {
-      document.documentElement.removeAttribute("data-clay-home");
+      document.documentElement.removeAttribute("data-clay-hero");
     };
-  }, []);
+  }, [hero]);
 
   return null;
 }

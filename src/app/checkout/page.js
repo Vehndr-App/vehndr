@@ -11,6 +11,7 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import PaymentForm from '../../components/PaymentForm';
 import TipSelector from '../../components/TipSelector';
+import ClayHomeChrome from '../../components/ClayHomeChrome';
 import { WALLET_FIRST_PAYMENT_METHOD_ORDER } from '../../utils/stripePaymentOptions';
 
 const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
@@ -211,9 +212,11 @@ export default function CheckoutPage() {
   // ─── Empty cart ──────────────────────────────────────────────────────────
   if (vendorIds.length === 0) {
     return (
+      <div className="clay-home-experiment bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] min-h-screen">
+        <ClayHomeChrome />
       <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
         <div className="text-center py-16">
-          <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
+          <div className="clay-chip w-20 h-20 mx-auto mb-4 rounded-full flex items-center justify-center">
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
@@ -221,14 +224,17 @@ export default function CheckoutPage() {
           </div>
           <h1 className="text-2xl font-bold text-[var(--gray-900)] mb-2">Your cart is empty</h1>
           <p className="text-[var(--gray-500)] mb-6">Add some items to your cart before checking out.</p>
-          <Link href="/vendors" className="btn btn-gradient inline-flex">Browse Vendors</Link>
+          <Link href="/vendors" className="btn btn-gradient clay-search-submit inline-flex">Browse Vendors</Link>
         </div>
+      </div>
       </div>
     );
   }
 
   // ─── Main render ─────────────────────────────────────────────────────────
   return (
+    <div className="clay-home-experiment bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] min-h-screen">
+      <ClayHomeChrome />
     <div className="mx-auto max-w-3xl px-4 sm:px-6 py-3 sm:py-6" style={{ paddingBottom: "calc(1.5rem + env(safe-area-inset-bottom, 0px))" }}>
       {/* Header */}
       <div className="mb-4 sm:mb-6">
@@ -522,7 +528,7 @@ export default function CheckoutPage() {
                       /* PaymentIntent failed to initialize — offer retry */
                       <button
                         onClick={() => initializePaymentIntent(vendorId, vendorTips[vendorId] || 0)}
-                        className="w-full btn btn-gradient h-12 text-base"
+                        className="w-full btn btn-gradient clay-search-submit h-12 text-base"
                       >
                         Retry Payment Setup
                       </button>
@@ -571,6 +577,7 @@ export default function CheckoutPage() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }

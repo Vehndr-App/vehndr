@@ -232,10 +232,12 @@ function EmptyState({ tab }) {
   const { h, s } = copy[tab] ?? copy.all;
   return (
     <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-      <div className="w-16 h-16 rounded-2xl mb-5 flex items-center justify-center" style={{ background: "var(--gradient-browse)" }}>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--violet-500)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-        </svg>
+      <div
+        className="clay-chip w-16 h-16 rounded-[22px] mb-5 flex items-center justify-center text-[1.75rem]"
+        style={{ background: "linear-gradient(165deg, #ffffff 0%, var(--violet-100) 100%)" }}
+        aria-hidden="true"
+      >
+        💬
       </div>
       <h3 className="text-[15px] font-semibold text-[var(--gray-900)] mb-1.5">{h}</h3>
       <p className="text-[13px] text-[var(--gray-400)] leading-relaxed max-w-xs">{s}</p>
@@ -279,7 +281,7 @@ function Sidebar({ inquiries }) {
     <div className="space-y-4">
 
       {/* Stats */}
-      <div className="bg-white rounded-2xl border border-[var(--gray-100)] p-5" style={{ boxShadow: "var(--shadow-card)" }}>
+      <div className="clay-card bg-white p-5">
         <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-3">Overview</p>
         <div className="grid grid-cols-2 gap-3">
           {[
@@ -288,16 +290,16 @@ function Sidebar({ inquiries }) {
             { label: "Pending", value: stats.pending, color: "var(--violet-600)" },
             { label: "Booked",  value: stats.booked,  color: "var(--mint-600)"   },
           ].map(({ label, value, color }) => (
-            <div key={label} className="rounded-xl px-3 py-2.5 bg-[var(--gray-50)]">
-              <p className="text-[10px] text-[var(--gray-400)] font-medium uppercase tracking-wide">{label}</p>
-              <p className="text-xl font-bold mt-0.5" style={{ color }}>{value}</p>
+            <div key={label} className="clay-btn rounded-xl px-3 py-2.5">
+              <p className="text-[10px] text-[var(--gray-400)] font-medium uppercase tracking-wide relative z-[1]">{label}</p>
+              <p className="text-xl font-bold mt-0.5 relative z-[1]" style={{ color }}>{value}</p>
             </div>
           ))}
         </div>
       </div>
 
       {/* Notifications */}
-      <div className="bg-white rounded-2xl border border-[var(--gray-100)] overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
+      <div className="clay-card bg-white overflow-hidden">
         <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-[var(--gray-50)]">
           <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Notifications</p>
           {unread > 0 && (
@@ -333,7 +335,7 @@ function Sidebar({ inquiries }) {
       </div>
 
       {/* Recent messages */}
-      <div className="bg-white rounded-2xl border border-[var(--gray-100)] overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
+      <div className="clay-card bg-white overflow-hidden">
         <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest px-5 pt-4 pb-3 border-b border-[var(--gray-50)]">
           Recent Activity
         </p>
@@ -406,6 +408,7 @@ function VendorInquiriesInner() {
   }, [inquiries]);
 
   return (
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
 
       {/* Header */}
@@ -418,12 +421,12 @@ function VendorInquiriesInner() {
         </div>
         <Link
           href="/dashboard"
-          className="flex items-center gap-1.5 h-9 px-4 rounded-xl border border-[var(--gray-200)] text-sm font-semibold text-[var(--gray-700)] hover:bg-[var(--gray-50)] transition-all"
+          className="clay-btn flex items-center gap-1.5 h-9 px-4 rounded-xl text-sm font-semibold"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1]">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
-          Dashboard
+          <span className="relative z-[1]">Dashboard</span>
         </Link>
       </div>
 
@@ -431,10 +434,10 @@ function VendorInquiriesInner() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 items-start">
 
         {/* Main card */}
-        <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
+        <div className="clay-card bg-white overflow-hidden">
 
           {/* Tabs */}
-          <div className="flex border-b border-[var(--gray-100)] px-4 overflow-x-auto scrollbar-hide">
+          <div className="flex border-b border-[var(--gray-100)] px-2 overflow-x-auto scrollbar-hide">
             {TABS.map(({ id, label }) => {
               const count  = tabCounts[id] ?? 0;
               const active = activeTab === id;
@@ -442,17 +445,23 @@ function VendorInquiriesInner() {
                 <button
                   key={id}
                   onClick={() => setActiveTab(id)}
-                  className={`relative flex items-center gap-1.5 px-4 py-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
-                    active ? "text-[var(--violet-600)]" : "text-[var(--gray-400)] hover:text-[var(--gray-700)]"
+                  className={`relative flex items-center gap-1.5 px-3.5 py-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
+                    active ? "text-[var(--gray-900)]" : "text-[var(--gray-400)] hover:text-[var(--gray-700)]"
                   }`}
                 >
                   {label}
                   {count > 0 && (
-                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full ${active ? "bg-[var(--violet-100)] text-[var(--violet-700)]" : "bg-[var(--gray-100)] text-[var(--gray-400)]"}`}>
+                    <span
+                      className={`text-[11px] font-semibold tabular-nums ${
+                        active ? "text-[var(--violet-600)]" : "text-[var(--gray-400)]"
+                      }`}
+                    >
                       {count}
                     </span>
                   )}
-                  {active && <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--violet-600)] rounded-t-full" />}
+                  {active && (
+                    <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-gradient-primary" />
+                  )}
                 </button>
               );
             })}
@@ -493,6 +502,7 @@ function VendorInquiriesInner() {
         </div>
 
       </div>
+    </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { listVendors } from "../../services/vendors";
 import SearchFilters from "../../components/SearchFilters";
 import FavoriteButton from "../../components/FavoriteButton";
 import VendorRatingBadge from "../../components/VendorRatingBadge";
+import ClayHomeChrome from "../../components/ClayHomeChrome";
 import { getVendorPlaceholderImage } from "../../utils/placeholderImages";
 import {
   EVENT_TYPES,
@@ -51,9 +52,10 @@ export default async function VendorsSelectPage({ searchParams }) {
   const sortedCategories = Object.keys(vendorsByCategory).sort();
 
   return (
-    <div className="w-full">
+    <div className="w-full clay-home-experiment bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] min-h-screen">
+      <ClayHomeChrome />
       {/* Header with Search */}
-      <div className="bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
+      <div className="border-b border-white/40">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
           <div className="mb-4">
             <h1 className="font-display text-2xl sm:text-3xl tracking-tight text-[var(--gray-900)]">
@@ -64,7 +66,7 @@ export default async function VendorsSelectPage({ searchParams }) {
             </p>
           </div>
 
-          <div className="mb-4 rounded-[var(--radius-2xl)] bg-white border border-[var(--gray-100)] p-4">
+          <div className="clay-card mb-4 p-4">
             <div className="flex items-center justify-between gap-3 mb-3">
               <div>
                 <h2 className="text-sm font-semibold text-[var(--gray-900)]">1. What type of event are you planning?</h2>
@@ -76,15 +78,13 @@ export default async function VendorsSelectPage({ searchParams }) {
                 </Link>
               )}
             </div>
-            <div className="scroll-horizontal scrollbar-hide gap-2 -mx-4 px-4">
+            <div className="clay-scroll-row clay-scroll-row--chips gap-2 -mx-1 px-1">
               {EVENT_TYPES.map((type) => (
                 <Link
                   key={type.slug}
                   href={`/vendors?event_type=${encodeURIComponent(type.slug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
-                  className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-                    eventType === type.slug
-                      ? "bg-[var(--violet-600)] text-white"
-                      : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]"
+                  className={`clay-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${
+                    eventType === type.slug ? "clay-btn-active" : ""
                   }`}
                 >
                   {type.label}
@@ -94,14 +94,14 @@ export default async function VendorsSelectPage({ searchParams }) {
           </div>
           
           {/* Search and Filters */}
-          <SearchFilters categories={allCategories} basePath="/vendors" eventType={eventType} />
+          <SearchFilters categories={allCategories} basePath="/vendors" eventType={eventType} clay />
         </div>
       </div>
 
       {/* Quick Actions - Category Icons */}
-      <section className="bg-white border-b border-[var(--gray-100)]">
+      <section className="border-b border-white/40">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5">
-          <div className="scroll-horizontal scrollbar-hide gap-4 -mx-4 px-4">
+          <div className="clay-scroll-row clay-scroll-row--chips gap-3 sm:gap-4 -mx-1 px-1">
             {HOMEPAGE_VENDOR_GROUPS.map((group) => {
               return (
                 <QuickActionCard
@@ -110,7 +110,6 @@ export default async function VendorsSelectPage({ searchParams }) {
                   icon={group.icon}
                   label={group.label}
                   color={group.color}
-                  badge={group.slug === "food-drink" ? "Popular" : undefined}
                   isActive={category === group.slug}
                 />
               );
@@ -121,7 +120,7 @@ export default async function VendorsSelectPage({ searchParams }) {
 
       {/* Active Filters */}
       {(category || minPrice || maxPrice) && (
-        <div className="bg-white border-b border-[var(--gray-100)]">
+        <div className="border-b border-white/40">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm text-[var(--gray-500)]">Filters:</span>
@@ -178,7 +177,7 @@ function FilterBadge({ label, href }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--violet-100)] text-[var(--violet-700)] text-sm font-medium hover:bg-[var(--violet-200)] transition-colors"
+      className="clay-btn clay-btn-active inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium"
     >
       {label}
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -193,20 +192,32 @@ function QuickActionCard({ href, icon, label, color, badge, isActive }) {
   return (
     <Link
       href={href}
-      className="flex flex-col items-center gap-2 min-w-[72px] pt-2"
+      className="group flex flex-col items-center gap-1.5 min-w-[76px] sm:min-w-[84px] snap-start"
     >
-      <div
-        className={`relative w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-sm transition-transform hover:scale-105 active:scale-95 ${isActive ? 'ring-2 ring-[var(--violet-500)] ring-offset-2' : ''}`}
-        style={{ backgroundColor: color }}
+      <span
+        className={`clay-chip relative w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-[22px] flex items-center justify-center text-[1.65rem] transition-all duration-200 ${
+          isActive ? "scale-[1.04] ring-2 ring-[var(--violet-400)] ring-offset-2" : ""
+        }`}
+        style={{
+          background: `linear-gradient(165deg, #ffffff 0%, ${color || "var(--violet-50)"} 100%)`,
+        }}
       >
-        {icon}
+        <span aria-hidden="true" className="leading-none relative z-[1]">
+          {icon}
+        </span>
         {badge && (
-          <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-[var(--coral-500)] text-white text-[9px] font-bold rounded-full shadow-sm">
+          <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-[var(--coral-500)] text-white text-[9px] font-bold rounded-full shadow-sm z-10">
             {badge}
           </span>
         )}
-      </div>
-      <span className={`text-xs font-medium text-center ${isActive ? 'text-[var(--violet-600)]' : 'text-[var(--gray-700)]'}`}>{label}</span>
+      </span>
+      <span
+        className={`text-[11px] sm:text-xs font-medium text-center leading-snug max-w-[84px] ${
+          isActive ? "text-[var(--gray-900)]" : "text-[var(--gray-600)] group-hover:text-[var(--gray-900)]"
+        }`}
+      >
+        {label}
+      </span>
     </Link>
   );
 }
@@ -253,41 +264,60 @@ function VendorCard({ vendor, index, eventId }) {
       className="group"
       style={{ animationDelay: `${index * 50}ms` }}
     >
-      {/* Image */}
-      <div className="relative aspect-[4/3] rounded-[var(--radius-xl)] overflow-hidden mb-2 shadow-[var(--shadow-card)] group-hover:shadow-[var(--shadow-card-hover)] transition-all">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={hasImage ? vendor.heroImage : placeholderImage}
-          alt={vendor.name}
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
-        
-        {/* Favorite button */}
-        <FavoriteButton vendorId={vendor.id} className="absolute top-3 left-3 z-10" />
+      <div className="clay-card p-2.5 pb-3 h-full">
+        {/* Image */}
+        <div className="relative aspect-[4/3] rounded-[22px] overflow-hidden mb-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={hasImage ? vendor.heroImage : placeholderImage}
+            alt={vendor.name}
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          
+          {/* Favorite button */}
+          <FavoriteButton vendorId={vendor.id} className="absolute top-3 left-3 z-10" />
 
-        {!bookable && (
-          <div className="absolute top-3 right-3 z-10">
-            <MarketplaceComingSoonBadge className="bg-white/95 shadow-sm" />
+          {!bookable && (
+            <div className="absolute top-3 right-3 z-10">
+              <MarketplaceComingSoonBadge className="bg-white/95 shadow-sm" />
+            </div>
+          )}
+
+          <VendorRatingBadge vendor={vendor} />
+
+          <div className="absolute bottom-2 right-2 z-10 w-9 h-9 rounded-full border-2 border-white shadow-md overflow-hidden bg-[var(--violet-100)]">
+            {vendor.profileImage ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={vendor.profileImage}
+                alt={`${vendor.name} profile`}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <svg className="w-5 h-5 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </div>
+            )}
           </div>
-        )}
+        </div>
 
-        <VendorRatingBadge vendor={vendor} />
-      </div>
-
-      {/* Info */}
-      <div>
-        <h3 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors">
-          {vendor.name}
-        </h3>
-        <p className="text-xs text-[var(--gray-500)] line-clamp-2 mt-0.5 min-h-[32px]">
-          {vendor.description}
-        </p>
-        <div className="flex items-center gap-1 mt-1.5 text-xs text-[var(--gray-400)]">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-            <circle cx="12" cy="10" r="3"/>
-          </svg>
-          {vendor.location}
+        {/* Info */}
+        <div className="px-1">
+          <h3 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors">
+            {vendor.name}
+          </h3>
+          <p className="text-xs text-[var(--gray-500)] line-clamp-2 mt-0.5 min-h-[32px]">
+            {vendor.description}
+          </p>
+          <div className="flex items-center gap-1 mt-1.5 text-xs text-[var(--gray-400)]">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            {vendor.location}
+          </div>
         </div>
       </div>
     </Link>
@@ -309,7 +339,7 @@ function EmptyState() {
       </p>
       <Link
         href="/vendors"
-        className="btn btn-gradient inline-flex"
+        className="btn btn-gradient clay-search-submit inline-flex"
       >
         Clear Filters
       </Link>

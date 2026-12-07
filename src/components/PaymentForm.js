@@ -288,7 +288,7 @@ export default function PaymentForm({
       <button
         type="submit"
         disabled={!stripe || !paymentElementReady || isProcessing || disabled}
-        className="w-full btn btn-gradient h-12 text-base disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full btn btn-primary clay-login-submit h-12 text-base disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {!paymentElementReady ? (
           <span className="flex items-center justify-center gap-2">

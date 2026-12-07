@@ -109,9 +109,9 @@ export default function TipSelector({ subtotalCents, onTipChange, disabled = fal
             type="button"
             disabled={disabled || presetDisabled}
             onClick={() => handlePresetClick(percent)}
-            className={`flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all ${
+            className={`clay-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all ${
               selectedPreset === percent && !isCustom
-                ? 'bg-[var(--violet-600)] text-white shadow-md'
+                ? 'clay-btn-active bg-[var(--violet-600)] text-white shadow-md'
                 : 'bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]'
             } disabled:opacity-50 disabled:cursor-not-allowed`}
           >
@@ -126,9 +126,9 @@ export default function TipSelector({ subtotalCents, onTipChange, disabled = fal
           type="button"
           disabled={disabled}
           onClick={handleNoTip}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${
+          className={`clay-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${
             selectedPreset === null && !isCustom && tipCents === 0
-              ? 'bg-[var(--gray-300)] text-[var(--gray-800)]'
+              ? 'clay-btn-active bg-[var(--gray-300)] text-[var(--gray-800)]'
               : 'bg-[var(--gray-100)] text-[var(--gray-600)] hover:bg-[var(--gray-200)]'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
         >
@@ -138,9 +138,9 @@ export default function TipSelector({ subtotalCents, onTipChange, disabled = fal
           type="button"
           disabled={disabled}
           onClick={handleCustomClick}
-          className={`flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${
+          className={`clay-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${
             isCustom
-              ? 'bg-[var(--violet-600)] text-white shadow-md'
+              ? 'clay-btn-active bg-[var(--violet-600)] text-white shadow-md'
               : 'bg-[var(--gray-100)] text-[var(--gray-600)] hover:bg-[var(--gray-200)]'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
         >

@@ -93,27 +93,27 @@ function isRecent(raw) {
 
 function Avatar({ name, size = 10 }) {
   const initials = (name ?? "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  const px = size >= 12 ? 48 : 40;
   return (
     <div
-      className={`w-${size} h-${size} rounded-full flex items-center justify-center text-white font-semibold flex-shrink-0`}
-      style={{ background: "var(--gradient-vendor)", fontSize: size >= 12 ? 15 : 13 }}
+      className="clay-chip rounded-full flex items-center justify-center text-[var(--gray-800)] font-semibold flex-shrink-0"
+      style={{ width: px, height: px, fontSize: size >= 12 ? 15 : 13 }}
     >
-      {initials}
+      <span className="relative z-[1]">{initials}</span>
     </div>
   );
 }
 
-function Card({ children, className = "", style = {} }) {
+function Card({ children, className = "" }) {
   return (
-    <div className={`bg-white rounded-2xl overflow-hidden ${className}`}
-      style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)", ...style }}>
+    <div className={`clay-card relative !rounded-[28px] overflow-hidden ${className}`}>
       {children}
     </div>
   );
 }
 
 function Divider() {
-  return <div className="h-px bg-[var(--gray-100)]" />;
+  return <div className="h-px bg-white/60" />;
 }
 
 // ─── Status pipeline ──────────────────────────────────────────────────────────
@@ -132,8 +132,13 @@ function StatusPipeline({ status }) {
           <div key={step.key} className="flex items-center flex-1 min-w-0">
             <div className="flex flex-col items-center gap-1.5 flex-shrink-0">
               <div
-                className={`w-5 h-5 rounded-full flex items-center justify-center transition-all ${active ? "ring-[3px] ring-[var(--violet-100)]" : ""}`}
-                style={{ background: done ? (active ? "var(--violet-600)" : "var(--violet-300)") : "var(--gray-200)" }}
+                className={`w-5 h-5 rounded-full flex items-center justify-center transition-all border ${
+                  active
+                    ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]"
+                    : done
+                      ? "bg-[var(--gray-500)] border-white/30"
+                      : "bg-white/80 border-[var(--gray-200)]"
+                }`}
               >
                 {done && !active && (
                   <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
@@ -142,13 +147,13 @@ function StatusPipeline({ status }) {
                 )}
                 {active && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
               </div>
-              <span className={`text-[9px] font-semibold tracking-wide whitespace-nowrap ${active ? "text-[var(--violet-600)]" : done ? "text-[var(--violet-300)]" : "text-[var(--gray-300)]"}`}>
+              <span className={`text-[9px] font-semibold tracking-wide whitespace-nowrap ${active ? "text-[var(--gray-900)]" : done ? "text-[var(--gray-500)]" : "text-[var(--gray-300)]"}`}>
                 {step.label}
               </span>
             </div>
             {!isLast && (
               <div className="h-px flex-1 mx-1 mb-4"
-                style={{ background: i < current && !isExpired ? "var(--violet-300)" : "var(--gray-200)" }} />
+                style={{ background: i < current && !isExpired ? "var(--gray-400)" : "rgba(255,255,255,0.7)" }} />
             )}
           </div>
         );
@@ -186,7 +191,7 @@ function HeroCard({
     : isConfirmed
     ? { bg: "var(--mint-50)", color: "var(--mint-700)" }
     : status === "actions_needed" || status === "offer_updated"
-    ? { bg: "var(--violet-100)", color: "var(--violet-700)" }
+    ? { bg: "var(--gray-100)", color: "var(--gray-700)" }
     : { bg: "var(--gray-100)", color: "var(--gray-600)" };
 
   return (
@@ -210,14 +215,16 @@ function HeroCard({
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-[17px] font-bold text-[var(--gray-900)] leading-tight">{customer?.name ?? "Coordinator"}</h1>
             {fresh && !isExpired && !isVendorDeclined && (
-              <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--amber-50)] text-[var(--amber-600)]">
-                <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-[var(--amber-500)]" />
-                New
+              <span className="clay-chip inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 !rounded-full text-[var(--amber-600)]">
+                <span className="relative z-[1] flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-[var(--amber-500)]" />
+                  New
+                </span>
               </span>
             )}
-            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-              style={{ background: statusStyle.bg, color: statusStyle.color }}>
-              {statusLabel}
+            <span className="clay-chip text-[11px] font-semibold px-2.5 py-1 !rounded-full"
+              style={{ color: statusStyle.color }}>
+              <span className="relative z-[1]">{statusLabel}</span>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5">
@@ -259,7 +266,7 @@ function HeroCard({
           {tipCents > 0 && (
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-wider">Tip</span>
-              <span className="text-[15px] font-bold text-[var(--violet-600)]">+{fmt$(tipCents)}</span>
+              <span className="text-[15px] font-bold text-[var(--gray-800)]">+{fmt$(tipCents)}</span>
             </div>
           )}
         </div>
@@ -268,27 +275,30 @@ function HeroCard({
       <Divider />
 
       {/* Action bar */}
-      <div className="px-6 py-4 flex flex-wrap items-center gap-2">
+      <div className="relative z-[1] px-6 py-4 flex flex-wrap items-center gap-2">
         {/* Send Offer / Accept / Decline — only when no offer is pending */}
         {needsProposal && !isExpired && !isVendorDeclined && primaryHref && (
           <Link href={primaryHref}
-            className="h-9 px-4 rounded-xl text-[13px] font-bold text-white flex items-center gap-1.5"
-            style={{ background: "linear-gradient(to right, var(--violet-600), var(--magenta-600))", boxShadow: "0 2px 10px rgba(139,92,246,0.25)" }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-            {primaryLabel}
+            className="clay-login-submit !h-10 !min-h-0 px-4 text-[13px] font-bold inline-flex items-center gap-1.5">
+            <span className="relative z-[1] flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              {primaryLabel}
+            </span>
           </Link>
         )}
 
         {needsProposal && !isExpired && !isVendorDeclined && !offerDeclined && (
           <button type="button" onClick={handleQuickAccept} disabled={accepting}
-            className="h-9 px-4 rounded-xl border border-[var(--mint-300)] text-[13px] font-semibold text-[var(--mint-700)] bg-[var(--mint-50)] hover:bg-[var(--mint-100)] disabled:opacity-50 transition-colors flex items-center gap-1.5">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-            {accepting ? "Accepting…" : "Accept"}
+            className="clay-btn !h-10 px-4 !rounded-[14px] text-[13px] font-semibold text-[var(--mint-700)] disabled:opacity-50 inline-flex items-center gap-1.5">
+            <span className="relative z-[1] flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              {accepting ? "Accepting…" : "Accept"}
+            </span>
           </button>
         )}
 
@@ -297,21 +307,23 @@ function HeroCard({
             <div className="flex items-center gap-1.5">
               <span className="text-[11px] text-[var(--gray-400)]">Sure?</span>
               <button type="button" onClick={handleDecline} disabled={declining}
-                className="h-9 px-3 rounded-xl text-[13px] font-semibold text-white bg-red-500 hover:bg-red-600 disabled:opacity-50 transition-colors">
+                className="!h-10 px-3 rounded-[14px] text-[13px] font-semibold text-white bg-red-500 hover:bg-red-600 disabled:opacity-50 transition-colors">
                 {declining ? "…" : "Yes, decline"}
               </button>
               <button type="button" onClick={() => setConfirmDecline(false)}
-                className="h-9 px-3 rounded-xl border border-[var(--gray-200)] text-[13px] font-semibold text-[var(--gray-600)] hover:bg-[var(--gray-50)] transition-colors">
-                Cancel
+                className="clay-btn !h-10 px-3 !rounded-[14px] text-[13px] font-semibold">
+                <span className="relative z-[1]">Cancel</span>
               </button>
             </div>
           ) : (
             <button type="button" onClick={() => setConfirmDecline(true)}
-              className="h-9 px-4 rounded-xl text-[13px] font-semibold text-red-500 border border-red-200 bg-red-50 hover:bg-red-100 transition-colors flex items-center gap-1.5">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-              Decline
+              className="clay-btn !h-10 px-4 !rounded-[14px] text-[13px] font-semibold text-red-500 inline-flex items-center gap-1.5">
+              <span className="relative z-[1] flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+                Decline
+              </span>
             </button>
           )
         )}
@@ -319,75 +331,87 @@ function HeroCard({
         {/* Withdraw Offer — only when offer is pending (sent but not yet accepted) */}
         {canWithdraw && (
           <button type="button" onClick={handleWithdrawOffer} disabled={withdrawing}
-            className="h-9 px-4 rounded-xl text-[13px] font-semibold text-[var(--gray-600)] border border-[var(--gray-200)] bg-white hover:bg-[var(--gray-50)] disabled:opacity-50 transition-colors flex items-center gap-1.5">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
-            </svg>
-            {withdrawing ? "Withdrawing…" : "Withdraw Offer"}
+            className="clay-btn !h-10 px-4 !rounded-[14px] text-[13px] font-semibold disabled:opacity-50 inline-flex items-center gap-1.5">
+            <span className="relative z-[1] flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+              </svg>
+              {withdrawing ? "Withdrawing…" : "Withdraw Offer"}
+            </span>
           </button>
         )}
 
         {/* Message */}
         <Link href={`/messages/${id}`}
-          className="h-9 px-4 rounded-xl border border-[var(--gray-200)] text-[13px] font-semibold text-[var(--gray-700)] flex items-center gap-1.5 hover:bg-[var(--gray-50)] transition-colors">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-          </svg>
-          Message
+          className="clay-btn !h-10 px-4 !rounded-[14px] text-[13px] font-semibold inline-flex items-center gap-1.5">
+          <span className="relative z-[1] flex items-center gap-1.5">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            Message
+          </span>
         </Link>
 
         {/* Status badges */}
         {needsVendorPay && (
           <Link href={`/dashboard/inquiries/${id}/pay`}
-            className="h-9 px-4 rounded-xl text-[13px] font-bold text-white flex items-center gap-1.5"
-            style={{ background: "linear-gradient(to right, var(--violet-600), var(--magenta-600))" }}>
-            Pay Vending Fee
+            className="clay-login-submit !h-10 !min-h-0 px-4 text-[13px] font-bold inline-flex items-center gap-1.5">
+            <span className="relative z-[1]">Pay Vending Fee</span>
           </Link>
         )}
         {cashPending && (
-          <span className="h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-[var(--mint-50)] border border-[var(--mint-200)] text-[var(--mint-700)]">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-            </svg>
-            Awaiting payment
+          <span className="clay-chip !h-10 px-3 !rounded-[14px] text-xs font-semibold inline-flex items-center gap-1.5 text-[var(--mint-700)]">
+            <span className="relative z-[1] flex items-center gap-1.5">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              Awaiting payment
+            </span>
           </span>
         )}
 
         {canRequestFinalPayment && (
           finalPaymentRequested ? (
-            <span className="h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-[var(--mint-50)] border border-[var(--mint-200)] text-[var(--mint-700)]">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-              Payment request sent
+            <span className="clay-chip !h-10 px-3 !rounded-[14px] text-xs font-semibold inline-flex items-center gap-1.5 text-[var(--mint-700)]">
+              <span className="relative z-[1] flex items-center gap-1.5">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Payment request sent
+              </span>
             </span>
           ) : (
             <button type="button" onClick={onRequestFinalPayment} disabled={requestingFinalPayment}
-              className="h-9 px-4 rounded-xl text-[13px] font-semibold text-white flex items-center gap-1.5 disabled:opacity-50 transition-colors"
-              style={{ background: "linear-gradient(to right, var(--violet-600), var(--magenta-600))" }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
-              </svg>
-              {requestingFinalPayment ? "Sending…" : "Request Final Payment"}
+              className="clay-login-submit !h-10 !min-h-0 px-4 text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-50">
+              <span className="relative z-[1] flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+                </svg>
+                {requestingFinalPayment ? "Sending…" : "Request Final Payment"}
+              </span>
             </button>
           )
         )}
         {(vendorPaid || freeConfirmed) && (
-          <span className="h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-[var(--mint-50)] border border-[var(--mint-200)] text-[var(--mint-700)]">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="20 6 9 17 4 12"/>
-            </svg>
-            {freeConfirmed ? "Confirmed" : "Booking Confirmed"}
+          <span className="clay-chip !h-10 px-3 !rounded-[14px] text-xs font-semibold inline-flex items-center gap-1.5 text-[var(--mint-700)]">
+            <span className="relative z-[1] flex items-center gap-1.5">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              {freeConfirmed ? "Confirmed" : "Booking Confirmed"}
+            </span>
           </span>
         )}
 
         {canCancel && (
           <button type="button" onClick={onCancel}
-            className="h-9 px-4 rounded-xl text-[13px] font-semibold text-red-500 border border-red-200 bg-red-50 hover:bg-red-100 transition-colors flex items-center gap-1.5 ml-auto">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-            </svg>
-            Cancel Booking
+            className="clay-btn !h-10 px-4 !rounded-[14px] text-[13px] font-semibold text-red-500 inline-flex items-center gap-1.5 ml-auto">
+            <span className="relative z-[1] flex items-center gap-1.5">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+              </svg>
+              Cancel Booking
+            </span>
           </button>
         )}
       </div>
@@ -420,11 +444,9 @@ function EventBrief({ event }) {
   return (
     <Link
       href={`/events/${event.id}`}
-      className="block bg-white rounded-2xl overflow-hidden hover:shadow-md transition-shadow h-full"
-      style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)" }}
+      className="clay-card block !rounded-[28px] overflow-hidden h-full"
     >
-      <div className="h-1 w-full" style={{ background: "var(--gradient-organizer)" }} />
-      <div className="px-5 py-4">
+      <div className="relative z-[1] px-5 py-4">
         <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-1">Event</p>
         <p className="text-[15px] font-bold text-[var(--gray-900)] leading-snug">{event.name}</p>
         {dateStr && <p className="text-xs text-[var(--gray-500)] mt-1">{dateStr}</p>}
@@ -445,7 +467,7 @@ function EventBrief({ event }) {
             )}
           </div>
         )}
-        <p className="text-xs font-semibold text-[var(--violet-600)] mt-3 flex items-center gap-1">
+        <p className="text-xs font-semibold text-[var(--gray-800)] mt-3 flex items-center gap-1">
           View event
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 18 15 12 9 6"/>
@@ -492,7 +514,7 @@ function DailyScheduleCard({ event }) {
           return (
             <div key={day.date} className="py-3">
               {hasMultipleDays && (
-                <p className="text-[11px] font-bold text-[var(--violet-700)] uppercase tracking-wide mb-2">
+                <p className="text-[11px] font-bold text-[var(--gray-800)] uppercase tracking-wide mb-2">
                   {new Date(day.date + "T00:00:00").toLocaleDateString("en-US", {
                     weekday: "short", month: "short", day: "numeric",
                   })}
@@ -541,9 +563,8 @@ function MessageCard({ customer, initialMessage }) {
       <div className="px-5 pt-5 pb-4 border-b border-[var(--gray-50)]">
         <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-1">Their Message</p>
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[9px] font-bold flex-shrink-0"
-            style={{ background: "var(--gradient-vendor)" }}>
-            {(customer?.name ?? "?").charAt(0).toUpperCase()}
+          <div className="clay-chip w-6 h-6 !rounded-full flex items-center justify-center text-[var(--gray-800)] text-[9px] font-bold flex-shrink-0">
+            <span className="relative z-[1]">{(customer?.name ?? "?").charAt(0).toUpperCase()}</span>
           </div>
           <p className="text-[13px] font-semibold text-[var(--gray-700)]">{customer?.name ?? "Coordinator"}</p>
         </div>
@@ -569,18 +590,18 @@ function CashBreakdown({ totalPriceCents, tipCents = 0, defaultOpen = false, col
   // figures (their fee, tax, total charge) are intentionally not shown.
   const barTotal = payout + vehndrFee + stripeFee;
   const segments = [
-    { label: "Your payout", value: payout,    pct: payout    / barTotal, color: "bg-violet-500",  dot: "bg-violet-500",  text: "text-violet-700",  bg: "bg-violet-50"  },
-    { label: "VEHNDR",      value: vehndrFee,  pct: vehndrFee / barTotal, color: "bg-emerald-500", dot: "bg-emerald-500", text: "text-emerald-700", bg: "bg-emerald-50" },
-    { label: "Stripe",      value: stripeFee,  pct: stripeFee / barTotal, color: "bg-gray-400",    dot: "bg-gray-400",    text: "text-gray-600",    bg: "bg-gray-50"    },
+    { label: "Your payout", value: payout,    pct: payout    / barTotal, color: "bg-[var(--gray-800)]",  text: "text-[var(--gray-800)]" },
+    { label: "VEHNDR",      value: vehndrFee,  pct: vehndrFee / barTotal, color: "bg-emerald-500", text: "text-emerald-700" },
+    { label: "Stripe",      value: stripeFee,  pct: stripeFee / barTotal, color: "bg-gray-400",    text: "text-gray-600" },
   ];
 
   return (
-    <div className="border-t border-[var(--gray-100)]">
+    <div className="border-t border-white/60">
       {/* Toggle row */}
       <button
         type="button"
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between px-5 py-3 hover:bg-[var(--gray-50)] transition-colors text-left"
+        className="w-full flex items-center justify-between px-5 py-3 hover:bg-white/40 transition-colors text-left"
       >
         <div className="flex items-center gap-2">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -589,7 +610,7 @@ function CashBreakdown({ totalPriceCents, tipCents = 0, defaultOpen = false, col
           <span className="text-[12px] font-semibold text-[var(--gray-500)]">Fee breakdown</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[12px] font-bold" style={{ color: "var(--mint-700)" }}>{fmt$(payout)} to you</span>
+          <span className="text-[12px] font-bold text-[var(--mint-700)]">{fmt$(payout)} to you</span>
           <svg
             width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
             className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
@@ -602,11 +623,11 @@ function CashBreakdown({ totalPriceCents, tipCents = 0, defaultOpen = false, col
       {open && (
         <div className="px-5 pb-5 pt-1 space-y-4">
           {/* Visual bar */}
-          <div className="flex rounded-full overflow-hidden h-2 gap-px">
+          <div className="flex rounded-full overflow-hidden h-2.5 gap-0.5 bg-white/50 p-0.5">
             {segments.map(({ label, pct, color }) => (
               <div
                 key={label}
-                className={`${color} transition-all`}
+                className={`${color} rounded-full transition-all`}
                 style={{ width: `${Math.max(pct * 100, 4)}%` }}
               />
             ))}
@@ -614,13 +635,12 @@ function CashBreakdown({ totalPriceCents, tipCents = 0, defaultOpen = false, col
 
           {/* Grid of segments */}
           <div className="grid grid-cols-2 gap-2">
-            {segments.map(({ label, value, dot, text, bg }) => (
-              <div key={label} className={`flex items-center justify-between px-3 py-2 rounded-xl ${bg}`}>
-                <div className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${dot}`} />
+            {segments.map(({ label, value, text }) => (
+              <div key={label} className="clay-chip flex items-center justify-between px-3 py-2 !rounded-[14px]">
+                <div className="relative z-[1] flex items-center gap-1.5">
                   <span className="text-[11px] text-[var(--gray-500)] font-medium">{label}</span>
                 </div>
-                <span className={`text-[11px] font-bold ${text}`}>{fmt$(value)}</span>
+                <span className={`relative z-[1] text-[11px] font-bold ${text}`}>{fmt$(value)}</span>
               </div>
             ))}
           </div>
@@ -642,7 +662,7 @@ function CashBreakdown({ totalPriceCents, tipCents = 0, defaultOpen = false, col
             {tipCents > 0 && (
               <div className="flex justify-between text-sm">
                 <span className="text-[var(--gray-400)]">Committed tip</span>
-                <span className="font-medium text-[var(--violet-600)]">+{fmt$(tipCents)}</span>
+                <span className="font-medium text-[var(--gray-800)]">+{fmt$(tipCents)}</span>
               </div>
             )}
             <div className="flex justify-between text-sm pt-2 border-t border-[var(--gray-100)]">
@@ -672,21 +692,23 @@ function OfferCard({ offer, tipCents = 0, offerAccepted, offerDeclined, canRevis
 
   return (
     <Card>
-      <div className="px-5 py-4 flex items-center justify-between border-b border-[var(--gray-100)]">
+      <div className="relative z-[1] px-5 py-4 flex items-center justify-between border-b border-white/60">
         <div className="flex items-center gap-2">
           <span className="text-[13px] font-semibold text-[var(--gray-800)]">
             {offerAccepted ? "Accepted Offer" : offerDeclined ? "Declined Offer" : "Offer Sent"}
           </span>
           {offer.versionNumber > 1 && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--gray-100)] text-[var(--gray-400)]">v{offer.versionNumber}</span>
+            <span className="clay-chip text-[10px] font-bold px-2 py-0.5 !rounded-full text-[var(--gray-500)]">
+              <span className="relative z-[1]">v{offer.versionNumber}</span>
+            </span>
           )}
         </div>
-        <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
-          statusColor === "mint"  ? "bg-[var(--mint-50)]  text-[var(--mint-700)]"
-        : statusColor === "red"   ? "bg-red-50 text-red-600"
-        : statusColor === "violet" ? "bg-[var(--violet-50)] text-[var(--violet-700)]"
-        :                           "bg-[var(--amber-50)] text-[var(--amber-600)]"
-        }`}>{statusLabel}</span>
+        <span className={`clay-chip text-[11px] font-bold px-2.5 py-1 !rounded-full ${
+          statusColor === "mint"  ? "text-[var(--mint-700)]"
+        : statusColor === "red"   ? "text-red-600"
+        : statusColor === "violet" ? "text-[var(--gray-700)]"
+        :                           "text-[var(--amber-600)]"
+        }`}><span className="relative z-[1]">{statusLabel}</span></span>
       </div>
 
       <div className="px-5 py-4 space-y-3">
@@ -729,12 +751,14 @@ function OfferCard({ offer, tipCents = 0, offerAccepted, offerDeclined, canRevis
         {canRevise && (
           <div className="pt-1">
             <Link href={`/dashboard/inquiries/${inquiryId}/offer/new`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)] transition-colors">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-              </svg>
-              Revise this offer
+              className="clay-btn !h-9 px-3 !rounded-[12px] text-xs font-semibold inline-flex items-center gap-1.5">
+              <span className="relative z-[1] flex items-center gap-1.5">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                Revise this offer
+              </span>
             </Link>
           </div>
         )}
@@ -756,7 +780,7 @@ function OfferHistory({ offers }) {
   return (
     <Card>
       <button onClick={() => setExpanded(v => !v)}
-        className="w-full flex items-center justify-between px-6 py-4 hover:bg-[var(--gray-50)] transition-colors text-left">
+        className="relative z-[1] w-full flex items-center justify-between px-6 py-4 hover:bg-white/40 transition-colors text-left">
         <div className="flex items-center gap-2.5">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
@@ -813,15 +837,16 @@ function EarningsCard({ offer, tipCents = 0, collectTax = true, taxRate }) {
   const payout     = pricing.vendorPayoutCents;
 
   return (
-    <Card style={{ border: "1px solid var(--mint-200)" }}>
-      <div className="px-5 py-4 flex items-center justify-between border-b border-[var(--mint-100)]"
-        style={{ background: "var(--mint-50)" }}>
-        <span className="text-[13px] font-semibold" style={{ color: "var(--mint-800)" }}>Your Payout</span>
-        <span className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "var(--mint-600)" }}>
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
-          Payment confirmed
+    <Card>
+      <div className="relative z-[1] px-5 py-4 flex items-center justify-between border-b border-white/60">
+        <span className="text-[13px] font-semibold text-[var(--mint-800)]">Your Payout</span>
+        <span className="clay-chip inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 !rounded-full text-[var(--mint-700)]">
+          <span className="relative z-[1] flex items-center gap-1">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Payment confirmed
+          </span>
         </span>
       </div>
 
@@ -852,7 +877,7 @@ function EarningsCard({ offer, tipCents = 0, collectTax = true, taxRate }) {
           {tipCents > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-500)]">Tip</span>
-              <span className="font-medium text-[var(--violet-600)] tabular-nums">+{fmt$(tipCents)}</span>
+              <span className="font-medium text-[var(--gray-800)] tabular-nums">+{fmt$(tipCents)}</span>
             </div>
           )}
           <div className="flex justify-between text-sm pt-2 border-t border-[var(--gray-100)]">
@@ -1020,18 +1045,19 @@ function VendorInquiryDetailInner() {
   const primaryLabel = offerDeclined ? "Send New Offer" : offerChangesRequested ? "Review Tip & Send Offer" : canRevise ? "Revise Offer" : "Counter Offer";
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--gray-50)" }}>
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
 
       {/* Minimal sticky nav */}
-      <div className="sticky top-0 z-20 border-b border-[var(--gray-100)]"
-        style={{ background: "rgba(255,255,255,0.92)", backdropFilter: "blur(12px)" }}>
+      <div className="sticky top-0 z-20 border-b border-white/50 bg-white/70 backdrop-blur-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 flex items-center gap-2 h-13">
           <Link href="/dashboard/inquiries"
-            className="flex items-center gap-1.5 text-[13px] text-[var(--gray-400)] hover:text-[var(--gray-700)] transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-            Inquiries
+            className="clay-btn !h-8 px-3 !rounded-full text-[13px] font-semibold text-[var(--gray-600)] inline-flex items-center gap-1.5">
+            <span className="relative z-[1] flex items-center gap-1.5">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              Inquiries
+            </span>
           </Link>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--gray-300)" strokeWidth="2">
             <polyline points="9 18 15 12 9 6"/>
@@ -1045,11 +1071,11 @@ function VendorInquiryDetailInner() {
 
         {/* Cancelled banner */}
         {isCancelled && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 flex items-start gap-3">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
+          <div className="clay-card !rounded-[24px] px-4 py-3.5 flex items-start gap-3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1] flex-shrink-0 mt-0.5">
               <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
             </svg>
-            <div className="text-sm text-red-700">
+            <div className="relative z-[1] text-sm text-red-700">
               <p className="font-semibold">This booking was cancelled{marketplaceBooking?.cancelledByRole ? ` by the ${marketplaceBooking.cancelledByRole}` : ""}.</p>
               {(marketplaceBooking?.refundAmountCents ?? 0) > 0 && (
                 <p className="mt-0.5">A refund of {fmt$(marketplaceBooking.refundAmountCents)} {marketplaceBooking?.refundStatus === "full_refund" ? "(full)" : "(partial)"} is being processed.</p>
@@ -1149,15 +1175,17 @@ function VendorInquiryDetailInner() {
           if (!amountCents) return null;
           return (
             <Card>
-              <div className="px-5 py-3.5 border-b border-[var(--gray-100)]">
+              <div className="relative z-[1] px-5 py-3.5 border-b border-white/60">
                 <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Fee Breakdown</p>
-                <p className="text-[11px] text-[var(--gray-400)] mt-0.5">
+                <p className="text-[11px] text-[var(--gray-500)] mt-0.5">
                   {activeOffer
                     ? `Based on the agreed amount of ${fmt$(amountCents)}`
                     : `Based on the coordinator's proposed budget of ${fmt$(amountCents)}`}
                 </p>
               </div>
-              <CashBreakdown totalPriceCents={amountCents} tipCents={proposalTipCents ?? 0} defaultOpen={true} collectTax={collectTax} taxRate={taxRate} />
+              <div className="relative z-[1]">
+                <CashBreakdown totalPriceCents={amountCents} tipCents={proposalTipCents ?? 0} defaultOpen={true} collectTax={collectTax} taxRate={taxRate} />
+              </div>
             </Card>
           );
         })()}
@@ -1171,7 +1199,7 @@ function VendorInquiryDetailInner() {
           const boothPricing = vendorBoothBreakdown(baseCents, collectTax, taxRate);
           return (
             <Card>
-              <div className="px-5 py-3.5 border-b border-[var(--gray-100)]">
+              <div className="relative z-[1] px-5 py-3.5 border-b border-white/60">
                 <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">What You&apos;ll Pay</p>
                 <p className="text-[11px] text-[var(--gray-400)] mt-0.5">
                   {activeOffer
@@ -1218,11 +1246,11 @@ function VendorInquiryDetailInner() {
 
         {/* 4. Status banners */}
         {offerDeclined && (
-          <div className="flex items-start gap-3 px-5 py-4 rounded-2xl bg-red-50 border border-red-100">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
+          <div className="clay-card !rounded-[24px] flex items-start gap-3 px-5 py-4">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1] flex-shrink-0 mt-0.5">
               <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
             </svg>
-            <div>
+            <div className="relative z-[1]">
               <p className="text-[13px] font-semibold text-red-700">Offer declined</p>
               <p className="text-xs text-red-500 mt-0.5">The coordinator declined your proposal. Send a revised offer to keep things moving.</p>
             </div>
@@ -1230,57 +1258,57 @@ function VendorInquiryDetailInner() {
         )}
 
         {offerChangesRequested && (
-          <div className="flex items-start gap-3 px-5 py-4 rounded-2xl bg-[var(--violet-50)] border border-[var(--violet-100)]">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
+          <div className="clay-card !rounded-[24px] flex items-start gap-3 px-5 py-4">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gray-700)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1] flex-shrink-0 mt-0.5">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
-            <div>
-              <p className="text-[13px] font-semibold text-[var(--violet-800)]">Tip updated</p>
-              <p className="text-xs text-[var(--violet-600)] mt-0.5">The coordinator changed the committed tip. Send an updated offer to continue.</p>
+            <div className="relative z-[1]">
+              <p className="text-[13px] font-semibold text-[var(--gray-900)]">Tip updated</p>
+              <p className="text-xs text-[var(--gray-500)] mt-0.5">The coordinator changed the committed tip. Send an updated offer to continue.</p>
             </div>
           </div>
         )}
 
         {isVendorDeclined && (
-          <div className="flex items-start gap-3 px-5 py-4 rounded-2xl bg-[var(--gray-50)] border border-[var(--gray-200)]">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
+          <div className="clay-card !rounded-[24px] flex items-start gap-3 px-5 py-4">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1] flex-shrink-0 mt-0.5">
               <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
             </svg>
-            <p className="text-[13px] font-semibold text-[var(--gray-600)]">You declined this inquiry</p>
+            <p className="relative z-[1] text-[13px] font-semibold text-[var(--gray-600)]">You declined this inquiry</p>
           </div>
         )}
 
         {awaitingOrganizerSign && (
-          <div className="px-5 py-4 rounded-2xl bg-[var(--amber-50)] border border-[var(--amber-100,#fde68a)]">
-            <p className="text-sm font-semibold text-[var(--amber-700)]">Waiting for the organizer to sign</p>
-            <p className="text-xs text-[var(--amber-700)] mt-0.5">
+          <div className="clay-card !rounded-[24px] px-5 py-4">
+            <p className="relative z-[1] text-sm font-semibold text-[var(--amber-700)]">Waiting for the organizer to sign</p>
+            <p className="relative z-[1] text-xs text-[var(--amber-700)] mt-0.5">
               You signed the agreement. Once the organizer reviews and signs it, you can pay your booth fee.
             </p>
           </div>
         )}
 
         {needsVendorPay && (
-          <div className="flex items-start gap-3 px-5 py-4 rounded-2xl bg-[var(--violet-50)] border border-[var(--violet-100)]">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
+          <div className="clay-card !rounded-[24px] flex items-start gap-3 px-5 py-4">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--gray-700)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1] flex-shrink-0 mt-0.5">
               <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
             </svg>
-            <div className="flex-1">
-              <p className="text-[13px] font-semibold text-[var(--violet-900)]">Payment required to confirm your spot</p>
-              <p className="text-xs text-[var(--violet-600)] mt-0.5">Complete payment to lock in your participation.</p>
+            <div className="relative z-[1] flex-1">
+              <p className="text-[13px] font-semibold text-[var(--gray-900)]">Payment required to confirm your spot</p>
+              <p className="text-xs text-[var(--gray-500)] mt-0.5">Complete payment to lock in your participation.</p>
             </div>
             <Link href={`/dashboard/inquiries/${id}/pay`}
-              className="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-[var(--violet-600)] hover:bg-[var(--violet-700)] transition-colors">
-              Pay now
+              className="clay-login-submit relative z-[1] flex-shrink-0 !h-9 !min-h-0 px-3 text-xs font-bold inline-flex items-center">
+              <span className="relative z-[1]">Pay now</span>
             </Link>
           </div>
         )}
 
         {(vendorPaid || freeConfirmed) && (
-          <div className="flex items-center gap-3 px-5 py-4 rounded-2xl bg-[var(--mint-50)] border border-[var(--mint-100)]">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mint-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+          <div className="clay-card !rounded-[24px] flex items-center gap-3 px-5 py-4">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mint-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1] flex-shrink-0">
               <polyline points="20 6 9 17 4 12"/>
             </svg>
-            <p className="text-[13px] font-semibold text-[var(--mint-800)]">
+            <p className="relative z-[1] text-[13px] font-semibold text-[var(--mint-800)]">
               {freeConfirmed ? "Booking confirmed — no payment required" : "Payment complete — you're confirmed!"}
             </p>
           </div>
@@ -1306,40 +1334,41 @@ function VendorInquiryDetailInner() {
 
       {/* Mobile footer */}
       {!isExpired && !isVendorDeclined && (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-[var(--gray-100)] px-4 py-3 flex gap-2"
-          style={{ background: "rgba(255,255,255,0.96)", backdropFilter: "blur(12px)" }}>
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-white/50 bg-white/80 backdrop-blur-xl px-4 py-3 flex gap-2">
           <Link href={`/messages/${id}`}
-            className="flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-[var(--gray-200)] text-[13px] font-semibold text-[var(--gray-700)] flex-shrink-0">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-            Messages
+            className="clay-btn !h-11 px-4 !rounded-[14px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 flex-shrink-0">
+            <span className="relative z-[1] flex items-center gap-2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              Messages
+            </span>
           </Link>
           {primaryHref && !offerAccepted && (
             <Link href={primaryHref}
-              className="flex-1 h-11 rounded-xl flex items-center justify-center text-[13px] font-bold text-white"
-              style={{ background: "linear-gradient(to right, var(--violet-600), var(--magenta-600))" }}>
-              {primaryLabel}
+              className="clay-login-submit flex-1 !h-11 !min-h-0 !rounded-[14px] flex items-center justify-center text-[13px] font-bold">
+              <span className="relative z-[1]">{primaryLabel}</span>
             </Link>
           )}
           {cashPending && (
-            <div className="flex-1 h-11 rounded-xl flex items-center justify-center text-[13px] font-semibold bg-[var(--mint-50)] border border-[var(--mint-200)] text-[var(--mint-700)]">
-              Awaiting Payment
+            <div className="clay-chip flex-1 !h-11 !rounded-[14px] flex items-center justify-center text-[13px] font-semibold text-[var(--mint-700)]">
+              <span className="relative z-[1]">Awaiting Payment</span>
             </div>
           )}
           {needsVendorPay && (
             <Link href={`/dashboard/inquiries/${id}/pay`}
-              className="flex-1 h-11 rounded-xl flex items-center justify-center text-[13px] font-bold text-white"
-              style={{ background: "linear-gradient(to right, var(--violet-600), var(--magenta-600))" }}>
-              Pay Vending Fee
+              className="clay-login-submit flex-1 !h-11 !min-h-0 !rounded-[14px] flex items-center justify-center text-[13px] font-bold">
+              <span className="relative z-[1]">Pay Vending Fee</span>
             </Link>
           )}
           {(vendorPaid || freeConfirmed) && (
-            <div className="flex-1 h-11 rounded-xl flex items-center justify-center gap-2 text-[13px] font-semibold bg-[var(--mint-50)] border border-[var(--mint-200)] text-[var(--mint-700)]">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-              Confirmed
+            <div className="clay-chip flex-1 !h-11 !rounded-[14px] flex items-center justify-center gap-2 text-[13px] font-semibold text-[var(--mint-700)]">
+              <span className="relative z-[1] flex items-center gap-2">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Confirmed
+              </span>
             </div>
           )}
         </div>
@@ -1353,33 +1382,31 @@ function VendorInquiryDetailInner() {
 
 function LoadingSkeleton() {
   return (
-    <div className="min-h-screen" style={{ background: "var(--gray-50)" }}>
-      <div className="h-13 bg-white border-b border-[var(--gray-100)]" />
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+      <div className="h-13 border-b border-white/50 bg-white/70 backdrop-blur-xl" />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 space-y-4">
-        {/* Hero skeleton */}
-        <div className="bg-white rounded-2xl p-6 space-y-5" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
-          <div className="flex justify-between gap-2 pb-5 border-b border-[var(--gray-50)]">
-            {[1,2,3,4,5].map(i => <div key={i} className="flex-1 h-5 bg-[var(--gray-100)] rounded-full animate-pulse" />)}
+        <div className="clay-card !rounded-[28px] p-6 space-y-5">
+          <div className="relative z-[1] flex justify-between gap-2 pb-5 border-b border-white/60">
+            {[1,2,3,4,5].map(i => <div key={i} className="flex-1 h-5 bg-white/70 rounded-full animate-pulse" />)}
           </div>
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full bg-[var(--gray-100)] animate-pulse flex-shrink-0" />
+          <div className="relative z-[1] flex items-start gap-4">
+            <div className="w-12 h-12 rounded-full bg-white/70 animate-pulse flex-shrink-0" />
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-1/3 bg-[var(--gray-100)] rounded animate-pulse" />
-              <div className="h-3 w-1/4 bg-[var(--gray-100)] rounded animate-pulse" />
-              <div className="h-3 w-2/5 bg-[var(--gray-100)] rounded animate-pulse" />
+              <div className="h-4 w-1/3 bg-white/70 rounded animate-pulse" />
+              <div className="h-3 w-1/4 bg-white/70 rounded animate-pulse" />
+              <div className="h-3 w-2/5 bg-white/70 rounded animate-pulse" />
             </div>
           </div>
-          <div className="pt-4 border-t border-[var(--gray-50)] flex gap-2">
-            <div className="h-9 w-28 bg-[var(--gray-100)] rounded-xl animate-pulse" />
-            <div className="h-9 w-28 bg-[var(--gray-100)] rounded-xl animate-pulse" />
+          <div className="relative z-[1] pt-4 border-t border-white/60 flex gap-2">
+            <div className="h-9 w-28 bg-white/70 rounded-xl animate-pulse" />
+            <div className="h-9 w-28 bg-white/70 rounded-xl animate-pulse" />
           </div>
         </div>
-        {/* Cards skeleton */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {[1,2].map(i => (
-            <div key={i} className="bg-white rounded-2xl p-5 space-y-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
-              <div className="h-3 w-12 bg-[var(--gray-100)] rounded animate-pulse" />
-              {[1,2,3].map(j => <div key={j} className="h-3 bg-[var(--gray-100)] rounded animate-pulse" />)}
+            <div key={i} className="clay-card !rounded-[28px] p-5 space-y-3">
+              <div className="relative z-[1] h-3 w-12 bg-white/70 rounded animate-pulse" />
+              {[1,2,3].map(j => <div key={j} className="relative z-[1] h-3 bg-white/70 rounded animate-pulse" />)}
             </div>
           ))}
         </div>
@@ -1390,11 +1417,11 @@ function LoadingSkeleton() {
 
 function ErrorState({ message }) {
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "var(--gray-50)" }}>
-      <div className="text-center">
-        <p className="text-[13px] text-[var(--error)]">{message}</p>
-        <Link href="/dashboard/inquiries" className="text-[13px] mt-3 block text-[var(--violet-600)] hover:underline">
-          ← Back to inquiries
+    <div className="clay-home-experiment min-h-screen flex items-center justify-center px-4 bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+      <div className="clay-card !rounded-[28px] px-8 py-7 text-center max-w-sm w-full">
+        <p className="relative z-[1] text-[13px] text-[var(--error)]">{message}</p>
+        <Link href="/dashboard/inquiries" className="clay-btn relative z-[1] mt-4 !h-10 px-4 !rounded-[14px] text-[13px] font-semibold inline-flex items-center justify-center">
+          <span className="relative z-[1]">← Back to inquiries</span>
         </Link>
       </div>
     </div>

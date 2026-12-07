@@ -7,6 +7,7 @@ import { api } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import Link from "next/link";
 import ConfettiBurst from "../../components/ConfettiBurst";
+import ClayHomeChrome from "../../components/ClayHomeChrome";
 
 function safeRedirectPath(value) {
   if (!value || typeof value !== "string") return null;
@@ -179,6 +180,7 @@ export default function LoginPage() {
 
   return (
     <div className="clay-home-experiment min-h-screen flex items-center justify-center bg-[var(--background)] p-4">
+      <ClayHomeChrome />
       {/* Background decoration */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-[var(--violet-200)] rounded-full blur-3xl opacity-30"></div>

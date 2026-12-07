@@ -7,6 +7,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useVendorOrders } from "../../hooks/useVendorOrders";
 import Link from "next/link";
 import OnboardingResumeCard from "../../components/onboarding/OnboardingResumeCard";
+import ClayHomeChrome from "../../components/ClayHomeChrome";
 import { ONBOARDING_SKIP_STORAGE_KEY } from "../../constants/vendorOnboardingSteps";
 import { isVendorMarketplaceBookable, MARKETPLACE_LIVE_REGIONS_LABEL, stateLabelForCode } from "../../utils/vendorMarketplace";
 
@@ -28,6 +29,7 @@ function DashboardInner() {
   const [showSetupBanner, setShowSetupBanner] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authError, setAuthError] = useState(null);
+  const [ordersSummaryOpen, setOrdersSummaryOpen] = useState(false);
 
   const fetchOrders = useCallback(async (vendorId) => {
     try {
@@ -177,7 +179,8 @@ function DashboardInner() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center pb-20">
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] flex items-center justify-center pb-20">
+        <ClayHomeChrome />
         <div className="animate-pulse-soft">
           <div className="w-12 h-12 rounded-full bg-[var(--violet-200)]"></div>
         </div>
@@ -187,9 +190,10 @@ function DashboardInner() {
 
   if (!vendor) {
     return (
-      <div className="min-h-screen bg-[var(--background)] p-4 pb-24">
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] p-4 pb-24">
+        <ClayHomeChrome />
         <div className="max-w-lg mx-auto pt-8">
-          <div className="card-gradient text-center py-12 px-6">
+          <div className="card-gradient text-center py-12 px-6 rounded-[28px]">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-white/20 flex items-center justify-center">
               <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -197,7 +201,7 @@ function DashboardInner() {
             </div>
             <h2 className="text-h2 text-white mb-2">Set Up Your Store</h2>
             <p className="text-white/80 mb-6">Create your vendor profile to start selling</p>
-            <Link href="/dashboard/setup" className="btn btn-primary bg-white text-[var(--violet-700)]">
+            <Link href="/dashboard/setup" className="btn btn-gradient clay-search-submit">
               Get Started
             </Link>
           </div>
@@ -211,7 +215,8 @@ function DashboardInner() {
   const setupProgress = onboarding?.percentComplete ?? 0;
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-24">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
+      <ClayHomeChrome />
       {/* Header - New vendor vs Established */}
       {isNewVendor ? (
         <div className="safe-area-top">
@@ -248,7 +253,7 @@ function DashboardInner() {
             {/* Profile Content Card */}
             <div className="px-4">
               <div className="max-w-lg mx-auto">
-                <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] -mt-12 relative">
+                <div className="clay-card bg-white -mt-12 relative">
                   {/* Avatar with Progress Ring */}
                   <div className="flex flex-col items-center pt-14 pb-5 px-5">
                     {/* Profile Photo - positioned to overlap cover, clickable to edit */}
@@ -311,7 +316,7 @@ function DashboardInner() {
                     
                     {/* Progress Label */}
                     <div className="flex items-center gap-2 mt-2">
-                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--violet-50)]">
+                      <div className="clay-btn clay-btn-active flex items-center gap-1.5 px-3 py-1 rounded-full">
                         <div className="w-2 h-2 rounded-full bg-[var(--violet-500)]" />
                         <span className="text-xs font-semibold text-[var(--violet-700)]">
                           {setupProgress}% Setup
@@ -330,14 +335,18 @@ function DashboardInner() {
           </div>
         </div>
       ) : (
-        <div className="bg-gradient-primary text-white px-4 pt-12 pb-8 safe-area-top">
+        <div className="px-4 pt-12 pb-5 safe-area-top">
           <div className="max-w-lg mx-auto">
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="text-white/70 text-sm">Welcome back</p>
-                <h1 className="text-h2 text-white">{vendor.name}</h1>
+                <p className="text-[var(--gray-500)] text-sm">Welcome back</p>
+                <h1 className="text-h2 text-[var(--gray-900)]">{vendor.name}</h1>
               </div>
-              <Link href="/dashboard/settings" className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors">
+              <Link
+                href="/dashboard/settings"
+                className="clay-btn w-10 h-10 rounded-full flex items-center justify-center text-[var(--gray-700)]"
+                aria-label="Settings"
+              >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -345,61 +354,102 @@ function DashboardInner() {
               </Link>
             </div>
 
-            {/* Orders Card for established vendors */}
-            <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <p className="text-white/70 text-sm mb-3">Total Orders</p>
-                  <div className="mb-2">
-                    <p className="text-4xl font-bold text-white leading-tight">{orders.length}</p>
-                  </div>
-                  <p className="text-white/60 text-sm">{todaysOrders.length} order{todaysOrders.length !== 1 ? 's' : ''} today</p>
-                </div>
-                <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-1">
-                  <svg className="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showSetupBanner && onboarding && !onboarding.isComplete && (
-        <div className="px-4 mt-4 safe-area-top">
-          <div className="max-w-lg mx-auto">
-            <div className="flex items-center justify-between gap-3 p-4 rounded-[var(--radius-xl)] bg-gradient-primary text-white shadow-[var(--shadow-card)]">
-              <div className="min-w-0">
-                <p className="font-semibold text-sm">Finish setup to get booked</p>
-                <p className="text-xs text-white/80 mt-0.5">{onboarding.percentComplete}% complete</p>
-              </div>
-              <Link
-                href="/dashboard/setup"
-                className="shrink-0 btn bg-white text-[var(--violet-700)] h-9 px-4 text-sm"
+            {/* Orders summary — collapsed by default */}
+            <div className="clay-card bg-white overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setOrdersSummaryOpen((open) => !open)}
+                aria-expanded={ordersSummaryOpen}
+                className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left"
               >
-                Continue
-              </Link>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-xl leading-none" aria-hidden="true">📋</span>
+                  <p className="text-sm font-semibold text-[var(--gray-900)]">Total Orders</p>
+                </div>
+                <svg
+                  className={`w-5 h-5 text-[var(--gray-500)] flex-shrink-0 transition-transform duration-200 ${
+                    ordersSummaryOpen ? "rotate-180" : ""
+                  }`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              {ordersSummaryOpen && (
+                <div className="px-4 pb-4 pt-1 flex items-start justify-between gap-4 border-t border-[var(--gray-100)]">
+                  <div className="flex-1">
+                    <p className="text-4xl font-bold text-[var(--gray-900)] leading-tight">{orders.length}</p>
+                    <p className="text-[var(--gray-500)] text-sm mt-1">
+                      {todaysOrders.length} order{todaysOrders.length !== 1 ? "s" : ""} today
+                    </p>
+                  </div>
+                  <div
+                    className="clay-chip w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 mt-1 text-2xl"
+                    aria-hidden="true"
+                  >
+                    📋
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      <div className={`px-4 ${isNewVendor ? 'mt-4' : '-mt-6'}`}>
+      {/* Quick Actions */}
+      <div className={`px-4 ${isNewVendor ? 'mt-5' : 'mt-4'}`}>
         <div className="max-w-lg mx-auto">
+          <h2 className="text-h3 mb-3">Quick Actions</h2>
+          <div className="grid grid-cols-4 gap-3">
+            <QuickActionCard
+              href="/dashboard/orders"
+              icon="📋"
+              label="Orders"
+              color="var(--violet-100)"
+              badge={pendingOrders.length > 0 ? pendingOrders.length : null}
+            />
+            <QuickActionCard
+              href="/dashboard/bookings"
+              icon="📅"
+              label="Bookings"
+              color="var(--mint-100)"
+            />
+            <QuickActionCard
+              href="/dashboard/availability"
+              icon="⏰"
+              label="Schedule"
+              color="var(--amber-100)"
+            />
+            <QuickActionCard
+              href="/dashboard/products"
+              icon="🏷️"
+              label="Products"
+              color="var(--magenta-100)"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="px-4 mt-4">
+        <div className="max-w-lg mx-auto space-y-4">
           {vendor && !isVendorMarketplaceBookable(vendor) && (
-            <div className="mb-4 p-4 rounded-[var(--radius-xl)] border border-amber-200 bg-amber-50 text-sm text-amber-900 leading-relaxed">
+            <div className="p-4 rounded-[var(--radius-xl)] border border-amber-200 bg-amber-50 text-sm text-amber-900 leading-relaxed">
               <strong>{stateLabelForCode(vendor.salesTaxState) ?? "Your state"}</strong> isn&apos;t open for bookings or
               messages yet (live in {MARKETPLACE_LIVE_REGIONS_LABEL}). Search shows &quot;Coming soon.&quot; We&apos;ll notify
               you when Vehndr is available there.
             </div>
           )}
-          <OnboardingResumeCard onboarding={onboarding} className="mb-4" />
+          {(showSetupBanner || (onboarding && !onboarding.isComplete)) && (
+            <OnboardingResumeCard onboarding={onboarding} />
+          )}
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="px-4 -mt-4">
+      <div className="px-4 mt-4">
         <div className="max-w-lg mx-auto">
           <div className="grid grid-cols-3 gap-3">
             <div className="card bg-white p-4 text-center">
@@ -481,36 +531,6 @@ function DashboardInner() {
         </div>
       )}
 
-      {/* Quick Actions */}
-      <div className="px-4 mt-6">
-        <div className="max-w-lg mx-auto">
-          <h2 className="text-h3 mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-4 gap-3">
-            <QuickActionCard
-              href="/dashboard/orders"
-              icon={<OrdersQuickIcon />}
-              label="Orders"
-              badge={pendingOrders.length > 0 ? pendingOrders.length : null}
-            />
-            <QuickActionCard
-              href="/dashboard/bookings"
-              icon={<BookingsQuickIcon />}
-              label="Bookings"
-            />
-            <QuickActionCard
-              href="/dashboard/availability"
-              icon={<AvailabilityQuickIcon />}
-              label="Schedule"
-            />
-            <QuickActionCard
-              href="/dashboard/products"
-              icon={<ProductsQuickIcon />}
-              label="Products"
-            />
-          </div>
-        </div>
-      </div>
-
       {/* More Menu */}
       <div className="px-4 mt-8">
         <div className="max-w-lg mx-auto">
@@ -578,20 +598,30 @@ function OrderCard({ order, isAuthenticated }) {
   );
 }
 
-function QuickActionCard({ href, icon, label, badge }) {
+function QuickActionCard({ href, icon, label, color, badge }) {
   return (
-    <Link href={href} className="block">
-      <div className="card bg-white p-3 text-center interactive relative">
-        {badge && (
-          <span className="absolute -top-1 -right-1 badge badge-error text-xs min-w-[20px]">
-            {badge}
-          </span>
-        )}
-        <div className="w-12 h-12 mx-auto rounded-2xl bg-[var(--violet-50)] flex items-center justify-center mb-2">
+    <Link
+      href={href}
+      className="group flex flex-col items-center gap-1.5 relative"
+    >
+      {badge ? (
+        <span className="absolute -top-1 right-1 z-10 min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--error)] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+          {badge}
+        </span>
+      ) : null}
+      <span
+        className="clay-chip relative w-[64px] h-[64px] rounded-[22px] flex items-center justify-center text-[1.65rem] transition-transform duration-200 group-hover:scale-[1.04]"
+        style={{
+          background: `linear-gradient(165deg, #ffffff 0%, ${color || "var(--violet-50)"} 100%)`,
+        }}
+      >
+        <span aria-hidden="true" className="leading-none relative z-[1]">
           {icon}
-        </div>
-        <p className="text-xs font-medium text-[var(--gray-700)]">{label}</p>
-      </div>
+        </span>
+      </span>
+      <span className="text-[11px] font-medium text-center text-[var(--gray-700)] group-hover:text-[var(--gray-900)]">
+        {label}
+      </span>
     </Link>
   );
 }

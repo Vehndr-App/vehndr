@@ -7,31 +7,37 @@ export default function OnboardingResumeCard({ onboarding, className = "" }) {
   if (!onboarding || onboarding.isComplete) return null;
 
   const nextLabel = STEP_LABELS[onboarding.currentStep] || "Continue setup";
+  const percent = onboarding.percentComplete ?? 0;
 
   return (
-    <div
-      className={`card bg-white p-5 border border-[var(--violet-100)] shadow-[var(--shadow-card)] ${className}`}
-    >
-      <div className="flex items-start justify-between gap-4 mb-4">
-        <div>
-          <h3 className="text-h4 text-[var(--gray-900)]">Finish your setup</h3>
-          <p className="text-sm text-[var(--gray-500)] mt-1">
-            {onboarding.percentComplete}% complete — next: {nextLabel}
+    <div className={`clay-card bg-white px-4 py-3 ${className}`}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-[var(--gray-900)] truncate">
+              Finish setup
+            </h3>
+            <span className="text-xs font-semibold text-[var(--violet-600)] tabular-nums shrink-0">
+              {percent}%
+            </span>
+          </div>
+          <p className="text-xs text-[var(--gray-500)] mt-0.5 truncate">
+            Next: {nextLabel}
           </p>
+          <div className="h-1.5 rounded-full bg-[var(--gray-100)] overflow-hidden mt-2">
+            <div
+              className="h-full rounded-full bg-gradient-primary transition-all"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
         </div>
-        <span className="text-lg font-bold text-[var(--violet-600)] tabular-nums shrink-0">
-          {onboarding.percentComplete}%
-        </span>
+        <Link
+          href="/dashboard/setup"
+          className="shrink-0 inline-flex items-center justify-center rounded-lg bg-[var(--gray-900)] text-white h-8 px-3 text-[11px] font-semibold shadow-sm hover:bg-[var(--gray-800)] transition-colors"
+        >
+          Resume
+        </Link>
       </div>
-      <div className="h-2 rounded-full bg-[var(--gray-100)] overflow-hidden mb-4">
-        <div
-          className="h-full rounded-full bg-gradient-primary transition-all"
-          style={{ width: `${onboarding.percentComplete}%` }}
-        />
-      </div>
-      <Link href="/dashboard/setup" className="btn btn-primary w-full">
-        Resume setup
-      </Link>
     </div>
   );
 }

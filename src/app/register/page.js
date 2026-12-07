@@ -6,6 +6,7 @@ import { register, resendVerification } from "../../services/auth";
 import { useAuth } from "../../contexts/AuthContext";
 import Link from "next/link";
 import ConfettiBurst from "../../components/ConfettiBurst";
+import ClayHomeChrome from "../../components/ClayHomeChrome";
 import RoleInfoTip, { ROLE_INFO_COPY } from "../../components/RoleInfoTip";
 function safeRedirectPath(value) {
   if (!value || typeof value !== "string") return null;
@@ -158,7 +159,8 @@ export default function RegisterPage() {
   );
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--background)] p-4 py-8">
+    <div className="clay-home-experiment min-h-screen flex items-center justify-center bg-[var(--background)] p-4 py-8">
+      <ClayHomeChrome />
       {/* Background decoration */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-[var(--violet-200)] rounded-full blur-3xl opacity-30"></div>
@@ -167,7 +169,7 @@ export default function RegisterPage() {
       
       <div className="relative max-w-md w-full">
         {/* Card */}
-        <div className="bg-white rounded-[var(--radius-3xl)] shadow-[var(--shadow-xl)] p-8 border border-[var(--gray-100)] relative">
+        <div className="clay-card bg-white rounded-[var(--radius-3xl)] shadow-[var(--shadow-xl)] p-8 border border-[var(--gray-100)] relative">
           <ConfettiBurst active={showConfetti} />
           {/* Logo */}
           <div className="text-center mb-8">
@@ -213,7 +215,7 @@ export default function RegisterPage() {
                 type="button"
                 onClick={handleResend}
                 disabled={resending}
-                className="btn btn-primary w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn btn-primary clay-login-submit w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {resending ? "Sending..." : "Resend email"}
               </button>
@@ -269,10 +271,8 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setSelectedRole("vendor")}
                     aria-pressed={selectedRole === "vendor"}
-                    className={`w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
-                      selectedRole === "vendor"
-                        ? "border-[var(--violet-500)] bg-[var(--violet-50)]"
-                        : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--gray-50)]"
+                    className={`clay-btn w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 text-center transition-all duration-200 ${
+                      selectedRole === "vendor" ? "clay-btn-active" : ""
                     }`}
                   >
                     <span className="text-2xl">🏪</span>
@@ -289,10 +289,8 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setSelectedRole("coordinator")}
                     aria-pressed={selectedRole === "coordinator"}
-                    className={`w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
-                      selectedRole === "coordinator"
-                        ? "border-[var(--magenta-500)] bg-[var(--magenta-50)]"
-                        : "border-[var(--gray-200)] hover:border-[var(--magenta-300)] hover:bg-[var(--gray-50)]"
+                    className={`clay-btn w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 text-center transition-all duration-200 ${
+                      selectedRole === "coordinator" ? "clay-btn-active" : ""
                     }`}
                   >
                     <span className="text-2xl">🎪</span>
@@ -309,10 +307,8 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setSelectedRole("customer")}
                     aria-pressed={selectedRole === "customer"}
-                    className={`w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 rounded-[var(--radius-xl)] border-2 text-center transition-all duration-200 ${
-                      selectedRole === "customer"
-                        ? "border-[var(--violet-500)] bg-[var(--violet-50)]"
-                        : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--gray-50)]"
+                    className={`clay-btn w-full flex flex-col items-center gap-1 px-1 pt-3 pb-3 text-center transition-all duration-200 ${
+                      selectedRole === "customer" ? "clay-btn-active" : ""
                     }`}
                   >
                     <span className="text-2xl">🛍️</span>
@@ -392,7 +388,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="btn btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn btn-primary clay-login-submit w-full disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">

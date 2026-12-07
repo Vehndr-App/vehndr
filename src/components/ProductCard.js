@@ -60,10 +60,10 @@ export default function ProductCard({ product, compact = false }) {
   return (
     <Link 
       href={productPath}
-      className="group relative rounded-[var(--radius-xl)] overflow-hidden bg-white shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-card-hover)] transition-all duration-200 block"
+      className="group relative clay-card !rounded-[24px] overflow-hidden block"
     >
       {/* Image Container */}
-      <div className="relative aspect-square overflow-hidden bg-[var(--gray-100)]">
+      <div className="relative z-[1] aspect-square overflow-hidden bg-[var(--gray-100)]">
         {hasImage ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img 
@@ -72,8 +72,8 @@ export default function ProductCard({ product, compact = false }) {
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[var(--violet-100)] to-[var(--magenta-100)] flex items-center justify-center">
-            <span className="text-3xl text-[var(--violet-300)]">
+          <div className="w-full h-full bg-[linear-gradient(165deg,#e0f2fe_0%,#ffe3f2_100%)] flex items-center justify-center">
+            <span className="text-3xl">
               {isService ? '✨' : '📦'}
             </span>
           </div>
@@ -81,8 +81,8 @@ export default function ProductCard({ product, compact = false }) {
         
         {/* Listing type badge */}
         {(isService || isPackage) && (
-          <div className="absolute top-2 left-2 px-2 py-0.5 bg-gradient-primary text-white text-[10px] font-bold rounded-full uppercase tracking-wide">
-            {isPackage ? "Package" : "Service"}
+          <div className="absolute top-2 left-2 px-2 py-0.5 clay-chip text-[10px] font-bold rounded-full uppercase tracking-wide text-[var(--gray-800)]">
+            <span className="relative z-[1]">{isPackage ? "Package" : "Service"}</span>
           </div>
         )}
 
@@ -103,7 +103,7 @@ export default function ProductCard({ product, compact = false }) {
                 ? 'bg-[var(--mint-500)] scale-110'
                 : showFeedback === 'options'
                 ? 'bg-[var(--amber-500)]'
-                : 'bg-[var(--violet-600)] hover:bg-[var(--violet-700)] hover:scale-110 active:scale-95'
+                : 'bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] hover:scale-110 active:scale-95'
             } text-white`}
             aria-label={hasOptions ? "Select options" : "Add to cart"}
           >
@@ -145,8 +145,8 @@ export default function ProductCard({ product, compact = false }) {
       </div>
       
       {/* Content */}
-      <div className="p-3">
-        <h3 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-2 group-hover:text-[var(--violet-600)] transition-colors leading-tight">
+      <div className="relative z-[1] p-3">
+        <h3 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-2 group-hover:text-[var(--gray-700)] transition-colors leading-tight">
           {product.name}
         </h3>
         

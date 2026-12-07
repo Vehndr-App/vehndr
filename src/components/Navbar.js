@@ -189,16 +189,17 @@ export default function Navbar() {
 
             {/* Dropdown Menu */}
             <div 
-              className={`absolute top-full right-2 w-72 bg-white border border-[var(--gray-200)] rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] overflow-hidden transition-all duration-200 ${
+              className={`clay-home-experiment absolute top-full right-2 w-72 clay-card !rounded-[40px] overflow-hidden bg-white transition-all duration-200 z-[60] ${
                 isMenuOpen ? 'opacity-100 translate-y-2' : 'opacity-0 -translate-y-2 pointer-events-none'
               }`}
             >
+              <div className="max-h-[min(78dvh,calc(100dvh-6.5rem))] overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
               {/* User Section */}
               {user ? (
-                <div className="p-4 bg-gradient-to-r from-[var(--violet-50)] to-[var(--magenta-50)] border-b border-[var(--gray-100)]">
+                <div className="p-4 border-b border-[var(--gray-100)] bg-[linear-gradient(165deg,#ffffff_0%,#e0f2fe_45%,#ffe3f2_100%)]">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center text-white font-semibold">
-                      {user.name?.charAt(0) || user.email?.charAt(0) || 'U'}
+                    <div className="clay-chip w-10 h-10 rounded-full flex items-center justify-center text-[var(--violet-700)] font-semibold relative z-[1]">
+                      <span className="relative z-[1]">{user.name?.charAt(0) || user.email?.charAt(0) || 'U'}</span>
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[var(--gray-900)] truncate">{user.name || user.email}</p>
@@ -209,18 +210,18 @@ export default function Navbar() {
                   </div>
                 </div>
               ) : (
-                <div className="p-4 bg-gradient-to-r from-[var(--violet-50)] to-[var(--magenta-50)] border-b border-[var(--gray-100)]">
+                <div className="p-4 border-b border-[var(--gray-100)] bg-[linear-gradient(165deg,#ffffff_0%,#e0f2fe_45%,#ffe3f2_100%)]">
                   <p className="text-sm text-[var(--gray-600)] mb-3">Sign in to access all features</p>
                   <div className="flex gap-2">
                     <Link 
                       href="/login" 
-                      className="flex-1 h-9 flex items-center justify-center text-sm font-semibold text-[var(--violet-700)] bg-white rounded-[var(--radius-lg)] hover:bg-[var(--gray-50)] transition-colors"
+                      className="clay-btn flex-1 h-9 flex items-center justify-center text-sm font-semibold rounded-[var(--radius-lg)]"
                     >
-                      Sign In
+                      <span className="relative z-[1]">Sign In</span>
                     </Link>
                     <Link 
                       href="/register" 
-                      className="flex-1 h-9 flex items-center justify-center text-sm font-semibold text-white bg-gradient-primary rounded-[var(--radius-lg)] hover:shadow-md transition-all"
+                      className="btn btn-gradient clay-search-submit flex-1 h-9 flex items-center justify-center text-sm font-semibold"
                     >
                       Sign Up
                     </Link>
@@ -234,28 +235,28 @@ export default function Navbar() {
                 
                 <MenuLink 
                   href="/" 
-                  icon={<HomeIcon />}
+                  emoji="🏠"
                   active={pathname === '/'}
                 >
                   Home
                 </MenuLink>
                 <MenuLink 
                   href="/events" 
-                  icon={<CalendarIcon />}
+                  emoji="🗓️"
                   active={pathname === '/events'}
                 >
                   Events
                 </MenuLink>
                 <MenuLink 
                   href="/vendors" 
-                  icon={<StoreIcon />}
+                  emoji="🏪"
                   active={pathname === '/vendors'}
                 >
                   Vendors
                 </MenuLink>
                 <MenuLink 
                   href="/cart" 
-                  icon={<CartIcon />}
+                  emoji="🛒"
                   active={pathname === '/cart'}
                   badge={totalItems > 0 ? totalItems : null}
                 >
@@ -263,7 +264,7 @@ export default function Navbar() {
                 </MenuLink>
                 <MenuLink 
                   href="/support" 
-                  icon={<SupportIcon />}
+                  emoji="💬"
                   active={pathname === '/support'}
                 >
                   Support
@@ -278,7 +279,7 @@ export default function Navbar() {
                   {user.role === 'vendor' && (
                     <MenuLink
                       href="/dashboard"
-                      icon={<DashboardIcon />}
+                      emoji="📊"
                       active={pathname === '/dashboard'}
                     >
                       Vendor Dashboard
@@ -288,21 +289,21 @@ export default function Navbar() {
                     <>
                       <MenuLink
                         href="/coordinator-dashboard"
-                        icon={<DashboardIcon />}
+                        emoji="📊"
                         active={pathname === '/coordinator-dashboard'}
                       >
                         Event Organizer Dashboard
                       </MenuLink>
                       <MenuLink
                         href="/buyer-dashboard/proposals"
-                        icon={<ProposalsIcon />}
+                        emoji="📝"
                         active={pathname.startsWith('/buyer-dashboard/proposals')}
                       >
                         My Proposals
                       </MenuLink>
                       <MenuLink
                         href="/messages"
-                        icon={<MessageIcon />}
+                        emoji="✉️"
                         active={pathname.startsWith('/messages')}
                       >
                         Messages
@@ -312,7 +313,7 @@ export default function Navbar() {
                   {user.role === 'admin' && (
                     <MenuLink
                       href="/admin"
-                      icon={<AdminIcon />}
+                      emoji="🛡️"
                       active={pathname.startsWith('/admin')}
                     >
                       Admin Dashboard
@@ -321,7 +322,7 @@ export default function Navbar() {
                   
                   <MenuLink 
                     href={user.role === 'vendor' ? '/dashboard/profile' : '/profile'} 
-                    icon={<ProfileIcon />}
+                    emoji="👤"
                     active={
                       user.role === 'vendor'
                         ? pathname?.startsWith('/dashboard/profile') ||
@@ -334,21 +335,21 @@ export default function Navbar() {
                   </MenuLink>
                   <MenuLink 
                     href="/orders" 
-                    icon={<OrdersIcon />}
+                    emoji="📦"
                     active={pathname === '/orders'}
                   >
                     Order History
                   </MenuLink>
                   <MenuLink
                     href="/favorites"
-                    icon={<HeartIcon />}
+                    emoji="❤️"
                     active={pathname === '/favorites'}
                   >
                     Saved Vendors
                   </MenuLink>
                   <MenuLink
                     href="/notifications"
-                    icon={<BellIcon />}
+                    emoji="🔔"
                     active={pathname === '/notifications'}
                     badge={unreadCount > 0 ? unreadCount : null}
                   >
@@ -359,16 +360,17 @@ export default function Navbar() {
 
               {/* Logout */}
               {user && (
-                <div className="p-2 border-t border-[var(--gray-100)]">
+                <div className="p-2 pb-3 border-t border-[var(--gray-100)]">
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-[var(--error)] hover:bg-red-50 rounded-[var(--radius-lg)] transition-colors"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-[var(--error)] hover:bg-red-50 rounded-[18px] transition-colors"
                   >
-                    <LogoutIcon />
+                    <span aria-hidden="true">🚪</span>
                     Sign Out
                   </button>
                 </div>
               )}
+              </div>
             </div>
           </div>
         </div>
@@ -377,22 +379,26 @@ export default function Navbar() {
   );
 }
 
-function MenuLink({ href, icon, active, badge, children }) {
+function MenuLink({ href, icon, emoji, active, badge, children }) {
   return (
     <Link 
       href={href} 
-      className={`flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-[var(--radius-lg)] transition-colors ${
+      className={`flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-[18px] transition-colors ${
         active 
-          ? 'bg-[var(--violet-50)] text-[var(--violet-700)]' 
+          ? 'clay-btn clay-btn-active text-[var(--gray-900)]' 
           : 'text-[var(--gray-700)] hover:bg-[var(--gray-50)]'
       }`}
     >
-      <span className={active ? 'text-[var(--violet-600)]' : 'text-[var(--gray-400)]'}>
-        {icon}
-      </span>
-      <span className="flex-1">{children}</span>
+      {emoji ? (
+        <span className="text-base leading-none relative z-[1]" aria-hidden="true">{emoji}</span>
+      ) : (
+        <span className={`relative z-[1] ${active ? 'text-[var(--violet-600)]' : 'text-[var(--gray-400)]'}`}>
+          {icon}
+        </span>
+      )}
+      <span className="flex-1 relative z-[1]">{children}</span>
       {badge && (
-        <span className="w-5 h-5 rounded-full bg-[var(--coral-500)] text-white text-xs font-bold flex items-center justify-center">
+        <span className="relative z-[1] w-5 h-5 rounded-full bg-[var(--coral-500)] text-white text-xs font-bold flex items-center justify-center">
           {badge > 9 ? '9+' : badge}
         </span>
       )}

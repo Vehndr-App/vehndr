@@ -6,6 +6,7 @@ import { CartProvider } from "../contexts/CartContext";
 import { AuthProvider } from "../contexts/AuthContext";
 import Navbar from "./Navbar";
 import SkipToContent from "./SkipToContent";
+import ClayHomeChrome from "./ClayHomeChrome";
 
 const ImpersonationBanner = dynamic(() => import("./ImpersonationBanner"), { ssr: false });
 const LivePreviewBanner = dynamic(() => import("./LivePreviewBanner"), { ssr: false });
@@ -30,6 +31,7 @@ export default function ClientShell({ children }) {
       <PostHogProvider>
         <CartProvider>
           <SkipToContent />
+          <ClayHomeChrome />
           <LivePreviewBanner />
           <ImpersonationBanner />
           <Navbar />

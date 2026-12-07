@@ -6,6 +6,7 @@ import { api } from '../../../services/api';
 import { useCart } from '../../../contexts/CartContext';
 import AddToCalendar from '../../../components/AddToCalendar';
 import RatingForm from '../../../components/RatingForm';
+import ClayHomeChrome from '../../../components/ClayHomeChrome';
 
 function SuccessContent() {
   const searchParams = useSearchParams();
@@ -89,6 +90,8 @@ function SuccessContent() {
   }
 
   return (
+    <div className="clay-home-experiment bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] min-h-screen">
+      <ClayHomeChrome />
     <div className="max-w-2xl mx-auto px-4 py-12">
       <div className="card p-8 text-center">
         <div className="text-6xl mb-4">
@@ -230,13 +233,13 @@ function SuccessContent() {
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <button
             onClick={() => router.push('/vendors')}
-            className="btn btn-gradient"
+            className="btn btn-gradient clay-search-submit"
           >
             Continue Shopping
           </button>
           <button
             onClick={() => router.push('/')}
-            className="btn btn-secondary"
+            className="btn btn-secondary clay-btn"
           >
             Go to Home
           </button>
@@ -264,6 +267,7 @@ function SuccessContent() {
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }

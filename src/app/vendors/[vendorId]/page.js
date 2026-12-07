@@ -49,7 +49,7 @@ export default function VendorProfilePage() {
 
   if (loading || !vendor) {
     return (
-      <div className="mx-auto max-w-4xl p-6 text-sm text-black/60">
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] mx-auto max-w-4xl p-6 text-sm text-[var(--gray-500)]">
         Loading vendor…
       </div>
     );
@@ -60,34 +60,35 @@ export default function VendorProfilePage() {
   const storefrontPath = getStorefrontPath(vendor || { id: vendorId });
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+      <div className="mx-auto max-w-6xl p-6 pb-24">
       {/* Vendor Header */}
-      <div className="flex items-start gap-6 mb-8">
+      <div className="clay-card flex items-start gap-6 mb-8 p-5 !rounded-[28px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={vendor.heroImage}
           alt={vendor.name || "Vendor"}
-          className="h-24 w-24 rounded-lg bg-black/[.04] object-cover"
+          className="relative z-[1] h-24 w-24 rounded-[22px] bg-black/[.04] object-cover"
         />
-        <div className="flex-1">
-          <h1 className="text-2xl font-semibold">{vendor.name}</h1>
-          <p className="text-sm text-black/60">{vendor.description}</p>
-          <div className="text-xs mt-2 text-black/50">
+        <div className="relative z-[1] flex-1">
+          <h1 className="text-2xl font-semibold text-[var(--gray-900)]">{vendor.name}</h1>
+          <p className="text-sm text-[var(--gray-600)]">{vendor.description}</p>
+          <div className="text-xs mt-2 text-[var(--gray-500)]">
             {vendor.location} • {Number(vendor.rating) > 0 ? `${vendor.rating}★` : "New"}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setInquiryOpen(true)}
-              className="px-4 py-2 rounded-full bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors"
+              className="clay-login-submit px-4 py-2 text-sm font-semibold"
             >
-              Check Availability
+              <span className="relative z-[1]">Message</span>
             </button>
             <Link
               href={getStorefrontPath(vendor)}
-              className="px-4 py-2 rounded-full border border-gray-300 text-gray-700 text-sm font-semibold hover:bg-gray-50 transition-colors"
+              className="clay-btn px-4 py-2 rounded-full text-sm font-semibold"
             >
-              View Storefront
+              <span className="relative z-[1]">View Storefront</span>
             </Link>
           </div>
         </div>
@@ -96,25 +97,25 @@ export default function VendorProfilePage() {
       {/* Services Section */}
       {services.length > 0 && (
         <div className="mb-8">
-          <h2 className="text-xl font-semibold mb-4">Services</h2>
+          <h2 className="text-xl font-semibold mb-4 text-[var(--gray-900)]">Services</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {services.map((service) => (
               <Link
                 key={service.id}
                 href={`${storefrontPath}/products/${service.id}`}
-                className="block bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow p-4 border border-gray-200"
+                className="clay-card block p-4 !rounded-[24px]"
               >
-                <div className="flex items-start justify-between mb-2">
-                  <h3 className="font-semibold text-lg">{service.name}</h3>
-                  <span className="text-sm bg-amber-100 text-amber-700 px-2 py-1 rounded">
-                    {service.duration} min
+                <div className="relative z-[1] flex items-start justify-between mb-2">
+                  <h3 className="font-semibold text-lg text-[var(--gray-900)]">{service.name}</h3>
+                  <span className="clay-chip text-sm px-2 py-1 rounded-full text-[var(--gray-700)]">
+                    <span className="relative z-[1]">{service.duration} min</span>
                   </span>
                 </div>
-                <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                <p className="relative z-[1] text-sm text-[var(--gray-600)] mb-3 line-clamp-2">
                   {service.description}
                 </p>
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-bold text-violet-600">
+                <div className="relative z-[1] flex items-center justify-between">
+                  <span className="text-lg font-bold text-[var(--gray-900)]">
                     ${(service.price / 100).toFixed(2)}
                   </span>
                   {service.availableTimeSlots && service.availableTimeSlots.length > 0 ? (
@@ -122,7 +123,7 @@ export default function VendorProfilePage() {
                       {service.availableTimeSlots.length} slots available
                     </span>
                   ) : (
-                    <span className="text-xs text-gray-400">
+                    <span className="text-xs text-[var(--gray-400)]">
                       No slots available
                     </span>
                   )}
@@ -136,19 +137,19 @@ export default function VendorProfilePage() {
       {/* Products Section */}
       {regularProducts.length > 0 && (
         <div>
-          <h2 className="text-xl font-semibold mb-4">Products</h2>
+          <h2 className="text-xl font-semibold mb-4 text-[var(--gray-900)]">Products</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {regularProducts.map((product) => (
               <Link
                 key={product.id}
                 href={`${storefrontPath}/products/${product.id}`}
-                className="block bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow p-4 border border-gray-200"
+                className="clay-card block p-4 !rounded-[24px]"
               >
-                <h3 className="font-semibold text-lg mb-2">{product.name}</h3>
-                <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+                <h3 className="relative z-[1] font-semibold text-lg mb-2 text-[var(--gray-900)]">{product.name}</h3>
+                <p className="relative z-[1] text-sm text-[var(--gray-600)] mb-3 line-clamp-2">
                   {product.description}
                 </p>
-                <span className="text-lg font-bold text-violet-600">
+                <span className="relative z-[1] text-lg font-bold text-[var(--gray-900)]">
                   ${(product.price / 100).toFixed(2)}
                 </span>
               </Link>
@@ -159,7 +160,7 @@ export default function VendorProfilePage() {
 
       {/* Empty State */}
       {products.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
+        <div className="text-center py-12 text-[var(--gray-500)]">
           <p>This vendor hasn&apos;t added any products or services yet.</p>
         </div>
       )}
@@ -174,6 +175,7 @@ export default function VendorProfilePage() {
         loginRedirect={`/vendors/${vendorId}`}
         resumeDraft={bookingDraft}
       />
+      </div>
     </div>
   );
 }

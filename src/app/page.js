@@ -168,7 +168,7 @@ export default async function Home({ searchParams }) {
 
   return (
     <div className="w-full clay-home-experiment">
-      <ClayHomeChrome />
+      <ClayHomeChrome hero />
       <UserTypePopup />
 
       {/* Hero: crossfading videos for vendor event types; shared video for Events mode */}

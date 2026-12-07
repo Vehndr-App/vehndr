@@ -61,45 +61,69 @@ function fmtDayLabel(dateStr) {
 }
 
 const STEP_META = {
-  choose: { title: "Which event is this for?", subtitle: "Pick an event or create a new one." },
+  path: {
+    title: "How do you want to reach out?",
+    subtitle: "Pick what feels easiest — you can always add details later.",
+  },
+  quick: {
+    title: "Send a quick message",
+    subtitle: "Say hi and ask anything. No long form needed.",
+  },
+  choose: { title: "Which event is this for?", subtitle: "Pick an event or create a new one — then send your request." },
   create: { title: "Event details", subtitle: "A few basics — then finish your request." },
   send: { title: "Finish your request", subtitle: "Choose how you're booking, then send your message." },
 };
 
 const BOOKING_STEPS = [
-  { id: "choose", label: "Event" },
-  { id: "create", label: "Details" },
+  { id: "event", label: "Event" },
   { id: "send", label: "Request" },
 ];
 
-function BookingProgressDots({ step }) {
-  const activeIndex = BOOKING_STEPS.findIndex((s) => s.id === step);
+/** choose + create both count as the combined "Event" step */
+function bookingProgressId(step) {
+  if (step === "choose" || step === "create") return "event";
+  if (step === "send") return "send";
+  return null;
+}
+
+function BookingProgressDots({ step, onSelectStep, canOpenSend = false }) {
+  const progressId = bookingProgressId(step);
+  const activeIndex = BOOKING_STEPS.findIndex((s) => s.id === progressId);
   if (activeIndex < 0) return null;
 
   return (
     <div className="mt-4" aria-label={`Step ${activeIndex + 1} of ${BOOKING_STEPS.length}`}>
-      <div className="flex items-center justify-center gap-2">
+      <div className="flex items-center gap-1.5 p-1 clay-card !rounded-full">
         {BOOKING_STEPS.map((s, index) => {
-          const done = index < activeIndex;
           const current = index === activeIndex;
+          const locked = s.id === "send" && !canOpenSend && !current;
           return (
-            <span
+            <button
               key={s.id}
-              title={s.label}
-              className={`rounded-full transition-all ${
+              type="button"
+              title={locked ? "Pick or create an event first" : s.label}
+              disabled={locked}
+              onClick={() => {
+                if (locked) return;
+                onSelectStep?.(s.id);
+              }}
+              className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
                 current
-                  ? "w-2.5 h-2.5 bg-[var(--violet-600)]"
-                  : done
-                    ? "w-2 h-2 bg-[var(--violet-300)]"
-                    : "w-2 h-2 bg-[var(--gray-200)]"
+                  ? "clay-btn clay-btn-active text-[var(--gray-900)]"
+                  : locked
+                    ? "text-[var(--gray-300)] cursor-not-allowed"
+                    : "text-[var(--gray-500)] hover:text-[var(--gray-800)]"
               }`}
-            />
+            >
+              <span className="relative z-[1] truncate">
+                {index + 1}. {s.label}
+              </span>
+            </button>
           );
         })}
       </div>
-      <p className="text-center text-[11px] text-[var(--gray-400)] mt-2">
-        Step {activeIndex + 1} of {BOOKING_STEPS.length}
-        {BOOKING_STEPS[activeIndex]?.label ? ` · ${BOOKING_STEPS[activeIndex].label}` : ""}
+      <p className="text-center text-[11px] text-[var(--gray-500)] mt-2">
+        Tap a step to jump back or forward
       </p>
     </div>
   );
@@ -278,9 +302,9 @@ function Toggle({ checked, onChange, label }) {
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-[26px] w-[46px] flex-shrink-0 cursor-pointer rounded-full transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:ring-offset-2 ${
+      className={`relative inline-flex h-[26px] w-[46px] flex-shrink-0 cursor-pointer rounded-full transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--gray-400)] focus:ring-offset-2 ${
         checked
-          ? "bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-500)] shadow-[0_2px_8px_rgba(139,92,246,0.4)]"
+          ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_rgba(0,0,0,0.2)]"
           : "bg-[var(--gray-200)]"
       }`}
     >
@@ -302,6 +326,210 @@ function ErrorBox({ message }) {
       <span className="text-[var(--error)] flex-shrink-0 mt-0.5">{Icons.warn}</span>
       <p className="text-sm text-[var(--error)] leading-snug">{message}</p>
     </div>
+  );
+}
+
+// ─── Path choice (quick message vs full booking details) ─────────────────────
+
+function PathChoicePopup({ vendorName, vendorInitial, onQuick, onFullDetails, onClose }) {
+  return (
+    <div
+      className="clay-home-experiment relative w-full max-w-[400px] mx-4 clay-card !rounded-[32px] overflow-hidden animate-fade-in-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="path-choice-title"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="relative z-[1] px-5 pt-5 pb-2 flex items-start gap-3">
+        <div className="clay-chip w-10 h-10 rounded-full flex-shrink-0 flex items-center justify-center text-[var(--gray-800)] font-bold text-sm">
+          <span className="relative z-[1]">{vendorInitial}</span>
+        </div>
+        <div className="flex-1 min-w-0 pt-0.5">
+          <p className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider truncate">
+            {vendorName || "Vendor"}
+          </p>
+          <h2 id="path-choice-title" className="text-lg font-bold text-[var(--gray-900)] leading-snug mt-0.5">
+            How do you want to reach out?
+          </h2>
+          <p className="text-xs text-[var(--gray-500)] mt-1 leading-relaxed">
+            Pick what feels easiest — you can close this anytime.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="clay-btn w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[var(--gray-500)]"
+          aria-label="Close"
+        >
+          <span className="relative z-[1]">{Icons.close}</span>
+        </button>
+      </div>
+
+      <div className="relative z-[1] px-5 py-4 space-y-3">
+        <button
+          type="button"
+          onClick={onQuick}
+          className="clay-btn w-full text-left !rounded-[22px] p-4"
+        >
+          <div className="relative z-[1] flex items-start gap-3">
+            <span className="text-2xl leading-none" aria-hidden>💬</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-[var(--gray-900)]">Send a quick message</p>
+              <p className="text-xs text-[var(--gray-500)] mt-1 leading-relaxed">
+                Just say hi or ask a question. Fastest way to start chatting.
+              </p>
+            </div>
+            <span className="text-[var(--gray-300)] mt-1 flex-shrink-0">{Icons.next}</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={onFullDetails}
+          className="clay-card w-full text-left !rounded-[22px] p-4 relative border-2 !border-[var(--gray-900)]"
+        >
+          <span className="absolute -top-2.5 left-4 px-2 py-0.5 rounded-full bg-[var(--gray-900)] text-white text-[10px] font-bold uppercase tracking-wide z-[2]">
+            Recommended
+          </span>
+          <div className="relative z-[1] flex items-start gap-3">
+            <span className="text-2xl leading-none" aria-hidden>📋</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-[var(--gray-900)]">Send booking details</p>
+              <p className="text-xs text-[var(--gray-500)] mt-1 leading-relaxed">
+                Share date, location, and budget up front. Vendors usually reply faster.
+              </p>
+            </div>
+            <span className="text-[var(--gray-400)] mt-1 flex-shrink-0">{Icons.next}</span>
+          </div>
+        </button>
+      </div>
+
+      <div className="relative z-[1] px-5 pb-5 pt-1">
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full h-11 rounded-xl text-sm font-semibold text-[var(--gray-500)] hover:text-[var(--gray-800)] transition-colors"
+        >
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function QuickMessageStep({
+  vendor,
+  initialMessage = "",
+  isLoggedIn,
+  onBack,
+  onClose,
+  onNeedAuth,
+  router,
+}) {
+  const [message, setMessage] = useState(
+    initialMessage ||
+      (vendor?.name
+        ? `Hi ${vendor.name}! I'd love to learn more about booking you.`
+        : "Hi! I'd love to learn more about booking you.")
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleSubmit() {
+    if (!message.trim()) {
+      setError("Please write a short message.");
+      return;
+    }
+
+    if (!isLoggedIn) {
+      onNeedAuth?.({
+        vendorId: vendor.id,
+        form: INITIAL_FORM,
+        dailySchedule: [],
+        selectedEvent: null,
+        coordinatorType: "hiring_vendor",
+        fields: { budget: "", vendingFee: "", tip: "" },
+        message: message.trim(),
+        messageEdited: true,
+        createdEventInFlow: false,
+        inquiryPath: "quick",
+      });
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await createInquiry({
+        vendor_id: vendor.id,
+        coordinator_type: "hiring_vendor",
+        initial_message: message.trim(),
+      });
+      const inquiry = res?.inquiry ?? res;
+      clearBookingDraft();
+      onClose();
+      router.push(`/buyer-dashboard/proposals/${inquiry.id}`);
+    } catch (err) {
+      setError(err?.message ?? "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <div className="clay-card !rounded-[22px] px-4 py-3.5">
+          <p className="relative z-[1] text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider">To</p>
+          <p className="relative z-[1] text-sm font-semibold text-[var(--gray-900)] mt-0.5 truncate">{vendor?.name}</p>
+        </div>
+
+        <div className="clay-card !rounded-[24px] p-4">
+          <div className="relative z-[1]">
+            <FieldLabel hint="Keep it short — date and budget can come later in chat.">
+              Your message
+            </FieldLabel>
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={6}
+              className="w-full rounded-[18px] border border-white/70 bg-white/80 px-3.5 py-3 text-sm text-[var(--gray-900)] leading-relaxed outline-none focus:border-[var(--gray-400)] focus:ring-2 focus:ring-[var(--gray-900)]/10 resize-none shadow-[inset_0_1px_2px_rgba(15,23,42,0.04)]"
+              placeholder="Hi! Are you available for my event?"
+            />
+          </div>
+        </div>
+
+        <ErrorBox message={error} />
+      </div>
+
+      <div className="border-t border-white/50 px-5 sm:px-6 py-4 flex gap-2.5 safe-area-bottom bg-white/70 backdrop-blur-xl">
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={submitting}
+          className="clay-btn flex items-center justify-center gap-1.5 !h-12 px-4 !rounded-[14px] text-sm font-semibold disabled:opacity-40 flex-shrink-0"
+        >
+          <span className="relative z-[1] flex items-center gap-1.5">
+            {Icons.back}
+            Back
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={submitting}
+          className="clay-login-submit flex-1 !h-12 px-5 text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          <span className="relative z-[1] flex items-center justify-center gap-2">
+            {submitting ? (
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <>Send message</>
+            )}
+          </span>
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -367,14 +595,9 @@ function ChipGroup({ value, onChange, options }) {
             key={opt.value}
             type="button"
             onClick={() => onChange(selected ? null : opt.value)}
-            className="px-3.5 py-1.5 rounded-full border text-xs font-semibold transition-all"
-            style={{
-              borderColor: selected ? "var(--violet-500)" : "var(--gray-200)",
-              background: selected ? "var(--violet-50)" : "white",
-              color: selected ? "var(--violet-700)" : "var(--gray-500)",
-            }}
+            className={`clay-btn px-3.5 py-1.5 rounded-full text-xs font-semibold ${selected ? "clay-btn-active" : ""}`}
           >
-            {opt.label}
+            <span className="relative z-[1]">{opt.label}</span>
           </button>
         );
       })}
@@ -391,32 +614,35 @@ const INDOOR_OUTDOOR = [{ value: "indoor", label: "Indoor" }, { value: "outdoor"
 
 function FooterNav({ onBack, onNext, onSubmit, submitting, nextLabel = "Continue", showBack = true }) {
   return (
-    <div className="border-t border-[var(--gray-100)] px-6 py-4 flex gap-2.5 safe-area-bottom bg-[var(--surface)]">
+    <div className="border-t border-white/50 px-5 sm:px-6 py-4 flex gap-2.5 safe-area-bottom bg-white/70 backdrop-blur-xl">
       {showBack && (
         <button
           type="button"
           onClick={onBack}
           disabled={submitting}
-          className="flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl border border-[var(--gray-200)] text-[var(--gray-600)] text-sm font-semibold hover:bg-[var(--gray-50)] hover:border-[var(--gray-300)] transition-all disabled:opacity-40 flex-shrink-0"
+          className="clay-btn flex items-center justify-center gap-1.5 !h-12 px-4 !rounded-[14px] text-sm font-semibold disabled:opacity-40 flex-shrink-0"
         >
-          {Icons.back}
-          Back
+          <span className="relative z-[1] flex items-center gap-1.5">
+            {Icons.back}
+            Back
+          </span>
         </button>
       )}
       <button
         type="button"
         onClick={onSubmit || onNext}
         disabled={submitting}
-        className="flex-1 h-11 px-5 rounded-xl bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-600)] text-white text-sm font-semibold hover:shadow-[0_4px_20px_rgba(139,92,246,0.35)] active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+        className="clay-login-submit flex-1 !h-12 px-5 text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-2"
       >
-        {submitting ? (
-          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-        ) : (
-          <>
-            {nextLabel}
-            {Icons.next}
-          </>
-        )}
+        <span className="relative z-[1] flex items-center justify-center gap-2">
+          {submitting ? (
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+          ) : (
+            <>
+              {nextLabel}
+            </>
+          )}
+        </span>
       </button>
     </div>
   );
@@ -424,9 +650,22 @@ function FooterNav({ onBack, onNext, onSubmit, submitting, nextLabel = "Continue
 
 // ─── Step: Choose event ───────────────────────────────────────────────────────
 
-function ChooseStep({ myEvents, loadingEvents, selectedEvent, onSelect, onCreateNew, onContinue, onImportUrl }) {
+function ChooseStep({
+  myEvents,
+  loadingEvents,
+  selectedEvent,
+  onSelect,
+  onCreateNew,
+  onContinue,
+  onImportUrl,
+  onBack,
+  onEditDetails,
+  onSwitchEvent,
+  error,
+}) {
   const [importUrl, setImportUrl] = useState("");
   const [importing, setImporting] = useState(false);
+  const [confirmSwitch, setConfirmSwitch] = useState(false);
 
   const fmt = (raw) => {
     if (!raw) return null;
@@ -473,109 +712,160 @@ function ChooseStep({ myEvents, loadingEvents, selectedEvent, onSelect, onCreate
     }
   }
 
+  const selectedDate =
+    selectedEvent &&
+    fmtDateRange(
+      selectedEvent.startDate || selectedEvent.start_date,
+      selectedEvent.endDate || selectedEvent.end_date
+    );
+  const selectedPlace = selectedEvent?.location || selectedEvent?.streetAddress || selectedEvent?.street_address;
+
   return (
     <>
       <div className="flex-1 overflow-y-auto">
-
-        {/* ── Import from URL ── */}
-        <div className="px-6 pt-5 pb-4">
-          <div className="rounded-2xl border border-[var(--gray-200)] overflow-hidden">
-            {/* Header */}
-            <div className="flex items-center gap-2.5 px-4 py-3 bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
-              <span className="text-[var(--violet-500)]">{Icons.link}</span>
-              <div>
-                <p className="text-xs font-bold text-[var(--gray-700)]">Import from Luma, Eventbrite, or Partiful</p>
-                <p className="text-[11px] text-[var(--gray-400)] mt-0.5">Paste your event link — we&apos;ll create the event automatically.</p>
-              </div>
-            </div>
-            {/* Platform pills */}
-            <div className="flex gap-1.5 px-4 pt-3">
-              {[
-                { label: "Luma",       cls: "bg-[#f0f4ff] text-[#4361ee]" },
-                { label: "Eventbrite", cls: "bg-[#fff5f0] text-[#f05537]" },
-                { label: "Partiful",   cls: "bg-[#f5f0ff] text-[#7c3aed]" },
-              ].map((p) => (
-                <span key={p.label} className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${p.cls}`}>{p.label}</span>
-              ))}
-            </div>
-            {/* Input */}
-            <div className="flex gap-2 p-3">
-              <input
-                type="url"
-                value={importUrl}
-                onChange={(e) => setImportUrl(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleImport()}
-                placeholder="https://lu.ma/your-event"
-                className="input flex-1 text-sm h-10 rounded-lg"
-              />
-              <button
-                type="button"
-                onClick={handleImport}
-                disabled={importing || !importUrl.trim()}
-                className="h-10 px-4 rounded-lg bg-[var(--gray-900)] text-white text-xs font-semibold hover:bg-[var(--gray-700)] transition-colors disabled:opacity-40 flex items-center gap-1.5 flex-shrink-0"
-              >
-                {importing
-                  ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  : "Import"
-                }
-              </button>
-            </div>
+        {error && (
+          <div className="px-5 sm:px-6 pt-4">
+            <ErrorBox message={error} />
           </div>
-        </div>
+        )}
 
-        {/* Divider */}
-        <div className="flex items-center gap-3 px-6 pb-4">
-          <div className="flex-1 h-px bg-[var(--gray-200)]" />
-          <span className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider">or choose an event</span>
-          <div className="flex-1 h-px bg-[var(--gray-200)]" />
-        </div>
+        {/* Current selection — hard to miss when jumping back */}
+        {selectedEvent && (
+          <div className="px-5 sm:px-6 pt-5 pb-2">
+            <div className="clay-card !rounded-[24px] !border-[var(--gray-900)] p-4">
+              <div className="relative z-[1] flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-[var(--gray-900)] text-white flex items-center justify-center flex-shrink-0">
+                  {Icons.check}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--gray-500)]">
+                    Your selected event
+                  </p>
+                  <p className="text-base font-bold text-[var(--gray-900)] mt-0.5 truncate">
+                    {selectedEvent.name}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
+                    {selectedDate && (
+                      <span className="flex items-center gap-1 text-xs text-[var(--gray-500)]">
+                        <span className="text-[var(--gray-400)]">{Icons.calendar}</span>
+                        {selectedDate}
+                      </span>
+                    )}
+                    {selectedPlace && (
+                      <span className="flex items-center gap-1 text-xs text-[var(--gray-500)] truncate max-w-[180px]">
+                        <span className="text-[var(--gray-400)]">{Icons.pin}</span>
+                        {selectedPlace}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
 
-        {/* Existing events */}
+              <div className="relative z-[1] flex flex-wrap gap-2 mt-4">
+                {onEditDetails && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmSwitch(false);
+                      onEditDetails();
+                    }}
+                    className="clay-btn !h-10 px-4 !rounded-[14px] text-xs font-semibold"
+                  >
+                    <span className="relative z-[1]">Edit details</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setConfirmSwitch(true)}
+                  className="clay-btn !h-10 px-4 !rounded-[14px] text-xs font-semibold text-[var(--gray-600)]"
+                >
+                  <span className="relative z-[1]">Switch event</span>
+                </button>
+              </div>
+
+              {confirmSwitch && (
+                <div className="relative z-[1] mt-3 rounded-[18px] border border-[var(--amber-200)] bg-[var(--amber-50)] px-3.5 py-3">
+                  <p className="text-xs font-semibold text-[var(--amber-900)]">
+                    Switch to a different event?
+                  </p>
+                  <p className="text-[11px] text-[var(--amber-800)] mt-1 leading-relaxed">
+                    This clears the event details you entered for <span className="font-semibold">{selectedEvent.name}</span>. You can&apos;t undo this.
+                  </p>
+                  <div className="flex gap-2 mt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmSwitch(false);
+                        onSwitchEvent?.();
+                      }}
+                      className="clay-login-submit !h-9 !min-h-0 px-3 text-xs font-semibold"
+                    >
+                      <span className="relative z-[1]">Yes, switch</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmSwitch(false)}
+                      className="clay-btn !h-9 px-3 !rounded-[12px] text-xs font-semibold"
+                    >
+                      <span className="relative z-[1]">Keep this event</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            {!confirmSwitch && (
+              <p className="text-[11px] text-[var(--gray-500)] mt-2 px-1">
+                Tap Continue to keep going, Edit details to update info, or Switch event to start over.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Pick / switch options — hidden while a selection is locked in */}
+        {!selectedEvent && (
+        <>
+        {/* Existing events first when the shopper already has some */}
         {loadingEvents ? (
-          <div className="px-6 space-y-3 pb-4">
+          <div className="px-5 sm:px-6 pt-5 space-y-3 pb-2">
             {[1, 2].map((i) => (
-              <div key={i} className="h-20 bg-[var(--gray-100)] rounded-2xl animate-pulse" />
+              <div key={i} className="h-20 bg-white/60 rounded-[22px] animate-pulse" />
             ))}
           </div>
         ) : myEvents.length > 0 ? (
-          <div className="px-6 space-y-2.5 pb-4">
-            <p className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Your Events</p>
+          <div className="px-5 sm:px-6 pt-5 space-y-2.5 pb-2">
+            <p className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-widest">
+              Your events
+            </p>
             {myEvents.map((event) => {
-              const selected = selectedEvent?.id === event.id;
-              const rel = relativeTime(event.startDate);
+              const rel = relativeTime(event.startDate || event.start_date);
               return (
                 <button
                   key={event.id}
                   type="button"
-                  onClick={() => onSelect(selected ? null : event)}
-                  className={`w-full text-left rounded-2xl border-2 transition-all duration-150 overflow-hidden ${
-                    selected
-                      ? "border-[var(--violet-500)] shadow-[0_0_0_4px_rgba(139,92,246,0.1)]"
-                      : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:shadow-sm"
-                  }`}
+                  onClick={() => onSelect(event)}
+                  className="clay-card w-full text-left !rounded-[22px] transition-all duration-150 overflow-hidden"
                 >
-                  <div className={`flex items-stretch ${selected ? "bg-[var(--violet-50)]" : "bg-white"}`}>
-                    <div className="w-1 flex-shrink-0 rounded-l-2xl" style={{ background: selected ? "var(--gradient-vendor)" : "var(--gray-200)" }} />
+                  <div className="relative z-[1] flex items-stretch">
                     <div className="flex-1 px-4 py-3.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
-                          <p className={`font-semibold text-sm truncate ${selected ? "text-[var(--violet-800)]" : "text-[var(--gray-900)]"}`}>{event.name}</p>
+                          <p className="font-semibold text-sm truncate text-[var(--gray-900)]">{event.name}</p>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
                             {(event.startDate || event.start_date) && (
-                              <span className={`flex items-center gap-1 text-xs ${selected ? "text-[var(--violet-500)]" : "text-[var(--gray-500)]"}`}>
-                                <span className={selected ? "text-[var(--violet-400)]" : "text-[var(--gray-400)]"}>{Icons.calendar}</span>
+                              <span className="flex items-center gap-1 text-xs text-[var(--gray-500)]">
+                                <span className="text-[var(--gray-400)]">{Icons.calendar}</span>
                                 {fmtDateRange(event.startDate || event.start_date, event.endDate || event.end_date)}
                               </span>
                             )}
                             {(event.location || event.streetAddress) && (
-                              <span className={`flex items-center gap-1 text-xs truncate max-w-[160px] ${selected ? "text-[var(--violet-500)]" : "text-[var(--gray-500)]"}`}>
-                                <span className={selected ? "text-[var(--violet-400)]" : "text-[var(--gray-400)]"}>{Icons.pin}</span>
+                              <span className="flex items-center gap-1 text-xs truncate max-w-[160px] text-[var(--gray-500)]">
+                                <span className="text-[var(--gray-400)]">{Icons.pin}</span>
                                 {event.location || event.streetAddress}
                               </span>
                             )}
                             {event.attendees > 0 && (
-                              <span className={`flex items-center gap-1 text-xs ${selected ? "text-[var(--violet-500)]" : "text-[var(--gray-500)]"}`}>
-                                <span className={selected ? "text-[var(--violet-400)]" : "text-[var(--gray-400)]"}>{Icons.people}</span>
+                              <span className="flex items-center gap-1 text-xs text-[var(--gray-500)]">
+                                <span className="text-[var(--gray-400)]">{Icons.people}</span>
                                 {event.attendees.toLocaleString()} guests
                               </span>
                             )}
@@ -583,13 +873,11 @@ function ChooseStep({ myEvents, loadingEvents, selectedEvent, onSelect, onCreate
                         </div>
                         <div className="flex flex-col items-end gap-2 flex-shrink-0">
                           {rel && (
-                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${selected ? "bg-[var(--violet-100)] text-[var(--violet-600)]" : "bg-[var(--gray-100)] text-[var(--gray-500)]"}`}>
-                              {rel}
+                            <span className="clay-chip text-[10px] font-semibold px-2 py-0.5 rounded-full text-[var(--gray-600)]">
+                              <span className="relative z-[1]">{rel}</span>
                             </span>
                           )}
-                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${selected ? "bg-[var(--violet-600)] border-[var(--violet-600)]" : "border-[var(--gray-300)] bg-white"}`}>
-                            {selected && Icons.check}
-                          </div>
+                          <div className="w-5 h-5 rounded-full border-2 border-[var(--gray-300)] bg-white flex items-center justify-center" />
                         </div>
                       </div>
                     </div>
@@ -600,61 +888,133 @@ function ChooseStep({ myEvents, loadingEvents, selectedEvent, onSelect, onCreate
           </div>
         ) : null}
 
-        {/* Create manually */}
-        <div className="px-6 pb-6">
-          {myEvents.length > 0 && (
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex-1 h-px bg-[var(--gray-200)]" />
-              <span className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider">or</span>
-              <div className="flex-1 h-px bg-[var(--gray-200)]" />
+        {(loadingEvents || myEvents.length > 0) && (
+          <div className="flex items-center gap-3 px-5 sm:px-6 py-4">
+            <div className="flex-1 h-px bg-white/70" />
+            <span className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider">
+              or add a new event
+            </span>
+            <div className="flex-1 h-px bg-white/70" />
+          </div>
+        )}
+
+        {/* ── Import from URL ── */}
+        <div className={`px-5 sm:px-6 ${myEvents.length > 0 || loadingEvents ? "pt-0" : "pt-5"} pb-4`}>
+          <div className="clay-card !rounded-[24px] overflow-hidden">
+            <div className="relative z-[1] flex items-center gap-2.5 px-4 py-3 border-b border-white/50">
+              <span className="text-[var(--gray-700)]">{Icons.link}</span>
+              <div>
+                <p className="text-xs font-bold text-[var(--gray-800)]">
+                  Import from Luma, Eventbrite, or Partiful
+                </p>
+                <p className="text-[11px] text-[var(--gray-500)] mt-0.5">Paste your event link — we&apos;ll fill in the details.</p>
+              </div>
             </div>
-          )}
+            <div className="relative z-[1] flex gap-1.5 px-4 pt-3">
+              {[
+                { label: "Luma", emoji: "🔗" },
+                { label: "Eventbrite", emoji: "🎟️" },
+                { label: "Partiful", emoji: "🎉" },
+              ].map((p) => (
+                <span key={p.label} className="clay-chip text-[11px] font-semibold px-2.5 py-1 rounded-full text-[var(--gray-700)]">
+                  <span className="relative z-[1]">{p.emoji} {p.label}</span>
+                </span>
+              ))}
+            </div>
+            <div className="relative z-[1] flex gap-2 p-3">
+              <input
+                type="url"
+                value={importUrl}
+                onChange={(e) => setImportUrl(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleImport()}
+                placeholder="https://lu.ma/your-event"
+                className="flex-1 text-sm h-11 rounded-[14px] border border-white/70 bg-white/80 px-3.5 outline-none focus:ring-2 focus:ring-[var(--gray-900)]/10"
+              />
+              <button
+                type="button"
+                onClick={handleImport}
+                disabled={importing || !importUrl.trim()}
+                className="clay-login-submit !h-11 px-4 text-xs font-semibold disabled:opacity-40 flex items-center gap-1.5 flex-shrink-0"
+              >
+                <span className="relative z-[1]">
+                  {importing
+                    ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    : "Import"
+                  }
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Create manually */}
+        <div className="px-5 sm:px-6 pb-6">
           <button
             type="button"
             onClick={onCreateNew}
-            className="group w-full rounded-2xl border-2 border-[var(--gray-200)] hover:border-[var(--violet-400)] bg-white hover:bg-[var(--violet-50)] transition-all duration-150 text-left overflow-hidden"
+            className="clay-card group w-full !rounded-[24px] text-left overflow-hidden"
           >
-            <div className="flex items-center gap-4 p-4">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[var(--violet-500)] to-[var(--magenta-500)] flex items-center justify-center flex-shrink-0 shadow-[0_4px_12px_rgba(139,92,246,0.3)] group-hover:shadow-[0_6px_16px_rgba(139,92,246,0.4)] transition-shadow">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                </svg>
+            <div className="relative z-[1] flex items-center gap-4 p-4">
+              <div className="clay-chip w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-[var(--gray-800)]">
+                <span className="relative z-[1] text-xl font-bold leading-none">+</span>
               </div>
               <div className="flex-1">
-                <p className="font-semibold text-sm text-[var(--gray-900)] group-hover:text-[var(--violet-700)] transition-colors">
+                <p className="font-semibold text-sm text-[var(--gray-900)]">
                   {myEvents.length > 0 ? "Create a new event" : "Create event manually"}
                 </p>
-                <p className="text-xs text-[var(--gray-400)] group-hover:text-[var(--violet-400)] transition-colors mt-0.5">
-                  Name, place, date — then send your request
+                <p className="text-xs text-[var(--gray-500)] mt-0.5">
+                  Name, place, date — then send your message
                 </p>
               </div>
-              <div className="text-[var(--gray-300)] group-hover:text-[var(--violet-400)] group-hover:translate-x-0.5 transition-all">
+              <div className="text-[var(--gray-300)] group-hover:translate-x-0.5 transition-all">
                 {Icons.next}
               </div>
             </div>
           </button>
         </div>
+        </>
+        )}
       </div>
 
-      {/* Existing-event CTA */}
-      {selectedEvent && (
-        <div className="border-t border-[var(--gray-100)] px-6 py-4 safe-area-bottom bg-[var(--surface)]">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-5 h-5 rounded-full bg-[var(--violet-600)] flex items-center justify-center flex-shrink-0">{Icons.check}</div>
-            <p className="text-xs text-[var(--gray-600)]">
-              <span className="font-semibold text-[var(--gray-800)]">{selectedEvent.name}</span> selected
-            </p>
+      {/* Existing-event CTA / back */}
+      {selectedEvent ? (
+        <div className="border-t border-white/50 px-5 sm:px-6 py-4 safe-area-bottom bg-white/70 backdrop-blur-xl">
+          <div className="flex gap-2">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="clay-btn !h-12 px-4 !rounded-[14px] text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                <span className="relative z-[1] flex items-center gap-1.5">
+                  {Icons.back}
+                  Back
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onContinue}
+              className="clay-login-submit flex-1 !h-12 text-sm font-semibold flex items-center justify-center gap-2"
+            >
+              <span className="relative z-[1]">Continue with {selectedEvent.name}</span>
+            </button>
           </div>
+        </div>
+      ) : onBack ? (
+        <div className="border-t border-white/50 px-5 sm:px-6 py-4 safe-area-bottom bg-white/70 backdrop-blur-xl">
           <button
             type="button"
-            onClick={onContinue}
-            className="w-full h-11 rounded-xl bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-600)] text-white text-sm font-semibold hover:shadow-[0_4px_20px_rgba(139,92,246,0.35)] active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+            onClick={onBack}
+            className="clay-btn !h-12 px-4 !rounded-[14px] text-sm font-semibold inline-flex items-center justify-center gap-1.5"
           >
-            Continue with this event
-            {Icons.next}
+            <span className="relative z-[1] flex items-center gap-1.5">
+              {Icons.back}
+              Back
+            </span>
           </button>
         </div>
-      )}
+      ) : null}
     </>
   );
 }
@@ -685,7 +1045,7 @@ function OptionalDetailsFields({ form, setField }) {
           value={form.description}
           onChange={(e) => setField("description", e.target.value)}
           placeholder="Tell vendors what makes this event special…"
-          className="w-full rounded-[var(--radius-lg)] border border-[var(--gray-200)] bg-[var(--gray-50)] px-4 py-3 text-sm text-[var(--gray-900)] leading-relaxed placeholder:text-[var(--gray-400)] outline-none focus:border-[var(--violet-500)] focus:bg-white resize-none"
+          className="w-full rounded-[18px] border border-white/70 bg-white/80 px-4 py-3 text-sm text-[var(--gray-900)] leading-relaxed placeholder:text-[var(--gray-400)] outline-none focus:ring-2 focus:ring-[var(--gray-900)]/10 resize-none"
         />
       </div>
 
@@ -697,31 +1057,29 @@ function OptionalDetailsFields({ form, setField }) {
               key={g}
               type="button"
               onClick={() => setField("ageGroup", g)}
-              className={`text-sm px-3.5 py-1.5 rounded-full border font-medium transition-all ${
-                form.ageGroup === g
-                  ? "border-[var(--violet-500)] bg-[var(--violet-50)] text-[var(--violet-700)]"
-                  : "border-[var(--gray-200)] bg-white text-[var(--gray-600)] hover:border-[var(--gray-300)]"
+              className={`clay-btn text-sm px-3.5 py-1.5 rounded-full font-medium ${
+                form.ageGroup === g ? "clay-btn-active" : ""
               }`}
             >
-              {g}
+              <span className="relative z-[1]">{g}</span>
             </button>
           ))}
         </div>
       </div>
 
       <div
-        className={`flex items-start justify-between gap-4 p-4 rounded-xl border-2 transition-all cursor-pointer ${
+        className={`flex items-start justify-between gap-4 p-4 rounded-[18px] border transition-all cursor-pointer ${
           form.requiresCoi
-            ? "border-[var(--violet-300)] bg-[var(--violet-50)]"
-            : "border-[var(--gray-200)] bg-white hover:border-[var(--gray-300)]"
+            ? "border-[var(--gray-900)] bg-white/80"
+            : "border-white/70 bg-white/60 hover:border-[var(--gray-300)]"
         }`}
         onClick={() => setField("requiresCoi", !form.requiresCoi)}
       >
         <div>
-          <p className={`text-sm font-semibold ${form.requiresCoi ? "text-[var(--violet-800)]" : "text-[var(--gray-800)]"}`}>
+          <p className="text-sm font-semibold text-[var(--gray-800)]">
             Certificate of Insurance required
           </p>
-          <p className={`text-xs mt-0.5 leading-snug ${form.requiresCoi ? "text-[var(--violet-500)]" : "text-[var(--gray-400)]"}`}>
+          <p className="text-xs mt-0.5 leading-snug text-[var(--gray-400)]">
             Vendors need proof of liability insurance.
           </p>
         </div>
@@ -834,20 +1192,21 @@ function EventForm({
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-        <div>
+      <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <div className="clay-card !rounded-[24px] p-4 space-y-4">
+        <div className="relative z-[1]">
           <FieldLabel required>Event name</FieldLabel>
           <input
             type="text"
             value={form.name}
             onChange={(e) => setField("name", e.target.value)}
             placeholder="e.g. Summer Product Launch"
-            className="input"
+            className="input !rounded-[14px] !bg-white/80 !border-white/70"
             autoFocus
           />
         </div>
 
-        <div>
+        <div className="relative z-[1]">
           <FieldLabel required hint="Start typing, then pick a suggestion — city, state, and ZIP fill in automatically.">
             Event address
           </FieldLabel>
@@ -866,24 +1225,25 @@ function EventForm({
             placeholder="Start typing an address…"
           />
           {addressFilled && (
-            <p className="mt-2 text-xs text-[var(--mint-700)] bg-[var(--mint-50)] border border-[var(--mint-100)] rounded-lg px-3 py-2">
-              {form.eventCity}, {form.eventState.toUpperCase()} {form.eventPostalCode}
+            <p className="mt-2 text-xs text-[var(--gray-700)] clay-chip rounded-[14px] px-3 py-2">
+              <span className="relative z-[1]">{form.eventCity}, {form.eventState.toUpperCase()} {form.eventPostalCode}</span>
             </p>
           )}
         </div>
+        </div>
 
-        <div className="space-y-4">
-          <div>
+        <div className="clay-card !rounded-[24px] p-4 space-y-4">
+          <div className="relative z-[1]">
             <FieldLabel required>Event date</FieldLabel>
             <input
               type="date"
               value={form.startDate}
               onChange={(e) => setField("startDate", e.target.value)}
-              className="input"
+              className="input !rounded-[14px] !bg-white/80 !border-white/70"
             />
           </div>
 
-          <div className="flex items-center justify-between p-4 rounded-xl bg-[var(--gray-50)] border border-[var(--gray-200)]">
+          <div className="relative z-[1] flex items-center justify-between p-3.5 rounded-[18px] bg-white/60 border border-white/70">
             <div>
               <p className="text-sm font-semibold text-[var(--gray-800)]">Multi-day event</p>
               <p className="text-xs text-[var(--gray-400)] mt-0.5">Spans more than one calendar day</p>
@@ -955,43 +1315,46 @@ function EventForm({
           )}
         </div>
 
-        <div>
-          <FieldLabel required hint="Helps vendors prepare staffing and stock.">
-            Expected attendees
-          </FieldLabel>
-          <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--gray-400)] pointer-events-none">{Icons.people}</span>
-            <input
-              type="number"
-              min="1"
-              value={form.attendees}
-              onChange={(e) => setField("attendees", e.target.value)}
-              placeholder="e.g. 250"
-              className="input pl-9"
-            />
+        <div className="clay-card !rounded-[24px] p-4">
+          <div className="relative z-[1]">
+            <FieldLabel required hint="Helps vendors prepare staffing and stock.">
+              Expected attendees
+            </FieldLabel>
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--gray-400)] pointer-events-none">{Icons.people}</span>
+              <input
+                type="number"
+                min="1"
+                value={form.attendees}
+                onChange={(e) => setField("attendees", e.target.value)}
+                placeholder="e.g. 250"
+                className="input pl-9 !rounded-[14px] !bg-white/80 !border-white/70"
+              />
+            </div>
           </div>
         </div>
 
         <button
           type="button"
           onClick={() => setShowMore((v) => !v)}
-          className="w-full text-left px-4 py-3 rounded-xl border border-dashed border-[var(--violet-200)] bg-[var(--violet-50)]/40 hover:border-[var(--violet-300)] hover:bg-[var(--violet-50)] transition-all"
+          className="clay-card w-full text-left !rounded-[22px] p-4"
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="relative z-[1] flex items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-[var(--gray-800)]">
                 {showMore ? "Hide extra details" : "Add more details (optional)"}
               </p>
               <p className="text-xs text-[var(--gray-500)] mt-1 leading-relaxed">
-                Strongly recommended — the more vendors know (power, parking, age group, etc.), the faster they reply and the less back-and-forth after booking. You can also fill this in later; we&apos;ll remind you until it&apos;s done.
+                Strongly recommended — power, parking, age group, and more help vendors reply faster.
               </p>
             </div>
-            <span className={`text-[var(--violet-500)] flex-shrink-0 transition-transform ${showMore ? "rotate-90" : ""}`}>{Icons.next}</span>
+            <span className={`text-[var(--gray-400)] flex-shrink-0 transition-transform ${showMore ? "rotate-90" : ""}`}>{Icons.next}</span>
           </div>
         </button>
 
         {showMore && (
-          <div className="space-y-5 pt-1 pb-2">
+          <div className="clay-card !rounded-[24px] p-4 space-y-5 pb-2">
+            <div className="relative z-[1] space-y-5">
             <OptionalDetailsFields form={form} setField={setField} />
 
             {showPerDay && (
@@ -1039,6 +1402,7 @@ function EventForm({
                 ]}
               />
             </div>
+            </div>
           </div>
         )}
 
@@ -1048,7 +1412,7 @@ function EventForm({
         onBack={onBack}
         onSubmit={onSave}
         submitting={submitting}
-        nextLabel={submitting ? "Saving…" : "Next: finish your request"}
+        nextLabel={submitting ? "Saving…" : "Continue to request"}
       />
     </>
   );
@@ -1288,63 +1652,65 @@ function SendStep({
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-        <div className="rounded-xl border border-[var(--gray-100)] bg-[var(--gray-50)] px-4 py-3">
-          <p className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider">Event</p>
-          <p className="text-sm font-semibold text-[var(--gray-900)] mt-0.5 truncate">{event?.name}</p>
+      <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5 space-y-4">
+        <div className="clay-card !rounded-[22px] px-4 py-3.5">
+          <p className="relative z-[1] text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider">Event</p>
+          <p className="relative z-[1] text-sm font-semibold text-[var(--gray-900)] mt-0.5 truncate">{event?.name}</p>
         </div>
 
         {showNudge && !showOptionalEditor && (
-          <div className="rounded-xl border border-[var(--amber-200)] bg-[var(--amber-50)] px-4 py-3.5 space-y-3">
-            <div className="flex items-start gap-2.5">
+          <div className="clay-card !rounded-[22px] px-4 py-3.5 space-y-3">
+            <div className="relative z-[1] flex items-start gap-2.5">
               <span className="text-[var(--amber-600)] flex-shrink-0 mt-0.5">{Icons.warn}</span>
               <div>
-                <p className="text-sm font-semibold text-[var(--amber-900)]">Add venue details before you send</p>
-                <p className="text-xs text-[var(--amber-800)] mt-1 leading-relaxed">
-                  Strongly recommended — power, parking, age group, insurance, and similar info help vendors reply faster and cut down back-and-forth after you book. You can also add this later from your proposal or event page.
+                <p className="text-sm font-semibold text-[var(--gray-900)]">Add venue details before you send</p>
+                <p className="text-xs text-[var(--gray-600)] mt-1 leading-relaxed">
+                  Power, parking, age group, and insurance help vendors reply faster. You can also add this later.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setShowOptionalEditor(true)}
-              className="w-full h-10 rounded-xl bg-[var(--gray-900)] text-white text-xs font-semibold hover:bg-[var(--gray-700)] transition-colors"
+              className="relative z-[1] clay-login-submit w-full !h-10 text-xs font-semibold"
             >
-              Add details now
+              <span className="relative z-[1]">Add details now</span>
             </button>
           </div>
         )}
 
         {optionalSaved && !isOptionalSparse(form) && (
-          <div className="rounded-xl border border-[var(--mint-100)] bg-[var(--mint-50)] px-4 py-3 text-xs text-[var(--mint-700)] font-medium">
-            Venue details saved — vendors will see them with your request.
+          <div className="clay-chip rounded-[18px] px-4 py-3 text-xs text-[var(--gray-700)] font-medium">
+            <span className="relative z-[1]">Venue details saved — vendors will see them with your request.</span>
           </div>
         )}
 
         {showOptionalEditor && form && setEventField && (
-          <div className="rounded-xl border border-[var(--violet-200)] bg-white px-4 py-4 space-y-4">
-            <div>
+          <div className="clay-card !rounded-[24px] px-4 py-4 space-y-4">
+            <div className="relative z-[1]">
               <p className="text-sm font-semibold text-[var(--gray-900)]">Recommended event details</p>
               <p className="text-xs text-[var(--gray-500)] mt-1 leading-relaxed">
                 Filling these in now means fewer questions after the booking is confirmed.
               </p>
             </div>
-            <OptionalDetailsFields form={form} setField={setEventField} />
-            <div className="flex gap-2 pt-1">
+            <div className="relative z-[1]">
+              <OptionalDetailsFields form={form} setField={setEventField} />
+            </div>
+            <div className="relative z-[1] flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={saveOptionalDetails}
                 disabled={savingOptional}
-                className="flex-1 h-10 rounded-xl bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-600)] text-white text-xs font-semibold disabled:opacity-50"
+                className="clay-login-submit flex-1 !h-10 text-xs font-semibold disabled:opacity-50"
               >
-                {savingOptional ? "Saving…" : "Save details"}
+                <span className="relative z-[1]">{savingOptional ? "Saving…" : "Save details"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShowOptionalEditor(false)}
-                className="h-10 px-4 rounded-xl border border-[var(--gray-200)] text-[var(--gray-600)] text-xs font-semibold"
+                className="clay-btn !h-10 px-4 !rounded-[14px] text-xs font-semibold"
               >
-                Close
+                <span className="relative z-[1]">Close</span>
               </button>
             </div>
           </div>
@@ -1360,19 +1726,19 @@ function SendStep({
                 key={type.value}
                 type="button"
                 onClick={() => !locked && handleTypeChange(type.value)}
-                className="w-full flex items-start gap-3 px-3.5 py-3 rounded-xl border-2 text-left transition-all"
+                className={`clay-card w-full flex items-start gap-3 px-3.5 py-3 !rounded-[18px] text-left transition-all ${
+                  selected ? "!border-[var(--gray-900)]" : ""
+                }`}
                 style={{
-                  borderColor: selected ? "var(--violet-500)" : "var(--gray-200)",
-                  background: selected ? "var(--violet-50)" : "white",
                   opacity: locked ? 0.5 : 1,
                   cursor: locked ? "not-allowed" : "pointer",
                 }}
               >
-                <div className="flex-1 min-w-0">
-                  <p className={`text-sm font-semibold ${selected ? "text-[var(--violet-800)]" : "text-[var(--gray-800)]"}`}>
+                <div className="relative z-[1] flex-1 min-w-0">
+                  <p className={`text-sm font-semibold ${selected ? "text-[var(--gray-950)]" : "text-[var(--gray-800)]"}`}>
                     {type.label}
                   </p>
-                  <p className={`text-xs mt-0.5 ${selected ? "text-[var(--violet-500)]" : "text-[var(--gray-400)]"}`}>
+                  <p className="text-xs mt-0.5 text-[var(--gray-500)]">
                     {locked ? "Connect Stripe to enable this option" : type.description}
                   </p>
                 </div>
@@ -1570,7 +1936,7 @@ export default function ProposalModal({
   const isLoggedIn = Boolean(user);
 
   const [authGateOpen, setAuthGateOpen] = useState(false);
-  const [step, setStep] = useState("choose");
+  const [step, setStep] = useState("path");
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [myEvents, setMyEvents] = useState([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
@@ -1630,7 +1996,7 @@ export default function ProposalModal({
 
   useEffect(() => {
     if (!isOpen) {
-      setStep("choose");
+      setStep("path");
       setSelectedEvent(null);
       setForm(INITIAL_FORM);
       setDailySchedule([]);
@@ -1659,7 +2025,8 @@ export default function ProposalModal({
       message: resumeDraft.message || "",
       messageEdited: Boolean(resumeDraft.messageEdited),
     });
-    setStep("send");
+    // Quick-message resumes skip the long booking form
+    setStep(resumeDraft.inquiryPath === "quick" ? "quick" : "send");
     setAuthGateOpen(false);
   }, [isOpen, resumeDraft, vendor?.id, isLoggedIn]);
 
@@ -1726,6 +2093,23 @@ export default function ProposalModal({
     setStep("send");
   }
 
+  function goToBookingStep(nextStep) {
+    setError(null);
+    if (nextStep === "send") {
+      if (!selectedEvent) {
+        setError("Pick or create an event first, then finish your request.");
+        setStep("choose");
+        return;
+      }
+      setStep("send");
+      return;
+    }
+    // Combined Event step: return to pick screen (or keep editing form if mid-create)
+    if (nextStep === "event") {
+      setStep(createdEventInFlow && !selectedEvent?.id ? "create" : "choose");
+    }
+  }
+
   function continueAsGuestWithLocalEvent() {
     setSelectedEvent(buildLocalEventFromForm(form));
     setCreatedEventInFlow(true);
@@ -1747,7 +2131,7 @@ export default function ProposalModal({
       const eventRes = await createEvent(buildEventPayload(form, dailySchedule));
       const saved = eventRes?.event ?? eventRes;
       const eventId = saved?.id;
-      setSelectedEvent({
+      const nextSelected = {
         id: eventId,
         name: saved?.name || form.name.trim(),
         startDate: saved?.startDate || saved?.start_date || `${form.startDate}T${form.startTime}:00`,
@@ -1755,7 +2139,15 @@ export default function ProposalModal({
         location: saved?.location || `${form.eventCity.trim()}, ${form.eventState.toUpperCase()} ${form.eventPostalCode.trim()}`,
         streetAddress: saved?.streetAddress || saved?.street_address || form.streetAddress.trim(),
         attendees: saved?.attendees ?? (Number(form.attendees) || 0),
-      });
+      };
+      setSelectedEvent(nextSelected);
+      // Keep the new event in the pick list when they come back / switch
+      if (eventId) {
+        setMyEvents((prev) => {
+          const without = prev.filter((e) => String(e.id) !== String(eventId));
+          return [nextSelected, ...without];
+        });
+      }
       setCreatedEventInFlow(true);
       setStep("send");
     } catch (err) {
@@ -1780,14 +2172,50 @@ export default function ProposalModal({
   const marketplaceBookable = isVendorMarketplaceBookable(vendor);
   const vendorInitial = vendor?.name?.charAt(0)?.toUpperCase() || "V";
   const progressStep = authGateOpen ? "send" : step;
-  const headerTitle = STEP_META[progressStep]?.title ?? STEP_META.choose.title;
+  const headerTitle = STEP_META[progressStep]?.title ?? STEP_META.path.title;
   const headerSubtitle = STEP_META[progressStep]?.subtitle;
   const showProgress =
     marketplaceBookable &&
     (authGateOpen || step === "choose" || step === "create" || step === "send");
+  const showHeaderSubtitle =
+    progressStep === "quick" ||
+    progressStep === "create" ||
+    progressStep === "send" ||
+    progressStep === "choose";
+  const showPathPopup = marketplaceBookable && !authGateOpen && step === "path";
+
+  // Soften copy now that Event + Details are one step
+  const eventStepTitle =
+    step === "create" ? STEP_META.create.title : STEP_META.choose.title;
+  const eventStepSubtitle =
+    step === "create" ? STEP_META.create.subtitle : STEP_META.choose.subtitle;
+  const displayTitle =
+    step === "choose" || step === "create" ? eventStepTitle : headerTitle;
+  const displaySubtitle =
+    step === "choose" || step === "create" ? eventStepSubtitle : headerSubtitle;
+
+  // First screen: centered popup they can dismiss
+  if (showPathPopup) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-fade-in-overlay"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+        <PathChoicePopup
+          vendorName={vendor?.name}
+          vendorInitial={vendorInitial}
+          onQuick={() => { setError(null); setStep("quick"); }}
+          onFullDetails={() => { setError(null); setStep("choose"); }}
+          onClose={onClose}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-50 flex justify-end clay-home-experiment">
       {/* Overlay */}
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-[2px] animate-fade-in-overlay"
@@ -1795,35 +2223,38 @@ export default function ProposalModal({
       />
 
       {/* Drawer panel */}
-      <div className="relative flex flex-col w-full sm:w-[440px] h-full bg-[var(--surface)] shadow-2xl animate-slide-in-right">
+      <div className="relative flex flex-col w-full sm:w-[440px] h-full bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] shadow-2xl animate-slide-in-right border-l border-white/60">
 
         {/* Header */}
-        <div className="flex-shrink-0 px-6 pt-6 pb-4 border-b border-[var(--gray-100)]">
+        <div className="flex-shrink-0 px-6 pt-6 pb-4 border-b border-white/50 bg-white/50 backdrop-blur-md">
           <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-xl flex-shrink-0 flex items-center justify-center text-white font-bold text-sm shadow-sm"
-              style={{ background: "var(--gradient-vendor)" }}
-            >
-              {vendorInitial}
+            <div className="clay-chip w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center text-[var(--gray-800)] font-bold text-sm">
+              <span className="relative z-[1]">{vendorInitial}</span>
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider truncate">{vendor?.name}</p>
-              <h2 className="text-base font-bold text-[var(--gray-900)] leading-tight truncate mt-0.5">{headerTitle}</h2>
+              <h2 className="text-base font-bold text-[var(--gray-900)] leading-tight truncate mt-0.5">{displayTitle}</h2>
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full hover:bg-[var(--gray-100)] flex items-center justify-center transition-colors flex-shrink-0 text-[var(--gray-400)] hover:text-[var(--gray-700)]"
+              className="clay-btn w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-[var(--gray-500)]"
               aria-label="Close"
             >
-              {Icons.close}
+              <span className="relative z-[1]">{Icons.close}</span>
             </button>
           </div>
 
-          {headerSubtitle && (progressStep === "create" || progressStep === "send" || progressStep === "choose") && (
-            <p className="text-xs text-[var(--gray-400)] mt-3">{headerSubtitle}</p>
+          {displaySubtitle && showHeaderSubtitle && (
+            <p className="text-xs text-[var(--gray-500)] mt-3 leading-relaxed">{displaySubtitle}</p>
           )}
 
-          {showProgress && <BookingProgressDots step={progressStep} />}
+          {showProgress && (
+            <BookingProgressDots
+              step={progressStep}
+              canOpenSend={Boolean(selectedEvent)}
+              onSelectStep={goToBookingStep}
+            />
+          )}
         </div>
 
         {/* Step content */}
@@ -1840,15 +2271,44 @@ export default function ProposalModal({
                   : `/store/${vendor.id}?resume_booking=1`
               }
             />
+          ) : step === "quick" ? (
+            <QuickMessageStep
+              key={sendDraft?.message ? `quick-${sendDraft.message}` : "quick-fresh"}
+              vendor={vendor}
+              initialMessage={resumeDraft?.inquiryPath === "quick" ? (sendDraft?.message || "") : ""}
+              isLoggedIn={isLoggedIn}
+              onBack={() => { setError(null); setStep("path"); }}
+              onClose={onClose}
+              onNeedAuth={handleNeedAuth}
+              router={router}
+            />
           ) : step === "choose" ? (
             <ChooseStep
               myEvents={myEvents}
               loadingEvents={loadingEvents}
               selectedEvent={selectedEvent}
               onSelect={setSelectedEvent}
-              onCreateNew={() => { setSelectedEvent(null); setStep("create"); }}
+              onCreateNew={() => { setSelectedEvent(null); setError(null); setStep("create"); }}
               onContinue={handleContinueExisting}
               onImportUrl={handleImportUrl}
+              onBack={() => { setError(null); setStep("path"); }}
+              onEditDetails={
+                createdEventInFlow || Boolean(form?.name?.trim())
+                  ? () => {
+                      setError(null);
+                      setStep("create");
+                    }
+                  : undefined
+              }
+              onSwitchEvent={() => {
+                setError(null);
+                setSelectedEvent(null);
+                setForm(INITIAL_FORM);
+                setDailySchedule([]);
+                setCreatedEventInFlow(false);
+                setSendDraft(null);
+              }}
+              error={error}
             />
           ) : step === "create" ? (
             <EventForm
