@@ -285,7 +285,7 @@ function VendorCard({ vendor, index, eventId }) {
 
           <VendorRatingBadge vendor={vendor} />
 
-          <div className="absolute bottom-2 right-2 z-10 w-9 h-9 rounded-full border-2 border-white shadow-md overflow-hidden bg-[var(--violet-100)]">
+          <div className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 z-10 w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14 rounded-full border-2 border-white shadow-md overflow-hidden bg-[var(--violet-100)]">
             {vendor.profileImage ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -295,7 +295,7 @@ function VendorCard({ vendor, index, eventId }) {
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
-                <svg className="w-5 h-5 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
               </div>
