@@ -15,10 +15,10 @@ function safeRedirectPath(value) {
   return value;
 }
 
-const recaptchaEnabled =
+const recaptchaConfigured =
   process.env.NEXT_PUBLIC_DISABLE_RECAPTCHA !== "true" &&
   !!process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-const ReCAPTCHA = recaptchaEnabled ? require("react-google-recaptcha").default : null;
+const ReCAPTCHA = recaptchaConfigured ? require("react-google-recaptcha").default : null;
 
 
 export default function LoginPage() {
@@ -34,7 +34,18 @@ export default function LoginPage() {
   const [resending, setResending] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [allowRedirect, setAllowRedirect] = useState(true);
+  // pending → widget loading; ready → checkbox available; failed → don't block sign-in
+  const [captchaStatus, setCaptchaStatus] = useState(recaptchaConfigured ? "pending" : "skipped");
   const recaptchaRef = useRef(null);
+  const captchaRequired = captchaStatus === "ready";
+
+  useEffect(() => {
+    if (!recaptchaConfigured) return undefined;
+    const timer = window.setTimeout(() => {
+      setCaptchaStatus((current) => (current === "pending" ? "failed" : current));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!user || !allowRedirect) return;
@@ -77,9 +88,9 @@ export default function LoginPage() {
     const email = formData.get("email");
     const password = formData.get("password");
 
-    // Get reCAPTCHA token (only required when enabled)
-    const recaptchaToken = recaptchaEnabled ? recaptchaRef.current?.getValue() : null;
-    if (recaptchaEnabled && !recaptchaToken) {
+    // Only require a token when the checkbox actually loaded on screen
+    const recaptchaToken = captchaRequired ? recaptchaRef.current?.getValue() : null;
+    if (captchaRequired && !recaptchaToken) {
       setError("Please complete the reCAPTCHA verification");
       setLoading(false);
       return;
@@ -121,7 +132,7 @@ export default function LoginPage() {
     } catch (err) {
       console.error("Login error:", err);
       // Reset reCAPTCHA on error
-      if (recaptchaEnabled) recaptchaRef.current?.reset();
+      if (captchaRequired) recaptchaRef.current?.reset();
 
       // Check if email not verified
       if (err?.details?.email_not_verified) {
@@ -156,9 +167,8 @@ export default function LoginPage() {
     setShowConfetti(false);
     setAllowRedirect(false);
 
-    // Get reCAPTCHA token (only required when enabled)
-    const recaptchaToken = recaptchaEnabled ? recaptchaRef.current?.getValue() : null;
-    if (recaptchaEnabled && !recaptchaToken) {
+    const recaptchaToken = captchaRequired ? recaptchaRef.current?.getValue() : null;
+    if (captchaRequired && !recaptchaToken) {
       setError("Please complete the reCAPTCHA verification");
       setLoading(false);
       return;
@@ -171,8 +181,7 @@ export default function LoginPage() {
       setTimeout(() => setAllowRedirect(true), 900);
     } catch (err) {
       console.error(err);
-      // Reset reCAPTCHA on error
-      if (recaptchaEnabled) recaptchaRef.current?.reset();
+      if (captchaRequired) recaptchaRef.current?.reset();
       setError("Demo login failed");
       setLoading(false);
     }
@@ -279,11 +288,13 @@ export default function LoginPage() {
               />
             </div>
 
-            {recaptchaEnabled && (
-              <div className="flex justify-center py-2">
+            {recaptchaConfigured && captchaStatus !== "failed" && (
+              <div className="flex justify-center py-2 overflow-visible min-h-[78px]">
                 <ReCAPTCHA
                   ref={recaptchaRef}
                   sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+                  asyncScriptOnLoad={() => setCaptchaStatus("ready")}
+                  onErrored={() => setCaptchaStatus("failed")}
                 />
               </div>
             )}

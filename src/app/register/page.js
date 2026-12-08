@@ -14,10 +14,10 @@ function safeRedirectPath(value) {
   return value;
 }
 
-const recaptchaEnabled =
+const recaptchaConfigured =
   process.env.NEXT_PUBLIC_DISABLE_RECAPTCHA !== "true" &&
   !!process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-const ReCAPTCHA = recaptchaEnabled ? require("react-google-recaptcha").default : null;
+const ReCAPTCHA = recaptchaConfigured ? require("react-google-recaptcha").default : null;
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -36,7 +36,17 @@ export default function RegisterPage() {
   const [signupEmail, setSignupEmail] = useState("");
   const [resending, setResending] = useState(false);
   const [resendStatus, setResendStatus] = useState(null); // null | "sent" | "error"
+  const [captchaStatus, setCaptchaStatus] = useState(recaptchaConfigured ? "pending" : "skipped");
   const recaptchaRef = useRef(null);
+  const captchaRequired = captchaStatus === "ready";
+
+  useEffect(() => {
+    if (!recaptchaConfigured) return undefined;
+    const timer = window.setTimeout(() => {
+      setCaptchaStatus((current) => (current === "pending" ? "failed" : current));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (roleParam === "coordinator" || roleParam === "vendor" || roleParam === "customer") {
@@ -77,9 +87,8 @@ export default function RegisterPage() {
       return;
     }
 
-    // Get reCAPTCHA token (only required when enabled)
-    const recaptchaToken = recaptchaEnabled ? recaptchaRef.current?.getValue() : null;
-    if (recaptchaEnabled && !recaptchaToken) {
+    const recaptchaToken = captchaRequired ? recaptchaRef.current?.getValue() : null;
+    if (captchaRequired && !recaptchaToken) {
       setError("Please complete the reCAPTCHA verification");
       setLoading(false);
       return;
@@ -107,7 +116,7 @@ export default function RegisterPage() {
     } catch (err) {
       console.error("Registration error:", err);
       // Reset reCAPTCHA on error
-      if (recaptchaEnabled) recaptchaRef.current?.reset();
+      if (captchaRequired) recaptchaRef.current?.reset();
 
       // Display backend or network errors if available
       if (err?.details?.errors && Array.isArray(err.details.errors)) {
@@ -376,11 +385,13 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {recaptchaEnabled && (
-              <div className="flex justify-center py-2">
+            {recaptchaConfigured && captchaStatus !== "failed" && (
+              <div className="flex justify-center py-2 overflow-visible min-h-[78px]">
                 <ReCAPTCHA
                   ref={recaptchaRef}
                   sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+                  asyncScriptOnLoad={() => setCaptchaStatus("ready")}
+                  onErrored={() => setCaptchaStatus("failed")}
                 />
               </div>
             )}

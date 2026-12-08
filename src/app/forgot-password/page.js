@@ -1,29 +1,38 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { api } from "../../services/api";
 
-const recaptchaEnabled =
+const recaptchaConfigured =
   process.env.NEXT_PUBLIC_DISABLE_RECAPTCHA !== "true" &&
   !!process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-const ReCAPTCHA = recaptchaEnabled ? require("react-google-recaptcha").default : null;
+const ReCAPTCHA = recaptchaConfigured ? require("react-google-recaptcha").default : null;
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+  const [captchaStatus, setCaptchaStatus] = useState(recaptchaConfigured ? "pending" : "skipped");
   const recaptchaRef = useRef(null);
+  const captchaRequired = captchaStatus === "ready";
+
+  useEffect(() => {
+    if (!recaptchaConfigured) return undefined;
+    const timer = window.setTimeout(() => {
+      setCaptchaStatus((current) => (current === "pending" ? "failed" : current));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    // Get reCAPTCHA token (only required when enabled)
-    const recaptchaToken = recaptchaEnabled ? recaptchaRef.current?.getValue() : null;
-    if (recaptchaEnabled && !recaptchaToken) {
+    const recaptchaToken = captchaRequired ? recaptchaRef.current?.getValue() : null;
+    if (captchaRequired && !recaptchaToken) {
       setError("Please complete the reCAPTCHA verification");
       setLoading(false);
       return;
@@ -77,7 +86,7 @@ export default function ForgotPasswordPage() {
                 onClick={() => {
                   setSuccess(false);
                   setEmail("");
-                  if (recaptchaEnabled) recaptchaRef.current?.reset();
+                  if (captchaRequired) recaptchaRef.current?.reset();
                 }}
                 className="btn btn-outline w-full"
               >
@@ -103,61 +112,57 @@ export default function ForgotPasswordPage() {
       </div>
       
       <div className="relative max-w-md w-full">
-        {/* Card */}
         <div className="bg-white rounded-[var(--radius-3xl)] shadow-[var(--shadow-xl)] p-8 border border-[var(--gray-100)]">
-          {/* Header */}
+          {/* Logo */}
           <div className="text-center mb-8">
             <Link href="/" className="inline-block">
-              <h1 className="font-display text-3xl tracking-tight text-gradient-primary">
+              <span className="font-display text-3xl tracking-tight text-gradient-primary">
                 vehndr
-              </h1>
+              </span>
             </Link>
-            <h2 className="mt-3 text-xl font-semibold text-[var(--gray-900)]">Forgot your password?</h2>
+            <h2 className="mt-3 text-xl font-semibold text-[var(--gray-900)]">Forgot password?</h2>
             <p className="mt-1 text-sm text-[var(--gray-500)]">
-              No worries! Enter your email and we&apos;ll send you reset instructions.
+              Enter your email and we&apos;ll send reset instructions
             </p>
           </div>
 
-          {/* Error Message */}
           {error && (
-            <div className="mb-6 p-3 bg-red-50 border border-red-100 text-[var(--error)] text-sm rounded-[var(--radius-lg)] text-center flex items-center justify-center gap-2">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="12" y1="8" x2="12" y2="12"/>
-                <line x1="12" y1="16" x2="12.01" y2="16"/>
-              </svg>
+            <div className="mb-6 p-3 bg-red-50 border border-red-100 text-[var(--error)] text-sm rounded-[var(--radius-lg)] text-center">
               {error}
             </div>
           )}
 
-          {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
                 Email Address
               </label>
               <div className="relative">
-                <svg className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--gray-400)]" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                  <polyline points="22,6 12,13 2,6"/>
-                </svg>
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                    <polyline points="22,6 12,13 2,6"/>
+                  </svg>
+                </div>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="input pl-12"
+                  className="input pl-10"
                   placeholder="you@example.com"
                   style={{ fontSize: '16px' }}
                 />
               </div>
             </div>
 
-            {recaptchaEnabled && (
-              <div className="flex justify-center py-2">
+            {recaptchaConfigured && captchaStatus !== "failed" && (
+              <div className="flex justify-center py-2 overflow-visible min-h-[78px]">
                 <ReCAPTCHA
                   ref={recaptchaRef}
                   sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
+                  asyncScriptOnLoad={() => setCaptchaStatus("ready")}
+                  onErrored={() => setCaptchaStatus("failed")}
                 />
               </div>
             )}
