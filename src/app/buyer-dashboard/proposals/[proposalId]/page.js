@@ -11,7 +11,7 @@ import { addMarketplaceTip, confirmMarketplaceTip, fetchMarketplaceTaxQuote } fr
 import TipSelector from "../../../../components/TipSelector";
 import CancelBookingModal from "../../../../components/CancelBookingModal";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
-import { marketplaceBreakdown } from "../../../../utils/marketplacePricing";
+import { marketplaceBreakdown, vendorBoothBreakdown } from "../../../../utils/marketplacePricing";
 import { formatSalesTaxLabel, vendorTaxOptions } from "../../../../utils/salesTaxRates";
 import {
   WALLET_FIRST_PAYMENT_METHOD_ORDER,
@@ -292,10 +292,9 @@ function PricingCard({ offer, tipCents, booking, coordinatorType, vendor, inquir
 // ─── EC earnings card (charges_fees: vendor pays booth fee) ──────────────────
 
 function ECEarningsCard({ offer }) {
-  // Mirrors the backend `MarketplacePricing.breakdown` used by create_vendor_payment_intent:
-  // the vendor is charged base + service fee (10%) + tax; the EC receives base − VEHNDR
-  // fee (10%) − Stripe processing fee (deducted via the Connect application fee).
-  const pricing = marketplaceBreakdown(offer.totalPriceCents);
+  // Booth path: vendor pays booth + VEHNDR fee + tax; organizer payout is booth − VEHNDR
+  // recipient fee − Stripe (same Connect pattern as cash bookings).
+  const pricing = vendorBoothBreakdown(offer.totalPriceCents);
 
   return (
     <div className="bg-white rounded-2xl overflow-hidden animate-spring-up" style={{ boxShadow: "var(--shadow-card)" }}>
@@ -307,7 +306,7 @@ function ECEarningsCard({ offer }) {
       <div className="px-4 sm:px-6 py-5">
         <p className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-1">You receive</p>
         <p className="text-[40px] font-bold leading-none tracking-tight" style={{ color: "var(--mint-700)" }}>
-          {fmtC(pricing.recipientPayoutCents)}
+          {fmtC(pricing.ecPayoutCents)}
         </p>
 
         {/* What lands in the EC's account */}
@@ -316,19 +315,19 @@ function ECEarningsCard({ offer }) {
           <div className="space-y-2.5">
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-500)]">Vending fee</span>
-              <span className="font-medium text-[var(--gray-800)]">{fmtC(pricing.subtotalCents)}</span>
+              <span className="font-medium text-[var(--gray-800)]">{fmtC(pricing.baseCents)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-500)]">VEHNDR fee (10%)</span>
-              <span className="font-medium text-red-400">−{fmtC(pricing.recipientFeeCents)}</span>
+              <span className="font-medium text-red-400">−{fmtC(pricing.ecRecipientFeeCents)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-[var(--gray-500)]">Processing fee</span>
+              <span className="text-[var(--gray-500)]">Processing fee (2.9% + $0.30)</span>
               <span className="font-medium text-red-400">−{fmtC(pricing.stripeFeeCents)}</span>
             </div>
             <div className="flex justify-between text-sm pt-2.5 border-t border-[var(--gray-100)]">
               <span className="font-semibold text-[var(--gray-700)]">You receive</span>
-              <span className="font-bold" style={{ color: "var(--mint-700)" }}>{fmtC(pricing.recipientPayoutCents)}</span>
+              <span className="font-bold" style={{ color: "var(--mint-700)" }}>{fmtC(pricing.ecPayoutCents)}</span>
             </div>
           </div>
         </div>

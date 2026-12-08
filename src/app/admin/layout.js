@@ -16,75 +16,105 @@ export default function AdminLayout({ children }) {
   );
 }
 
+const NAV_GROUPS = [
+  {
+    label: "Home",
+    items: [{ href: "/admin", label: "Dashboard", icon: DashboardIcon }],
+  },
+  {
+    label: "People",
+    items: [
+      { href: "/admin/users", label: "Users", icon: UsersIcon },
+      { href: "/admin/vendors", label: "Vendors", icon: VendorsIcon },
+    ],
+  },
+  {
+    label: "Sales",
+    items: [{ href: "/admin/orders", label: "Orders", icon: OrdersIcon }],
+  },
+  {
+    label: "Setup",
+    items: [
+      { href: "/admin/vendor-categories", label: "Categories", icon: CategoriesIcon },
+      { href: "/admin/fees", label: "Fees", icon: FeesIcon },
+    ],
+  },
+];
+
+const FLAT_NAV = NAV_GROUPS.flatMap((group) => group.items);
+
+function isNavActive(pathname, href) {
+  return pathname === href || (href !== "/admin" && pathname.startsWith(href));
+}
+
 function AdminLayoutInner({ children }) {
   const pathname = usePathname();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const { timezone, setTimezone } = useAdminTimezone();
 
-  const navItems = [
-    { href: "/admin", label: "Dashboard", icon: DashboardIcon },
-    { href: "/admin/users", label: "Users", icon: UsersIcon },
-    { href: "/admin/vendors", label: "Vendors", icon: VendorsIcon },
-    { href: "/admin/vendor-categories", label: "Categories", icon: CategoriesIcon },
-    { href: "/admin/orders", label: "Orders", icon: OrdersIcon },
-    { href: "/admin/fees", label: "Fees", icon: FeesIcon },
-  ];
-
   return (
-    <div className="min-h-screen bg-[var(--background)]">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 transition-[width] duration-200 ${
           isSidebarCollapsed ? "md:w-20" : "md:w-64"
         }`}
       >
-        <div className="flex-1 flex flex-col min-h-0 bg-[var(--gray-900)]">
+        <div className="flex-1 flex flex-col min-h-0 m-3 clay-card !rounded-[28px] overflow-hidden bg-white/90">
           <div className="flex-1 flex flex-col pt-5 pb-4 overflow-y-auto">
             <div
-              className={`flex items-center flex-shrink-0 px-3 ${
+              className={`flex items-center flex-shrink-0 px-4 ${
                 isSidebarCollapsed ? "justify-center" : "justify-start"
               }`}
             >
               <Link
                 href="/admin"
-                className={`text-white font-bold ${isSidebarCollapsed ? "text-lg" : "text-xl"}`}
+                className={`font-bold text-[var(--foreground)] ${isSidebarCollapsed ? "text-lg" : "text-xl"}`}
                 title="Vehndr Admin"
               >
                 {isSidebarCollapsed ? "VA" : "Vehndr Admin"}
               </Link>
             </div>
-            <nav className="mt-8 flex-1 space-y-1 px-2">
-              {navItems.map((item) => {
-                const isActive = pathname === item.href ||
-                  (item.href !== "/admin" && pathname.startsWith(item.href));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    title={isSidebarCollapsed ? item.label : undefined}
-                    className={`group flex items-center py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                      isActive
-                        ? "bg-[var(--violet-600)] text-white"
-                        : "text-[var(--gray-300)] hover:bg-[var(--gray-800)] hover:text-white"
-                    } ${isSidebarCollapsed ? "justify-center px-2" : "px-3"} ${
-                      isSidebarCollapsed ? "" : "text-sm"
-                    }`}
-                  >
-                    <item.icon
-                      className={`h-5 w-5 ${isActive ? "text-white" : "text-[var(--gray-400)] group-hover:text-white"} ${
-                        isSidebarCollapsed ? "" : "mr-3"
-                      }`}
-                    />
-                    {!isSidebarCollapsed && item.label}
-                  </Link>
-                );
-              })}
+
+            <nav className="mt-6 flex-1 space-y-4 px-2">
+              {NAV_GROUPS.map((group) => (
+                <div key={group.label}>
+                  {!isSidebarCollapsed && (
+                    <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--gray-400)]">
+                      {group.label}
+                    </p>
+                  )}
+                  <div className="space-y-1">
+                    {group.items.map((item) => {
+                      const active = isNavActive(pathname, item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          title={isSidebarCollapsed ? item.label : undefined}
+                          className={`group flex items-center py-2.5 text-sm font-semibold rounded-2xl transition-colors ${
+                            active
+                              ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                              : "text-[var(--gray-600)] hover:bg-white/70 hover:text-[var(--foreground)]"
+                          } ${isSidebarCollapsed ? "justify-center px-2" : "px-3"}`}
+                        >
+                          <item.icon
+                            className={`h-5 w-5 ${
+                              active ? "text-white" : "text-[var(--gray-400)] group-hover:text-[var(--foreground)]"
+                            } ${isSidebarCollapsed ? "" : "mr-3"}`}
+                          />
+                          {!isSidebarCollapsed && item.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
 
-            {/* Timezone Picker */}
             {!isSidebarCollapsed && (
               <div className="px-3 pb-2 mt-4">
-                <div className="border-t border-[var(--gray-800)] pt-4">
+                <div className="border-t border-[var(--gray-100)] pt-4">
                   <p className="text-xs font-medium text-[var(--gray-500)] uppercase tracking-wider mb-2 flex items-center gap-1.5">
                     <ClockIcon className="w-3.5 h-3.5" />
                     Timezone
@@ -92,14 +122,13 @@ function AdminLayoutInner({ children }) {
                   <select
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full px-2 py-1.5 text-xs bg-[var(--gray-800)] text-[var(--gray-200)] border border-[var(--gray-700)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--violet-500)] focus:border-[var(--violet-500)] cursor-pointer"
+                    className="w-full px-2.5 py-2 text-xs bg-white text-[var(--gray-700)] border border-[var(--gray-200)] rounded-xl focus:outline-none focus:ring-2 focus:ring-black/10 cursor-pointer"
                   >
                     {TIMEZONE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
                       </option>
                     ))}
-                    {/* If browser tz isn't in our list, add it as an option */}
                     {!TIMEZONE_OPTIONS.find((o) => o.value === timezone) && (
                       <option value={timezone}>{timezone}</option>
                     )}
@@ -108,15 +137,16 @@ function AdminLayoutInner({ children }) {
               </div>
             )}
           </div>
+
           <div
-            className={`flex-shrink-0 flex border-t border-[var(--gray-800)] ${
+            className={`flex-shrink-0 flex border-t border-[var(--gray-100)] ${
               isSidebarCollapsed ? "justify-center p-3" : "p-4"
             }`}
           >
             <Link
               href="/"
               title={isSidebarCollapsed ? "Back to Vehndr" : undefined}
-              className={`flex items-center text-[var(--gray-400)] hover:text-white text-sm ${
+              className={`flex items-center text-[var(--gray-500)] hover:text-[var(--foreground)] text-sm font-medium ${
                 isSidebarCollapsed ? "justify-center" : ""
               }`}
             >
@@ -134,12 +164,11 @@ function AdminLayoutInner({ children }) {
         </div>
       </aside>
 
-      {/* Desktop Sidebar Toggle */}
       <button
         type="button"
         onClick={() => setIsSidebarCollapsed((current) => !current)}
-        className="hidden md:flex fixed top-6 -translate-x-1/2 z-40 h-9 w-9 items-center justify-center rounded-full border border-[var(--gray-700)] bg-[var(--gray-900)] text-[var(--gray-200)] hover:text-white hover:border-[var(--gray-500)] shadow-lg transition-[left,border-color,color] duration-200"
-        style={{ left: isSidebarCollapsed ? "5rem" : "16rem" }}
+        className="hidden md:flex fixed top-8 -translate-x-1/2 z-40 h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-white text-[var(--gray-700)] hover:text-black shadow-[0_8px_20px_rgba(40,35,30,0.12)] transition-[left,color] duration-200"
+        style={{ left: isSidebarCollapsed ? "5.75rem" : "17.75rem" }}
         aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
@@ -147,53 +176,61 @@ function AdminLayoutInner({ children }) {
       </button>
 
       {/* Mobile Header */}
-      <div className="md:hidden bg-[var(--gray-900)] text-white px-4 py-3 flex items-center justify-between">
-        <Link href="/admin" className="text-lg font-bold">
-          Vehndr Admin
-        </Link>
-        <div className="flex items-center gap-3">
-          {/* Mobile timezone picker */}
-          <select
-            value={timezone}
-            onChange={(e) => setTimezone(e.target.value)}
-            className="text-xs bg-[var(--gray-800)] text-[var(--gray-200)] border border-[var(--gray-700)] rounded px-1.5 py-1 focus:outline-none max-w-[120px]"
-          >
-            {TIMEZONE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-            {!TIMEZONE_OPTIONS.find((o) => o.value === timezone) && (
-              <option value={timezone}>{timezone}</option>
-            )}
-          </select>
-          <Link href="/" className="text-[var(--gray-400)] hover:text-white text-sm">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 17l-5-5m0 0l5-5m-5 5h12" />
-            </svg>
+      <div className="md:hidden sticky top-0 z-40 px-3 pt-3">
+        <div className="clay-card !rounded-[22px] px-4 py-3 flex items-center justify-between bg-white/90">
+          <Link href="/admin" className="text-lg font-bold text-[var(--foreground)]">
+            Vehndr Admin
           </Link>
+          <div className="flex items-center gap-2">
+            <select
+              value={timezone}
+              onChange={(e) => setTimezone(e.target.value)}
+              className="text-xs bg-white text-[var(--gray-700)] border border-[var(--gray-200)] rounded-lg px-1.5 py-1 focus:outline-none max-w-[120px]"
+            >
+              {TIMEZONE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+              {!TIMEZONE_OPTIONS.find((o) => o.value === timezone) && (
+                <option value={timezone}>{timezone}</option>
+              )}
+            </select>
+            <Link href="/" className="text-[var(--gray-500)] hover:text-[var(--foreground)]">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 17l-5-5m0 0l5-5m-5 5h12" />
+              </svg>
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* Mobile Bottom Navigation */}
       <div
-        className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[var(--gray-200)] z-50"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)" }}
       >
-        <nav className="flex justify-around pt-2 pb-1">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href ||
-              (item.href !== "/admin" && pathname.startsWith(item.href));
+        <nav className="clay-card !rounded-[24px] flex justify-around pt-2 pb-1.5 bg-white/95">
+          {FLAT_NAV.map((item) => {
+            const active = isNavActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center px-2 py-1 min-w-0 ${
-                  isActive ? "text-[var(--violet-600)]" : "text-[var(--gray-500)]"
+                className={`flex flex-col items-center px-1.5 py-1 min-w-0 ${
+                  active ? "text-black" : "text-[var(--gray-400)]"
                 }`}
               >
-                <item.icon className="h-6 w-6 flex-shrink-0" />
-                <span className="text-[10px] leading-tight mt-1 truncate max-w-[64px]">{item.label}</span>
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                    active ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] text-white" : ""
+                  }`}
+                >
+                  <item.icon className="h-5 w-5 flex-shrink-0" />
+                </span>
+                <span className="text-[10px] leading-tight mt-1 truncate max-w-[58px] font-medium">
+                  {item.label}
+                </span>
               </Link>
             );
           })}
@@ -206,7 +243,7 @@ function AdminLayoutInner({ children }) {
           isSidebarCollapsed ? "md:pl-20" : "md:pl-64"
         }`}
       >
-        <main className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+        <main className="flex-1 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] md:pb-0">
           {children}
         </main>
       </div>

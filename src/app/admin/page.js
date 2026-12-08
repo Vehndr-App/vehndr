@@ -66,6 +66,60 @@ function formatPercentDelta(value, baselineLabel = "previous period") {
   return `${sign}${value.toFixed(1)}% vs ${baselineLabel}`;
 }
 
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function formatMonthLabel(dateStr) {
+  if (!dateStr) return "";
+  const [year, month] = String(dateStr).split("-");
+  const monthIndex = Number(month) - 1;
+  if (!year || Number.isNaN(monthIndex) || monthIndex < 0 || monthIndex > 11) return String(dateStr);
+  return `${MONTH_LABELS[monthIndex]} '${year.slice(-2)}`;
+}
+
+/** Roll daily growth points into one point per calendar month (works with current prod API too). */
+function toMonthlyUserGrowth(points) {
+  if (!Array.isArray(points) || points.length === 0) return [];
+
+  const byMonth = new Map();
+  for (const point of points) {
+    const raw = String(point.date || "");
+    const [year, month] = raw.split("-");
+    if (!year || !month) continue;
+    const key = `${year}-${month}-01`;
+    const existing = byMonth.get(key) || { date: key, newUsers: 0, totalUsers: 0 };
+    existing.newUsers += Number(point.newUsers || 0);
+    existing.totalUsers = Number(point.totalUsers || existing.totalUsers || 0);
+    byMonth.set(key, existing);
+  }
+
+  return Array.from(byMonth.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function toMonthlyRevenue(points) {
+  if (!Array.isArray(points) || points.length === 0) return [];
+
+  const byMonth = new Map();
+  for (const point of points) {
+    const raw = String(point.date || "");
+    const [year, month] = raw.split("-");
+    if (!year || !month) continue;
+    const key = `${year}-${month}-01`;
+    const existing = byMonth.get(key) || { date: key, revenue: 0, revenueCents: 0 };
+    existing.revenue += Number(point.revenue || 0);
+    existing.revenueCents += Number(point.revenueCents || 0);
+    byMonth.set(key, existing);
+  }
+
+  return Array.from(byMonth.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function formatDayLabel(dateStr) {
+  if (!dateStr) return "";
+  const [, month, day] = String(dateStr).split("-");
+  if (!month || !day) return String(dateStr);
+  return `${Number(month)}/${Number(day)}`;
+}
+
 function getLaunchPalette(darkMode) {
   if (darkMode) {
     return {
@@ -202,11 +256,13 @@ export default function AdminDashboardPage() {
       const [statsRes, revenueRes, userGrowthRes] = await Promise.all([
         api("/api/admin/stats"),
         api(`/api/admin/revenue_over_time?period=${period}`),
-        api(`/api/admin/user_growth?period=${period}`),
+        // months=12 for updated API; period=365 so older API still returns enough days to roll up
+        api("/api/admin/user_growth?months=12&period=365"),
       ]);
       setStats(statsRes);
-      setRevenueData(revenueRes.data || []);
-      setUserGrowthData(userGrowthRes.data || []);
+      const rawRevenue = revenueRes.data || [];
+      setRevenueData(period === "365" ? toMonthlyRevenue(rawRevenue) : rawRevenue);
+      setUserGrowthData(toMonthlyUserGrowth(userGrowthRes.data || []));
       setError(null);
     } catch (err) {
       console.error("Failed to fetch admin stats", err);
@@ -277,28 +333,29 @@ export default function AdminDashboardPage() {
     : [];
 
   return (
-    <div className="p-4 md:p-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-[var(--foreground)]">
-          Admin Dashboard
-        </h1>
-        <p className="text-[var(--gray-500)] mt-1">
-          Platform overview and analytics
-        </p>
-      </div>
-
-      <div className="mb-6 inline-flex rounded-xl border border-[var(--gray-200)] bg-white p-1 gap-1">
-        <DashboardTabButton
-          label="Dashboard"
-          active={activeTab === "overview"}
-          onClick={() => setActiveTab("overview")}
-        />
-        <DashboardTabButton
-          label="Launch Leaderboard"
-          active={activeTab === "launch"}
-          badge="Public"
-          onClick={() => setActiveTab("launch")}
-        />
+    <div className="p-4 md:p-6 max-w-6xl mx-auto">
+      <div className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-bold text-[var(--gray-900)] tracking-tight">
+            Admin Dashboard
+          </h1>
+          <p className="text-sm text-[var(--gray-500)] mt-0.5">
+            Platform overview
+          </p>
+        </div>
+        <div className="inline-flex rounded-[14px] border border-[var(--gray-200)] bg-white p-1 gap-1 self-start">
+          <DashboardTabButton
+            label="Overview"
+            active={activeTab === "overview"}
+            onClick={() => setActiveTab("overview")}
+          />
+          <DashboardTabButton
+            label="Launch"
+            active={activeTab === "launch"}
+            badge="Live"
+            onClick={() => setActiveTab("launch")}
+          />
+        </div>
       </div>
 
       {activeTab === "overview" ? (
@@ -327,18 +384,18 @@ function DashboardTabButton({ label, active, badge, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+      className={`px-3.5 py-2 rounded-[10px] text-sm font-semibold transition-colors ${
         active
-          ? "bg-[var(--violet-600)] text-white"
-          : "text-[var(--gray-700)] hover:bg-[var(--gray-100)]"
+          ? "bg-[var(--gray-900)] text-white"
+          : "text-[var(--gray-600)] hover:bg-[var(--gray-50)]"
       }`}
     >
-      <span className="inline-flex items-center gap-2">
+      <span className="inline-flex items-center gap-1.5">
         {label}
         {badge ? (
           <span
-            className={`text-[10px] px-2 py-0.5 rounded-full ${
-              active ? "bg-white/20 text-white" : "bg-[var(--violet-100)] text-[var(--violet-700)]"
+            className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+              active ? "bg-white/15 text-white" : "bg-[var(--gray-100)] text-[var(--gray-500)]"
             }`}
           >
             {badge}
@@ -359,169 +416,206 @@ function OverviewDashboard({
   orderStatusData,
   colors,
 }) {
-  return (
-    <>
-      <div className="mb-6 flex gap-2">
-        {["7", "30", "90"].map((p) => (
-          <button
-            key={p}
-            onClick={() => setPeriod(p)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              period === p
-                ? "bg-[var(--violet-600)] text-white"
-                : "bg-white border border-[var(--gray-200)] text-[var(--gray-700)] hover:bg-[var(--gray-50)]"
-            }`}
-          >
-            {p} Days
-          </button>
-        ))}
-      </div>
+  const [showMoreCharts, setShowMoreCharts] = useState(false);
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  return (
+    <div className="space-y-5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--gray-400)]">
+        Snapshot
+      </p>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard
-          title="Total Revenue"
+          title="Revenue"
           value={`$${stats?.revenue?.total?.toLocaleString(undefined, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           }) || "0.00"}`}
           subtitle={`$${stats?.revenue?.thisMonth?.toFixed(2) || "0.00"} this month`}
-          icon={<DollarIcon />}
-          color="violet"
         />
         <StatCard
-          title="Total Users"
+          title="Users"
           value={stats?.users?.total?.toLocaleString() || "0"}
           subtitle={`${stats?.users?.newThisMonth || 0} new this month`}
-          icon={<UsersIcon />}
-          color="cyan"
         />
         <StatCard
-          title="Total Orders"
+          title="Orders"
           value={stats?.orders?.total?.toLocaleString() || "0"}
           subtitle={`${stats?.orders?.thisMonth || 0} this month`}
-          icon={<OrdersIcon />}
-          color="amber"
         />
         <StatCard
-          title="Active Vendors"
+          title="Vendors"
           value={stats?.vendors?.stripeEnabled?.toLocaleString() || "0"}
-          subtitle={`${stats?.vendors?.total || 0} total vendors`}
-          icon={<StoreIcon />}
-          color="emerald"
+          subtitle={`${stats?.vendors?.total || 0} total`}
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
-            Revenue Over Time
+      <div className="bg-white rounded-[22px] border border-[var(--gray-200)] p-4 md:p-5 shadow-[0_8px_24px_rgba(40,35,30,0.05)]">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+          <h3 className="text-[15px] font-bold text-[var(--gray-900)]">
+            Revenue over time
           </h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueData}>
-                <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="5%"
-                      stopColor="var(--violet-500)"
-                      stopOpacity={0.3}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor="var(--violet-500)"
-                      stopOpacity={0}
-                    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--gray-200)" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 12 }}
-                  tickFormatter={(v) => {
-                    const d = new Date(v);
-                    return `${d.getMonth() + 1}/${d.getDate()}`;
-                  }}
-                />
-                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
-                <Tooltip
-                  formatter={(value) => [`$${value.toFixed(2)}`, "Revenue"]}
-                  labelFormatter={(label) =>
-                    new Date(label).toLocaleDateString()
-                  }
-                />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="var(--violet-500)"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#colorRevenue)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="inline-flex self-start sm:self-auto rounded-full border border-[var(--gray-200)] bg-[var(--gray-50)] p-0.5">
+            {[
+              { value: "30", label: "30 days" },
+              { value: "365", label: "Past year" },
+            ].map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setPeriod(option.value)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                  period === option.value
+                    ? "bg-[var(--gray-900)] text-white"
+                    : "text-[var(--gray-600)] hover:text-[var(--gray-900)]"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
         </div>
-
-        <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
-            User Growth
-          </h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={userGrowthData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--gray-200)" />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 12 }}
-                  tickFormatter={(v) => {
-                    const d = new Date(v);
-                    return `${d.getMonth() + 1}/${d.getDate()}`;
-                  }}
-                />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip
-                  labelFormatter={(label) =>
-                    new Date(label).toLocaleDateString()
-                  }
-                />
-                <Legend />
-                <Line
-                  type="monotone"
-                  dataKey="totalUsers"
-                  stroke="var(--info)"
-                  strokeWidth={2}
-                  dot={false}
-                  name="Total Users"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="newUsers"
-                  stroke="var(--violet-500)"
-                  strokeWidth={2}
-                  dot={false}
-                  name="New Users"
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+        <div className="h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={revenueData}>
+              <defs>
+                <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#111111" stopOpacity={0.18} />
+                  <stop offset="95%" stopColor="#111111" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--gray-100)" vertical={false} />
+              <XAxis
+                dataKey="date"
+                tick={{ fontSize: 11, fill: "#A8A29E" }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={period === "365" ? formatMonthLabel : formatDayLabel}
+                interval="preserveStartEnd"
+                minTickGap={28}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: "#A8A29E" }}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => `$${v}`}
+                width={48}
+              />
+              <Tooltip
+                formatter={(value) => [`$${Number(value || 0).toFixed(2)}`, "Revenue"]}
+                labelFormatter={period === "365" ? formatMonthLabel : formatDayLabel}
+              />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                stroke="#111111"
+                strokeWidth={2}
+                fillOpacity={1}
+                fill="url(#colorRevenue)"
+              />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
-            Users by Role
-          </h3>
-          <div className="h-64">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <BreakdownCard title="Revenue">
+          <StatRow
+            label="Total"
+            value={`$${stats?.revenue?.total?.toFixed(2) || "0.00"}`}
+          />
+          <StatRow
+            label="Platform fees"
+            value={`$${stats?.revenue?.platformFees?.toFixed(2) || "0.00"}`}
+          />
+          <StatRow
+            label="Refunds"
+            value={`$${stats?.revenue?.refunds?.toFixed(2) || "0.00"}`}
+            negative
+          />
+          <StatRow
+            label="Avg order"
+            value={`$${stats?.revenue?.averageOrder?.toFixed(2) || "0.00"}`}
+          />
+        </BreakdownCard>
+
+        <BreakdownCard title="Orders">
+          <StatRow label="Total" value={stats?.orders?.total || 0} />
+          <StatRow
+            label="Succeeded"
+            value={stats?.orders?.byPaymentStatus?.succeeded || 0}
+          />
+          <StatRow
+            label="Failed"
+            value={stats?.orders?.byPaymentStatus?.failed || 0}
+            negative
+          />
+          <StatRow
+            label="Refunded"
+            value={stats?.orders?.byPaymentStatus?.refunded || 0}
+          />
+        </BreakdownCard>
+
+        <BreakdownCard title="Catalog">
+          <StatRow label="Listings" value={stats?.products?.total || 0} />
+          <StatRow label="Products" value={stats?.products?.products || 0} />
+          <StatRow label="Services" value={stats?.products?.services || 0} />
+          <StatRow label="Verified users" value={stats?.users?.verified || 0} />
+        </BreakdownCard>
+      </div>
+
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => setShowMoreCharts((v) => !v)}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 rounded-[12px] border border-[var(--gray-200)] bg-white text-sm font-semibold text-[var(--gray-700)]"
+        >
+          {showMoreCharts ? "Hide extra charts" : "Show more charts"}
+          <svg
+            className={`w-4 h-4 transition-transform ${showMoreCharts ? "rotate-180" : ""}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+      </div>
+
+      {showMoreCharts && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <ChartCard title="User growth (monthly)">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={userGrowthData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--gray-100)" vertical={false} />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 11, fill: "#A8A29E" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={formatMonthLabel}
+                  interval="preserveStartEnd"
+                  minTickGap={28}
+                />
+                <YAxis tick={{ fontSize: 11, fill: "#A8A29E" }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip labelFormatter={formatMonthLabel} />
+                <Legend />
+                <Line type="monotone" dataKey="totalUsers" stroke="#57534E" strokeWidth={2} dot={false} name="Total Users" />
+                <Line type="monotone" dataKey="newUsers" stroke="#111111" strokeWidth={2} dot={{ r: 3 }} name="New Users" />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartCard>
+
+          <ChartCard title="Users by role">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={roleData}
                   cx="50%"
                   cy="50%"
-                  innerRadius={60}
-                  outerRadius={80}
-                  paddingAngle={5}
+                  innerRadius={55}
+                  outerRadius={78}
+                  paddingAngle={4}
                   dataKey="value"
                   label={({ name, value }) => `${name}: ${value}`}
                 >
@@ -532,97 +626,44 @@ function OverviewDashboard({
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
-          </div>
-        </div>
+          </ChartCard>
 
-        <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
-            Orders by Status
-          </h3>
-          <div className="h-64">
+          <ChartCard title="Orders by status" className="lg:col-span-2">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={orderStatusData} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--gray-200)" />
-                <XAxis type="number" tick={{ fontSize: 12 }} />
-                <YAxis
-                  dataKey="name"
-                  type="category"
-                  tick={{ fontSize: 12 }}
-                  width={80}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--gray-100)" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 11, fill: "#A8A29E" }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="name" type="category" tick={{ fontSize: 11, fill: "#57534E" }} width={80} axisLine={false} tickLine={false} />
                 <Tooltip />
-                <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
                   {orderStatusData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </ChartCard>
         </div>
-      </div>
+      )}
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
-            Revenue Breakdown
-          </h3>
-          <div className="space-y-4">
-            <StatRow
-              label="Total Revenue"
-              value={`$${stats?.revenue?.total?.toFixed(2) || "0.00"}`}
-            />
-            <StatRow
-              label="Platform Fees"
-              value={`$${stats?.revenue?.platformFees?.toFixed(2) || "0.00"}`}
-            />
-            <StatRow
-              label="Total Refunds"
-              value={`$${stats?.revenue?.refunds?.toFixed(2) || "0.00"}`}
-              negative
-            />
-            <StatRow
-              label="Avg Order Value"
-              value={`$${stats?.revenue?.averageOrder?.toFixed(2) || "0.00"}`}
-            />
-          </div>
-        </div>
+function ChartCard({ title, children, className = "" }) {
+  return (
+    <div className={`bg-white rounded-[22px] border border-[var(--gray-200)] p-4 md:p-5 ${className}`}>
+      <h3 className="text-[15px] font-bold text-[var(--gray-900)] mb-3">{title}</h3>
+      <div className="h-56">{children}</div>
+    </div>
+  );
+}
 
-        <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
-            Order Stats
-          </h3>
-          <div className="space-y-4">
-            <StatRow label="Total Orders" value={stats?.orders?.total || 0} />
-            <StatRow
-              label="Succeeded"
-              value={stats?.orders?.byPaymentStatus?.succeeded || 0}
-            />
-            <StatRow
-              label="Failed"
-              value={stats?.orders?.byPaymentStatus?.failed || 0}
-              negative
-            />
-            <StatRow
-              label="Refunded"
-              value={stats?.orders?.byPaymentStatus?.refunded || 0}
-            />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-          <h3 className="text-lg font-semibold text-[var(--foreground)] mb-4">
-            Product Stats
-          </h3>
-          <div className="space-y-4">
-            <StatRow label="Total Listings" value={stats?.products?.total || 0} />
-            <StatRow label="Products" value={stats?.products?.products || 0} />
-            <StatRow label="Services" value={stats?.products?.services || 0} />
-            <StatRow label="Verified Users" value={stats?.users?.verified || 0} />
-          </div>
-        </div>
-      </div>
-    </>
+function BreakdownCard({ title, children }) {
+  return (
+    <div className="bg-white rounded-[22px] border border-[var(--gray-200)] p-4 md:p-5">
+      <h3 className="text-[13px] font-bold text-[var(--gray-900)] mb-3">{title}</h3>
+      <div className="space-y-3">{children}</div>
+    </div>
   );
 }
 
@@ -1034,30 +1075,14 @@ function ThemeToggleIcon() {
   );
 }
 
-function StatCard({ title, value, subtitle, icon, color }) {
-  const colorClasses = {
-    violet: "bg-[var(--violet-100)] text-[var(--violet-600)]",
-    cyan: "bg-cyan-100 text-cyan-600",
-    amber: "bg-amber-100 text-amber-600",
-    emerald: "bg-emerald-100 text-emerald-600",
-  };
-
+function StatCard({ title, value, subtitle }) {
   return (
-    <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 md:p-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm text-[var(--gray-500)]">{title}</p>
-          <p className="text-2xl font-bold text-[var(--foreground)] mt-1">
-            {value}
-          </p>
-          <p className="text-xs text-[var(--gray-400)] mt-1">{subtitle}</p>
-        </div>
-        <div
-          className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorClasses[color]}`}
-        >
-          {icon}
-        </div>
-      </div>
+    <div className="bg-white rounded-[20px] border border-[var(--gray-200)] p-4 shadow-[0_6px_18px_rgba(40,35,30,0.04)]">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--gray-400)]">{title}</p>
+      <p className="text-[22px] font-bold text-[var(--gray-900)] mt-1.5 tabular-nums leading-none">
+        {value}
+      </p>
+      <p className="text-xs text-[var(--gray-500)] mt-2">{subtitle}</p>
     </div>
   );
 }

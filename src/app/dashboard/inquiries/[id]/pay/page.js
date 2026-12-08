@@ -280,10 +280,6 @@ function VendorPayInner() {
                     <span className="text-[var(--gray-500)]">{formatSalesTaxLabel(taxVendor)}</span>
                     <span className="font-semibold text-[var(--gray-800)]">{formatPrice(boothPricing.taxCents)}</span>
                   </div>
-                  <div className="flex justify-between text-xs">
-                    <span className="text-[var(--gray-500)]">Processing fee</span>
-                    <span className="font-semibold text-[var(--gray-800)]">{formatPrice(boothPricing.stripeFeeCents)}</span>
-                  </div>
                 </div>
 
                 {activeOffer.description && (

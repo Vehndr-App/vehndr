@@ -93,16 +93,18 @@ export function marketplaceBreakdown(
 export function vendorBoothBreakdown(baseCents, collectTax = true, taxRate = TEXAS_SALES_TAX_RATE) {
   const vehndrFeeCents = marketplacePayerFeeCents(baseCents);
   const taxCents = collectTax ? Math.round((baseCents + vehndrFeeCents) * taxRate) : 0;
-  const stripeFeeCents = marketplaceStripeFeeCents(baseCents + vehndrFeeCents + taxCents);
+  const totalCents = baseCents + vehndrFeeCents + taxCents;
+  // Stripe is absorbed by the event organizer (recipient), not added to the vendor charge.
+  const stripeFeeCents = marketplaceStripeFeeCents(totalCents);
   const recipientFeeCents = marketplaceRecipientFeeCents(baseCents);
   return {
     baseCents,
     vehndrFeeCents,
     taxCents,
     stripeFeeCents,
-    totalCents: baseCents + vehndrFeeCents + taxCents + stripeFeeCents,
+    totalCents,
     ecRecipientFeeCents: recipientFeeCents,
-    ecPayoutCents: Math.max(baseCents - recipientFeeCents, 0),
+    ecPayoutCents: Math.max(baseCents - recipientFeeCents - stripeFeeCents, 0),
   };
 }
 

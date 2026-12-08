@@ -263,22 +263,24 @@ export default function AdminUsersPage() {
     }
   };
 
+  const fieldClass =
+    "w-full px-4 py-2.5 border border-[var(--gray-200)] rounded-2xl bg-white focus:outline-none focus:ring-2 focus:ring-black/10 focus:border-[var(--gray-300)]";
+  const primaryBtnClass =
+    "clay-login-submit inline-flex items-center justify-center gap-2 !h-11 !min-h-0 !rounded-[14px] px-5 text-[13px] font-bold disabled:opacity-50";
+  const secondaryBtnClass =
+    "h-11 rounded-[14px] border border-[var(--gray-200)] bg-white px-4 text-sm font-semibold text-[var(--gray-700)] hover:bg-[var(--gray-50)]";
+
   return (
-    <div className="p-4 md:p-6">
+    <div className="p-4 md:p-6 md:pl-8">
       {/* Header */}
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--foreground)]">
-            User Management
-          </h1>
+          <h1 className="text-2xl font-bold text-[var(--foreground)]">Users</h1>
           <p className="text-[var(--gray-500)] mt-1">
-            View and manage all platform users
+            Search, edit, and manage everyone on Vehndr
           </p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="px-4 py-2 bg-[var(--violet-600)] text-white rounded-lg hover:bg-[var(--violet-700)] transition-colors flex items-center gap-2"
-        >
+        <button onClick={openCreateModal} className={primaryBtnClass}>
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
@@ -287,21 +289,21 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-[var(--gray-200)] p-4 mb-6">
-        <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4">
+      <div className="clay-card !rounded-[24px] p-4 mb-5 bg-white/90">
+        <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-3">
           <div className="flex-1">
             <input
               type="text"
               placeholder="Search by name or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+              className={fieldClass}
             />
           </div>
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+            className={fieldClass + " md:w-44"}
           >
             <option value="">All Roles</option>
             <option value="customer">Customer</option>
@@ -312,34 +314,30 @@ export default function AdminUsersPage() {
           <select
             value={verifiedFilter}
             onChange={(e) => setVerifiedFilter(e.target.value)}
-            className="px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+            className={fieldClass + " md:w-40"}
           >
             <option value="">All Status</option>
             <option value="true">Verified</option>
             <option value="false">Unverified</option>
           </select>
-          <button
-            type="submit"
-            className="px-6 py-2 bg-[var(--violet-600)] text-white rounded-lg hover:bg-[var(--violet-700)] transition-colors"
-          >
+          <button type="submit" className={primaryBtnClass}>
             Search
           </button>
         </form>
       </div>
 
-      {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700 mb-6">
+        <div className="clay-card !rounded-[20px] p-4 text-red-700 mb-5 bg-red-50/90">
           {error}
         </div>
       )}
 
       {/* Users Table */}
-      <div className="bg-white rounded-xl border border-[var(--gray-200)] overflow-hidden">
+      <div className="clay-card !rounded-[28px] overflow-hidden bg-white/90">
         {loading ? (
           <div className="p-8 text-center">
             <div className="animate-pulse-soft inline-block">
-              <div className="w-8 h-8 rounded-full bg-[var(--violet-200)]"></div>
+              <div className="w-8 h-8 rounded-full bg-[var(--gray-200)]"></div>
             </div>
             <p className="text-[var(--gray-500)] mt-2">Loading users...</p>
           </div>
@@ -352,7 +350,7 @@ export default function AdminUsersPage() {
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-[var(--gray-50)] border-b border-[var(--gray-200)]">
+                <thead className="bg-white/70 border-b border-[var(--gray-100)]">
                   <tr>
                     <th className="text-left px-4 py-3 text-sm font-semibold text-[var(--gray-700)]">
                       User
@@ -378,11 +376,11 @@ export default function AdminUsersPage() {
                   {users.map((user) => (
                     <tr
                       key={user.id}
-                      className="border-b border-[var(--gray-100)] hover:bg-[var(--gray-50)]"
+                      className="border-b border-[var(--gray-100)] hover:bg-white/60"
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center text-[var(--violet-600)] font-semibold">
+                          <div className="w-10 h-10 rounded-full bg-[linear-gradient(165deg,#e0f2fe_0%,#ffe3f2_55%,#fff8eb_100%)] flex items-center justify-center text-[var(--foreground)] font-semibold">
                             {(user.name || user.email || "?")[0].toUpperCase()}
                           </div>
                           <div>
@@ -397,14 +395,14 @@ export default function AdminUsersPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
+                          className={`inline-block px-2.5 py-1 rounded-full text-xs font-semibold ${
                             user.role === "admin"
-                              ? "bg-red-100 text-red-700"
+                              ? "bg-black text-white"
                               : user.role === "vendor"
-                              ? "bg-purple-100 text-purple-700"
+                              ? "bg-[var(--gray-900)]/10 text-[var(--gray-800)]"
                               : user.role === "coordinator"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-gray-100 text-gray-700"
+                              ? "bg-sky-100 text-sky-800"
+                              : "bg-[var(--gray-100)] text-[var(--gray-700)]"
                           }`}
                         >
                           {getRoleLabel(user.role)}
@@ -412,7 +410,7 @@ export default function AdminUsersPage() {
                       </td>
                       <td className="px-4 py-3">
                         {user.emailVerified ? (
-                          <span className="inline-flex items-center gap-1 text-green-600 text-sm">
+                          <span className="inline-flex items-center gap-1 text-green-600 text-sm font-medium">
                             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                               <path
                                 fillRule="evenodd"
@@ -439,7 +437,7 @@ export default function AdminUsersPage() {
                           <button
                             onClick={() => handleVerifyEmail(user)}
                             disabled={verifyingId === user.id}
-                            className="text-green-600 hover:text-green-700 text-sm font-medium mr-3 disabled:opacity-50"
+                            className="text-green-700 hover:text-green-800 text-sm font-semibold mr-3 disabled:opacity-50"
                           >
                             {verifyingId === user.id ? "Verifying..." : "Mark verified"}
                           </button>
@@ -448,7 +446,7 @@ export default function AdminUsersPage() {
                           <button
                             onClick={() => handleImpersonate(user)}
                             disabled={impersonating === user.id}
-                            className="text-amber-600 hover:text-amber-700 text-sm font-medium mr-3 disabled:opacity-50"
+                            className="text-amber-700 hover:text-amber-800 text-sm font-semibold mr-3 disabled:opacity-50"
                           >
                             {impersonating === user.id ? "..." : "Impersonate"}
                           </button>
@@ -456,19 +454,19 @@ export default function AdminUsersPage() {
                         <button
                           onClick={() => handleSendPasswordEmail(user)}
                           disabled={sendingPasswordEmail === user.id}
-                          className="text-blue-600 hover:text-blue-700 text-sm font-medium mr-3 disabled:opacity-50"
+                          className="text-[var(--gray-700)] hover:text-black text-sm font-semibold mr-3 disabled:opacity-50"
                         >
                           {sendingPasswordEmail === user.id ? "Sending..." : "Send Password"}
                         </button>
                         <button
                           onClick={() => openEditModal(user)}
-                          className="text-[var(--violet-600)] hover:text-[var(--violet-700)] text-sm font-medium mr-3"
+                          className="text-black hover:opacity-70 text-sm font-semibold mr-3"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => openDeleteModal(user)}
-                          className="text-red-600 hover:text-red-700 text-sm font-medium"
+                          className="text-red-600 hover:text-red-700 text-sm font-semibold"
                         >
                           Delete
                         </button>
@@ -485,7 +483,7 @@ export default function AdminUsersPage() {
                 <div key={user.id} className="p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 shrink-0 rounded-full bg-[var(--violet-100)] flex items-center justify-center text-[var(--violet-600)] font-semibold">
+                      <div className="w-10 h-10 shrink-0 rounded-full bg-[linear-gradient(165deg,#e0f2fe_0%,#ffe3f2_55%,#fff8eb_100%)] flex items-center justify-center text-[var(--foreground)] font-semibold">
                         {(user.name || user.email || "?")[0].toUpperCase()}
                       </div>
                       <div className="min-w-0">
@@ -498,14 +496,14 @@ export default function AdminUsersPage() {
                       </div>
                     </div>
                     <span
-                      className={`inline-block shrink-0 px-2 py-1 rounded-full text-xs font-medium ${
+                      className={`inline-block shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${
                         user.role === "admin"
-                          ? "bg-red-100 text-red-700"
+                          ? "bg-black text-white"
                           : user.role === "vendor"
-                          ? "bg-purple-100 text-purple-700"
+                          ? "bg-[var(--gray-900)]/10 text-[var(--gray-800)]"
                           : user.role === "coordinator"
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-gray-100 text-gray-700"
+                          ? "bg-sky-100 text-sky-800"
+                          : "bg-[var(--gray-100)] text-[var(--gray-700)]"
                       }`}
                     >
                       {getRoleLabel(user.role)}
@@ -515,7 +513,7 @@ export default function AdminUsersPage() {
                     <span>{user.ordersCount || 0} orders</span>
                     <span>
                       {user.emailVerified ? (
-                        <span className="text-green-600">Verified</span>
+                        <span className="text-green-600 font-medium">Verified</span>
                       ) : (
                         "Unverified"
                       )}
@@ -526,7 +524,7 @@ export default function AdminUsersPage() {
                       <button
                         onClick={() => handleVerifyEmail(user)}
                         disabled={verifyingId === user.id}
-                        className="col-span-2 h-10 rounded-lg border border-green-200 bg-green-50 text-green-700 font-medium disabled:opacity-50"
+                        className="col-span-2 h-10 rounded-xl border border-green-200 bg-green-50 text-green-700 font-semibold disabled:opacity-50"
                       >
                         {verifyingId === user.id ? "Verifying..." : "Mark verified"}
                       </button>
@@ -535,7 +533,7 @@ export default function AdminUsersPage() {
                       <button
                         onClick={() => handleImpersonate(user)}
                         disabled={impersonating === user.id}
-                        className="h-10 rounded-lg border border-amber-200 bg-amber-50 text-amber-700 font-medium disabled:opacity-50"
+                        className="h-10 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 font-semibold disabled:opacity-50"
                       >
                         {impersonating === user.id ? "..." : "Impersonate"}
                       </button>
@@ -543,19 +541,19 @@ export default function AdminUsersPage() {
                     <button
                       onClick={() => handleSendPasswordEmail(user)}
                       disabled={sendingPasswordEmail === user.id}
-                      className="h-10 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 font-medium disabled:opacity-50"
+                      className="h-10 rounded-xl border border-[var(--gray-200)] bg-white text-[var(--gray-700)] font-semibold disabled:opacity-50"
                     >
                       {sendingPasswordEmail === user.id ? "Sending..." : "Password"}
                     </button>
                     <button
                       onClick={() => openEditModal(user)}
-                      className="h-10 rounded-lg border border-[var(--violet-200)] bg-[var(--violet-50)] text-[var(--violet-700)] font-medium"
+                      className="h-10 rounded-xl bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] text-white font-semibold"
                     >
                       Edit
                     </button>
                     <button
                       onClick={() => openDeleteModal(user)}
-                      className="h-10 rounded-lg border border-red-200 bg-red-50 text-red-700 font-medium"
+                      className="h-10 rounded-xl border border-red-200 bg-red-50 text-red-700 font-semibold"
                     >
                       Delete
                     </button>
@@ -566,9 +564,8 @@ export default function AdminUsersPage() {
           </>
         )}
 
-        {/* Pagination */}
         {pagination.totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-[var(--gray-200)] flex items-center justify-between">
+          <div className="px-4 py-3 border-t border-[var(--gray-100)] flex items-center justify-between">
             <p className="text-sm text-[var(--gray-500)]">
               Showing {users.length} of {pagination.total} users
             </p>
@@ -576,17 +573,17 @@ export default function AdminUsersPage() {
               <button
                 onClick={() => fetchUsers(pagination.page - 1)}
                 disabled={pagination.page <= 1}
-                className="px-3 py-1 border border-[var(--gray-200)] rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--gray-50)]"
+                className="px-3 py-1.5 border border-[var(--gray-200)] rounded-xl text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white"
               >
                 Previous
               </button>
-              <span className="px-3 py-1 text-sm text-[var(--gray-600)]">
+              <span className="px-3 py-1.5 text-sm text-[var(--gray-600)]">
                 Page {pagination.page} of {pagination.totalPages}
               </span>
               <button
                 onClick={() => fetchUsers(pagination.page + 1)}
                 disabled={pagination.page >= pagination.totalPages}
-                className="px-3 py-1 border border-[var(--gray-200)] rounded-lg text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--gray-50)]"
+                className="px-3 py-1.5 border border-[var(--gray-200)] rounded-xl text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white"
               >
                 Next
               </button>
@@ -597,10 +594,10 @@ export default function AdminUsersPage() {
 
       {/* Edit Modal */}
       {editingUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl w-full max-w-md">
-            <div className="p-6 border-b border-[var(--gray-200)]">
-              <h2 className="text-lg font-semibold text-[var(--foreground)]">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="clay-card !rounded-[28px] w-full max-w-md bg-white overflow-hidden">
+            <div className="p-6 border-b border-[var(--gray-100)]">
+              <h2 className="text-lg font-bold text-[var(--foreground)]">
                 Edit User
               </h2>
             </div>
@@ -615,7 +612,7 @@ export default function AdminUsersPage() {
                   onChange={(e) =>
                     setEditForm({ ...editForm, name: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                  className={fieldClass}
                 />
               </div>
               <div>
@@ -628,7 +625,7 @@ export default function AdminUsersPage() {
                   onChange={(e) =>
                     setEditForm({ ...editForm, email: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                  className={fieldClass}
                 />
               </div>
               <div>
@@ -640,7 +637,7 @@ export default function AdminUsersPage() {
                   onChange={(e) =>
                     setEditForm({ ...editForm, role: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                  className={fieldClass}
                 >
                   <option value="customer">Customer</option>
                   <option value="vendor">Vendor</option>
@@ -652,14 +649,14 @@ export default function AdminUsersPage() {
                 <button
                   type="button"
                   onClick={closeEditModal}
-                  className="flex-1 px-4 py-2 border border-[var(--gray-200)] rounded-lg text-[var(--gray-700)] hover:bg-[var(--gray-50)]"
+                  className={`flex-1 ${secondaryBtnClass}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 px-4 py-2 bg-[var(--violet-600)] text-white rounded-lg hover:bg-[var(--violet-700)] disabled:opacity-50"
+                  className={`flex-1 ${primaryBtnClass}`}
                 >
                   {saving ? "Saving..." : "Save Changes"}
                 </button>
@@ -671,8 +668,8 @@ export default function AdminUsersPage() {
 
       {/* Delete Confirmation Modal */}
       {deletingUser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl w-full max-w-md p-6">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="clay-card !rounded-[28px] w-full max-w-md p-6 bg-white">
             <div className="text-center">
               <div className="w-12 h-12 mx-auto rounded-full bg-red-100 flex items-center justify-center mb-4">
                 <svg
@@ -689,7 +686,7 @@ export default function AdminUsersPage() {
                   />
                 </svg>
               </div>
-              <h2 className="text-lg font-semibold text-[var(--foreground)] mb-2">
+              <h2 className="text-lg font-bold text-[var(--foreground)] mb-2">
                 Delete User
               </h2>
               <p className="text-[var(--gray-500)] mb-6">
@@ -700,14 +697,14 @@ export default function AdminUsersPage() {
               <div className="flex gap-3">
                 <button
                   onClick={closeDeleteModal}
-                  className="flex-1 px-4 py-2 border border-[var(--gray-200)] rounded-lg text-[var(--gray-700)] hover:bg-[var(--gray-50)]"
+                  className={`flex-1 ${secondaryBtnClass}`}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDeleteUser}
                   disabled={deleting}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 clay-login-submit !h-11 !min-h-0 !rounded-[14px] text-[13px] font-bold disabled:opacity-50 !bg-[linear-gradient(180deg,#dc2626_0%,#b91c1c_55%,#991b1b_100%)]"
                 >
                   {deleting ? "Deleting..." : "Delete"}
                 </button>
@@ -719,10 +716,10 @@ export default function AdminUsersPage() {
 
       {/* Create User Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl w-full max-w-md max-h-[90vh] flex flex-col">
-            <div className="p-6 border-b border-[var(--gray-200)] flex-shrink-0">
-              <h2 className="text-lg font-semibold text-[var(--foreground)]">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-50 p-4">
+          <div className="clay-card !rounded-[28px] w-full max-w-md max-h-[90vh] flex flex-col bg-white overflow-hidden">
+            <div className="p-6 border-b border-[var(--gray-100)] flex-shrink-0">
+              <h2 className="text-lg font-bold text-[var(--foreground)]">
                 Create New User
               </h2>
             </div>
@@ -738,7 +735,7 @@ export default function AdminUsersPage() {
                     setCreateForm({ ...createForm, name: e.target.value })
                   }
                   required
-                  className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                  className={fieldClass}
                 />
               </div>
               <div>
@@ -752,7 +749,7 @@ export default function AdminUsersPage() {
                     setCreateForm({ ...createForm, email: e.target.value })
                   }
                   required
-                  className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                  className={fieldClass}
                 />
               </div>
               <div>
@@ -763,7 +760,7 @@ export default function AdminUsersPage() {
                     onChange={(e) =>
                       setCreateForm({ ...createForm, sendPasswordEmail: e.target.checked })
                     }
-                    className="w-4 h-4 rounded border-[var(--gray-300)] text-[var(--violet-600)] focus:ring-[var(--violet-500)]"
+                    className="w-4 h-4 rounded border-[var(--gray-300)] text-black focus:ring-black/20"
                   />
                   <span className="text-sm font-medium text-[var(--gray-700)]">
                     Send password setup email
@@ -786,7 +783,7 @@ export default function AdminUsersPage() {
                     }
                     required
                     minLength={6}
-                    className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                    className={fieldClass}
                   />
                   <p className="text-xs text-[var(--gray-500)] mt-1">
                     Minimum 6 characters
@@ -802,7 +799,7 @@ export default function AdminUsersPage() {
                   onChange={(e) =>
                     setCreateForm({ ...createForm, role: e.target.value })
                   }
-                  className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                  className={fieldClass}
                 >
                   <option value="customer">Customer</option>
                   <option value="vendor">Vendor</option>
@@ -829,7 +826,7 @@ export default function AdminUsersPage() {
                         })
                       }
                       required
-                      className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                      className={fieldClass}
                     />
                   </div>
                   <div>
@@ -845,7 +842,7 @@ export default function AdminUsersPage() {
                         })
                       }
                       rows={3}
-                      className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent resize-none"
+                      className={`${fieldClass} resize-none`}
                     />
                   </div>
                   <div>
@@ -862,7 +859,7 @@ export default function AdminUsersPage() {
                         })
                       }
                       placeholder="City, State"
-                      className="w-full px-4 py-2 border border-[var(--gray-200)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)] focus:border-transparent"
+                      className={fieldClass}
                     />
                   </div>
                   <div>
@@ -885,9 +882,9 @@ export default function AdminUsersPage() {
                               vendorProfile: { ...createForm.vendorProfile, categories: newCategories }
                             });
                           }}
-                          className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
+                          className={`px-3 py-1.5 rounded-full text-sm font-semibold transition-colors ${
                             (createForm.vendorProfile.categories || []).includes(category)
-                              ? "bg-[var(--violet-600)] text-white"
+                              ? "bg-black text-white"
                               : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]"
                           }`}
                         >
@@ -917,9 +914,9 @@ export default function AdminUsersPage() {
                               vendorProfile: { ...createForm.vendorProfile, eventTypes: newEventTypes }
                             });
                           }}
-                          className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
+                          className={`px-3 py-1.5 rounded-full text-sm font-semibold transition-colors ${
                             (createForm.vendorProfile.eventTypes || []).includes(eventType.slug)
-                              ? "bg-[var(--violet-600)] text-white"
+                              ? "bg-black text-white"
                               : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]"
                           }`}
                         >
@@ -935,14 +932,14 @@ export default function AdminUsersPage() {
                 <button
                   type="button"
                   onClick={closeCreateModal}
-                  className="flex-1 px-4 py-2 border border-[var(--gray-200)] rounded-lg text-[var(--gray-700)] hover:bg-[var(--gray-50)]"
+                  className={`flex-1 ${secondaryBtnClass}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="flex-1 px-4 py-2 bg-[var(--violet-600)] text-white rounded-lg hover:bg-[var(--violet-700)] disabled:opacity-50"
+                  className={`flex-1 ${primaryBtnClass}`}
                 >
                   {creating ? "Creating..." : "Create User"}
                 </button>
