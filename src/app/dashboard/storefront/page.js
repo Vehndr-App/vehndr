@@ -24,6 +24,8 @@ import ImageEditorModal from "../../../components/ImageEditorModal";
 import AutoGrowTextarea from "../../../components/AutoGrowTextarea";
 import { getStorefrontUrl } from "../../../utils/storefrontLinks";
 import { getListingType, isPackageListing } from "../../../utils/listingType";
+import StorefrontModeToggle from "../../../components/StorefrontModeToggle";
+
 
 const MAX_CHARGE_CENTS = 5000000;
 const MAX_CHARGE_LABEL = "$50,000.00";
@@ -525,16 +527,16 @@ function POSSystem() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--gray-900)] flex items-center justify-center">
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] flex items-center justify-center">
         <div className="animate-pulse-soft">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--violet-600)]"></div>
+          <div className="clay-card !w-16 !h-16 !rounded-[22px] bg-[var(--violet-200)]"></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--gray-50)] flex flex-col">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] flex flex-col pb-24">
       {/* Success Overlay */}
       {showSuccess && (
         <div className="fixed inset-0 z-50 bg-[var(--success)] flex items-center justify-center animate-fade-in">
@@ -551,80 +553,75 @@ function POSSystem() {
       )}
 
       {/* Header */}
-      <header className="bg-white border-b border-[var(--gray-200)] px-4 py-3 safe-area-top">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-primary flex items-center justify-center">
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
+      <header className="border-b border-white/50 bg-white/75 backdrop-blur-xl px-4 pt-3 pb-3 safe-area-top sticky top-0 z-30">
+        <div className="max-w-lg mx-auto lg:max-w-5xl">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--gray-400)]">
+                Storefront
+              </p>
+              <h1 className="text-lg font-bold text-[var(--foreground)] truncate leading-tight">
+                {vendor?.name || "Your Store"}
+              </h1>
             </div>
-            <div>
-              <p className="text-xs text-[var(--gray-500)] font-medium">Point of Sale</p>
-              <h1 className="text-lg font-bold text-[var(--foreground)]">{vendor?.name || 'Your Store'}</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleShare}
-              className="h-10 px-3 rounded-xl bg-[var(--violet-600)] text-white text-sm font-semibold flex items-center gap-2 hover:bg-[var(--violet-700)] transition-colors"
+              className="clay-btn !h-10 px-3.5 !rounded-full text-sm font-semibold text-[var(--violet-700)] inline-flex items-center gap-2 flex-shrink-0"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg className="relative z-[1]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <circle cx="18" cy="5" r="3"/>
                 <circle cx="6" cy="12" r="3"/>
                 <circle cx="18" cy="19" r="3"/>
                 <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
                 <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
               </svg>
-              Share link
-            </button>
-            <button className="w-10 h-10 rounded-xl bg-[var(--gray-100)] flex items-center justify-center">
-              <svg className="w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+              <span className="relative z-[1]">Share</span>
             </button>
           </div>
-        </div>
 
-        {shareStatus && (
-          <div className="mt-3 text-xs font-medium text-[var(--gray-500)]">
-            {shareStatus === "copied" && "Storefront link copied."}
-            {shareStatus === "shared" && "Share sent."}
-            {shareStatus === "error" && "Unable to share link right now."}
+          <StorefrontModeToggle active="pos" />
+
+          {shareStatus && (
+            <div className="mt-2 text-xs font-medium text-[var(--gray-500)]">
+              {shareStatus === "copied" && "Storefront link copied."}
+              {shareStatus === "shared" && "Share sent."}
+              {shareStatus === "error" && "Unable to share link right now."}
+            </div>
+          )}
+
+          {/* Library / Keypad */}
+          <div className="mt-3 flex gap-1 rounded-full bg-[var(--gray-100)]/80 p-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("library")}
+              className={`flex-1 py-2 px-4 rounded-full text-sm font-semibold transition-all ${
+                activeTab === "library"
+                  ? "bg-white text-[var(--violet-700)] shadow-sm"
+                  : "text-[var(--gray-500)]"
+              }`}
+            >
+              Library
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("keypad")}
+              className={`flex-1 py-2 px-4 rounded-full text-sm font-semibold transition-all ${
+                activeTab === "keypad"
+                  ? "bg-white text-[var(--violet-700)] shadow-sm"
+                  : "text-[var(--gray-500)]"
+              }`}
+            >
+              Keypad
+            </button>
           </div>
-        )}
-
-        {/* Tabs */}
-        <div className="flex gap-1 mt-4 bg-[var(--gray-100)] p-1 rounded-xl">
-          <button
-            onClick={() => setActiveTab('library')}
-            className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === 'library' 
-                ? 'bg-white text-[var(--foreground)] shadow-sm' 
-                : 'text-[var(--gray-500)]'
-            }`}
-          >
-            Library
-          </button>
-          <button
-            onClick={() => setActiveTab('keypad')}
-            className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all ${
-              activeTab === 'keypad' 
-                ? 'bg-white text-[var(--foreground)] shadow-sm' 
-                : 'text-[var(--gray-500)]'
-            }`}
-          >
-            Keypad
-          </button>
         </div>
       </header>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row min-h-0 px-3 pt-3 pb-3 gap-3 lg:px-4 lg:max-w-5xl lg:mx-auto lg:w-full">
         {/* Left Panel - Library or Keypad */}
-        <div className="flex-1 flex flex-col overflow-hidden lg:border-r lg:border-[var(--gray-200)]">
+        <div className="flex-1 flex flex-col min-h-[42vh] lg:min-h-0 overflow-hidden card !rounded-[28px] bg-white/90">
           {activeTab === 'library' ? (
             <LibraryPanel
               products={filteredProducts}
@@ -653,7 +650,9 @@ function POSSystem() {
         </div>
 
         {/* Right Panel - Cart */}
-        <div className="lg:w-[400px] bg-white flex flex-col border-t lg:border-t-0 border-[var(--gray-200)]">
+        <div className={`lg:w-[380px] flex flex-col overflow-hidden card !rounded-[28px] bg-white/90 ${
+          cart.length === 0 ? "lg:min-h-0" : "min-h-[280px]"
+        }`}>
           <CartPanel
             cart={cart}
             onUpdateQuantity={updateQuantity}
@@ -712,10 +711,10 @@ function POSSystem() {
 
       {/* Loading overlay for checkout link generation */}
       {checkoutLinkLoading && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center">
-          <div className="bg-white rounded-2xl p-6 text-center">
-            <div className="animate-spin w-10 h-10 border-3 border-[var(--violet-600)] border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-[var(--gray-700)] font-medium">Creating checkout link...</p>
+        <div className="clay-home-experiment fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center">
+          <div className="clay-card !rounded-[24px] p-6 text-center bg-white/95">
+            <div className="relative z-[1] animate-spin w-10 h-10 border-3 border-[var(--violet-600)] border-t-transparent rounded-full mx-auto mb-4"></div>
+            <p className="relative z-[1] text-[var(--gray-700)] font-medium">Creating checkout link...</p>
           </div>
         </div>
       )}
@@ -748,23 +747,27 @@ function LibraryPanel({
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Search */}
-      <div className="px-4 pt-4">
-        <div className="relative">
-          <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--gray-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search all items"
-            className="w-full h-12 pl-12 pr-12 rounded-xl bg-[var(--gray-100)] border-0 text-[var(--foreground)] placeholder:text-[var(--gray-400)] focus:ring-2 focus:ring-[var(--violet-500)] focus:bg-white transition-all"
-          />
-          <button 
+      <div className="relative z-[1] px-4 pt-4 pb-2">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-[var(--gray-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search all items"
+              className="input w-full !h-11 !pl-10 !pr-3 !rounded-full text-sm"
+            />
+          </div>
+          <button
+            type="button"
             onClick={onAddNew}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-[var(--violet-600)] flex items-center justify-center"
+            aria-label="Add item"
+            className="clay-icon-btn clay-icon-btn-primary !w-11 !h-11 !rounded-full flex items-center justify-center flex-shrink-0"
           >
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="relative z-[1] w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
             </svg>
           </button>
@@ -772,13 +775,13 @@ function LibraryPanel({
       </div>
 
       {/* Category List */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="relative z-[1] flex-1 overflow-y-auto">
         {categories.map((category) => (
           <div key={category.id}>
             <button
               onClick={() => setActiveCategory(activeCategory === category.id ? null : category.id)}
-              className={`w-full flex items-center justify-between px-4 py-4 border-b border-[var(--gray-100)] hover:bg-[var(--gray-50)] transition-colors ${
-                activeCategory === category.id ? 'bg-[var(--violet-50)]' : ''
+              className={`w-full flex items-center justify-between px-4 py-4 border-b border-[var(--gray-100)]/80 hover:bg-white/50 transition-colors ${
+                activeCategory === category.id ? 'bg-[var(--violet-50)]/80' : ''
               }`}
             >
               <div className="flex items-center gap-3">
@@ -975,20 +978,20 @@ function KeypadPanel({ value, onKeyPress, customItemName, setCustomItemName, onA
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'];
 
   return (
-    <div className="flex-1 flex flex-col p-4">
+    <div className="relative z-[1] flex-1 flex flex-col p-4 min-h-0">
       {/* Custom Item Name */}
       <input
         type="text"
         value={customItemName}
         onChange={(e) => setCustomItemName(e.target.value)}
         placeholder="Item name"
-        className="w-full h-12 px-4 mb-4 rounded-xl bg-[var(--gray-100)] border-0 text-center font-medium text-[var(--foreground)] placeholder:text-[var(--gray-400)]"
+        className="input w-full !h-11 mb-3 text-center font-medium"
       />
 
       {/* Amount Display */}
-      <div className="bg-white rounded-2xl p-6 mb-4 text-center shadow-sm">
-        <p className="text-xs text-[var(--gray-500)] mb-2 font-medium uppercase tracking-wide">Amount</p>
-        <p className="text-5xl font-bold text-[var(--foreground)] tracking-tight">
+      <div className="rounded-[22px] border border-white bg-[linear-gradient(165deg,#ffffff_0%,#f7f6f4_100%)] shadow-[var(--clay-shadow)] p-5 mb-3 text-center">
+        <p className="text-[10px] text-[var(--gray-400)] mb-1.5 font-semibold uppercase tracking-[0.14em]">Amount</p>
+        <p className="text-4xl sm:text-5xl font-bold text-[var(--foreground)] tracking-tight tabular-nums">
           ${(parseInt(value || '0') / 100).toFixed(2)}
         </p>
         {errorMessage && (
@@ -997,36 +1000,36 @@ function KeypadPanel({ value, onKeyPress, customItemName, setCustomItemName, onA
       </div>
 
       {/* Keypad */}
-      <div className="grid grid-cols-3 gap-2 flex-1">
+      <div className="grid grid-cols-3 gap-2 flex-1 content-start" style={{ gridAutoRows: "minmax(3.25rem, 1fr)" }}>
         {keys.map((key) => (
           <button
             key={key}
             onClick={() => onKeyPress(key)}
-            className={`rounded-2xl text-2xl font-semibold transition-all active:scale-95 ${
+            className={`clay-btn !rounded-[18px] text-xl sm:text-2xl font-semibold transition-all active:scale-95 ${
               key === '⌫'
-                ? 'bg-[var(--gray-200)] text-[var(--gray-600)]'
-                : 'bg-white text-[var(--foreground)] shadow-sm hover:shadow-md'
+                ? 'text-[var(--gray-600)]'
+                : 'text-[var(--foreground)]'
             }`}
           >
-            {key}
+            <span className="relative z-[1]">{key}</span>
           </button>
         ))}
       </div>
 
       {/* Clear & Add Buttons */}
-      <div className="flex gap-3 mt-4">
+      <div className="flex gap-2.5 mt-3">
         <button
           onClick={() => onKeyPress('C')}
-          className="flex-1 h-14 rounded-2xl bg-[var(--gray-200)] text-[var(--gray-700)] font-semibold text-lg"
+          className="clay-btn flex-1 !h-12 !rounded-[16px] text-[var(--gray-700)] font-semibold"
         >
-          Clear
+          <span className="relative z-[1]">Clear</span>
         </button>
         <button
           onClick={onAddToCart}
           disabled={!canAdd}
-          className="flex-1 h-14 rounded-2xl bg-[var(--violet-600)] text-white font-semibold text-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+          className="clay-login-submit flex-1 !h-12 !min-h-0 !rounded-[16px] font-bold disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          Add to Sale
+          <span className="relative z-[1]">Add to Sale</span>
         </button>
       </div>
     </div>
@@ -1050,36 +1053,34 @@ function CartPanel({
   limitError
 }) {
   return (
-    <div className="flex-1 flex flex-col h-full">
+    <div className="relative z-[1] flex-1 flex flex-col h-full min-h-0">
       {/* Cart Header */}
-      <div className="px-4 py-4 border-b border-[var(--gray-100)]">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold text-[var(--foreground)]">Current Sale</h2>
-            <p className="text-sm text-[var(--gray-500)]">{cartItemCount} item{cartItemCount !== 1 ? 's' : ''}</p>
+      <div className="px-4 py-3.5 border-b border-[var(--gray-100)]/80">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-[var(--foreground)]">Current Sale</h2>
+            <p className="text-sm text-[var(--gray-500)]">
+              {cartItemCount} {cartItemCount === 1 ? "item" : "items"}
+            </p>
           </div>
           {cart.length > 0 && (
             <button
               onClick={onClear}
-              className="text-sm font-medium text-[var(--error)]"
+              className="clay-btn !h-8 px-3 !rounded-full text-sm font-semibold text-[var(--error)]"
             >
-              Clear
+              <span className="relative z-[1]">Clear</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Cart Items */}
-      <div className="flex-1 overflow-y-auto">
+      <div className={`overflow-y-auto ${cart.length === 0 ? "" : "flex-1"}`}>
         {cart.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center px-4">
-            <div className="w-20 h-20 rounded-2xl bg-[var(--gray-100)] flex items-center justify-center mb-4">
-              <svg className="w-10 h-10 text-[var(--gray-300)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-              </svg>
-            </div>
-            <p className="text-[var(--gray-500)] font-medium">No items yet</p>
-            <p className="text-sm text-[var(--gray-400)] mt-1">Add items from the library or keypad</p>
+          <div className="px-4 py-5 text-center">
+            <p className="text-sm text-[var(--gray-500)]">
+              Add items from the library or keypad to start a sale.
+            </p>
           </div>
         ) : (
           <div className="divide-y divide-[var(--gray-100)]">
@@ -1097,20 +1098,20 @@ function CartPanel({
 
       {/* Checkout Section */}
       {cart.length > 0 && (
-        <div className="border-t border-[var(--gray-200)] bg-[var(--gray-50)] p-4 space-y-4">
+        <div className="border-t border-[var(--gray-100)]/80 bg-white/40 p-4 space-y-3">
           {/* Totals */}
-          <div className="bg-white rounded-xl p-4 space-y-2">
+          <div className="rounded-[18px] border border-white bg-white/90 shadow-[var(--clay-shadow)] p-3.5 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-600)]">Subtotal</span>
-              <span className="font-medium">${(cartTotal / 100).toFixed(2)}</span>
+              <span className="font-medium tabular-nums">${(cartTotal / 100).toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-600)]">Tax</span>
-              <span className="font-medium">${(taxAmount / 100).toFixed(2)}</span>
+              <span className="font-medium tabular-nums">${(taxAmount / 100).toFixed(2)}</span>
             </div>
-            <div className="flex justify-between text-xl font-bold pt-2 border-t border-[var(--gray-200)]">
+            <div className="flex justify-between text-lg font-bold pt-2 border-t border-[var(--gray-100)]">
               <span>Total</span>
-              <span className="text-[var(--violet-600)]">${(totalWithTax / 100).toFixed(2)}</span>
+              <span className="text-[var(--violet-700)] tabular-nums">${(totalWithTax / 100).toFixed(2)}</span>
             </div>
           </div>
           {limitError && (
@@ -1145,20 +1146,18 @@ function CartPanel({
           <button
             onClick={onCharge}
             disabled={processing || cart.length === 0}
-            className="w-full h-16 rounded-2xl bg-[var(--gray-900)] text-white font-bold text-xl flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:bg-[var(--gray-800)] transition-colors"
+            className="clay-login-submit w-full !h-14 !min-h-0 !rounded-[18px] font-bold text-lg flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {processing ? (
-              <>
+              <span className="relative z-[1] inline-flex items-center gap-3">
                 <svg className="animate-spin h-6 w-6" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
                 Processing...
-              </>
+              </span>
             ) : (
-              <>
-                Charge ${(totalWithTax / 100).toFixed(2)}
-              </>
+              <span className="relative z-[1]">Charge ${(totalWithTax / 100).toFixed(2)}</span>
             )}
           </button>
         </div>
@@ -1249,14 +1248,14 @@ function PaymentMethodButton({ active, onClick, icon, label }) {
   return (
     <button
       onClick={onClick}
-      className={`flex-1 py-3 rounded-xl flex flex-col items-center gap-1 transition-all ${
+      className={`flex-1 py-2.5 !rounded-[16px] flex flex-col items-center gap-1 transition-all ${
         active
-          ? 'bg-[var(--violet-600)] text-white shadow-md'
-          : 'bg-white text-[var(--gray-600)] border border-[var(--gray-200)] hover:border-[var(--violet-300)]'
+          ? 'clay-btn clay-btn-active text-[var(--violet-700)]'
+          : 'clay-btn text-[var(--gray-600)]'
       }`}
     >
-      {icon}
-      <span className="text-xs font-medium">{label}</span>
+      <span className="relative z-[1]">{icon}</span>
+      <span className="relative z-[1] text-xs font-semibold">{label}</span>
     </button>
   );
 }
@@ -1330,10 +1329,10 @@ function ProductModal({ product, onSave, onClose }) {
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-white w-full sm:max-w-md sm:rounded-2xl max-h-[90vh] overflow-y-auto safe-area-bottom rounded-t-3xl">
-          <div className="p-6">
+      <div className="clay-home-experiment fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
+        <div className="relative clay-card !rounded-t-[28px] sm:!rounded-[28px] bg-white/95 w-full sm:max-w-md max-h-[90vh] overflow-y-auto safe-area-bottom">
+          <div className="relative z-[1] p-6">
           {/* Handle */}
           <div className="w-10 h-1 bg-[var(--gray-300)] rounded-full mx-auto mb-6 sm:hidden" />
           
@@ -1504,16 +1503,16 @@ function ProductModal({ product, onSave, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 h-14 rounded-xl border-2 border-[var(--gray-200)] text-[var(--foreground)] font-semibold hover:bg-[var(--gray-50)] transition-colors"
+                className="clay-btn flex-1 !h-14 !rounded-[18px] text-[var(--foreground)] font-semibold"
               >
-                Cancel
+                <span className="relative z-[1]">Cancel</span>
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="flex-1 h-14 rounded-xl bg-[var(--violet-600)] text-white font-semibold disabled:opacity-50 shadow-lg hover:bg-[var(--violet-700)] transition-colors"
+                className="clay-login-submit flex-1 !h-14 !min-h-0 !rounded-[18px] font-bold disabled:opacity-50"
               >
-                {saving ? 'Saving...' : (product ? 'Update' : 'Create')}
+                <span className="relative z-[1]">{saving ? 'Saving...' : (product ? 'Update' : 'Create')}</span>
               </button>
             </div>
           </form>
@@ -1624,10 +1623,10 @@ function CashPaymentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onCancel} />
-      <div className="relative bg-white w-full sm:max-w-lg sm:rounded-2xl max-h-[95vh] overflow-y-auto safe-area-bottom rounded-t-3xl">
-        <div className="p-6">
+    <div className="clay-home-experiment fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
+      <div className="relative clay-card !rounded-t-[28px] sm:!rounded-[28px] bg-white/95 w-full sm:max-w-lg max-h-[95vh] overflow-y-auto safe-area-bottom">
+        <div className="relative z-[1] p-6">
           {/* Handle */}
           <div className="w-10 h-1 bg-[var(--gray-300)] rounded-full mx-auto mb-6 sm:hidden" />
 
@@ -1636,16 +1635,16 @@ function CashPaymentModal({
             <h2 className="text-xl font-bold">Cash Payment</h2>
             <button
               onClick={onCancel}
-              className="w-10 h-10 rounded-xl bg-[var(--gray-100)] flex items-center justify-center"
+              className="clay-btn clay-icon-btn !w-10 !h-10 !rounded-full flex items-center justify-center"
             >
-              <svg className="w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="relative z-[1] w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
 
           {/* Amount Summary */}
-          <div className="bg-[var(--gray-50)] rounded-2xl p-4 mb-4 space-y-3">
+          <div className="clay-card !rounded-[22px] p-4 mb-4 space-y-3 bg-white/90">
             <div className="flex justify-between items-center">
               <span className="text-[var(--gray-600)] font-medium">Subtotal + Tax</span>
               <span className="font-medium text-[var(--foreground)]">
@@ -1744,34 +1743,34 @@ function CashPaymentModal({
           <div className="flex gap-3">
             <button
               onClick={onCancel}
-              className="flex-1 h-14 rounded-xl border-2 border-[var(--gray-200)] text-[var(--foreground)] font-semibold hover:bg-[var(--gray-50)] transition-colors"
+              className="clay-btn flex-1 !h-14 !rounded-[18px] text-[var(--foreground)] font-semibold"
             >
-              Cancel
+              <span className="relative z-[1]">Cancel</span>
             </button>
             <button
               onClick={onConfirm}
               disabled={!canComplete || processing}
-              className={`flex-1 h-14 rounded-xl font-bold text-lg flex items-center justify-center gap-2 transition-all ${
+              className={`flex-1 !h-14 !rounded-[18px] font-bold text-lg flex items-center justify-center gap-2 transition-all ${
                 canComplete && !processing
-                  ? 'bg-[var(--success)] text-white shadow-lg hover:bg-[var(--success)]/90'
-                  : 'bg-[var(--gray-200)] text-[var(--gray-400)] cursor-not-allowed'
+                  ? 'clay-login-submit'
+                  : 'clay-btn text-[var(--gray-400)] cursor-not-allowed'
               }`}
             >
               {processing ? (
-                <>
+                <span className="relative z-[1] inline-flex items-center gap-2">
                   <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
                   Processing...
-                </>
+                </span>
               ) : (
-                <>
+                <span className="relative z-[1] inline-flex items-center gap-2">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                   </svg>
                   Complete Sale
-                </>
+                </span>
               )}
             </button>
           </div>
@@ -1829,10 +1828,10 @@ function CheckoutLinkModal({
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(checkoutUrl)}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onCancel} />
-      <div className="relative bg-white w-full sm:max-w-md sm:rounded-2xl max-h-[95vh] overflow-y-auto safe-area-bottom rounded-t-3xl">
-        <div className="p-6">
+    <div className="clay-home-experiment fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel} />
+      <div className="relative clay-card !rounded-t-[28px] sm:!rounded-[28px] bg-white/95 w-full sm:max-w-md max-h-[95vh] overflow-y-auto safe-area-bottom">
+        <div className="relative z-[1] p-6">
           {/* Handle */}
           <div className="w-10 h-1 bg-[var(--gray-300)] rounded-full mx-auto mb-6 sm:hidden" />
 
@@ -1842,17 +1841,17 @@ function CheckoutLinkModal({
             <button
               onClick={onCancel}
               disabled={processing}
-              className="w-10 h-10 rounded-xl bg-[var(--gray-100)] flex items-center justify-center"
+              className="clay-btn clay-icon-btn !w-10 !h-10 !rounded-full flex items-center justify-center"
             >
-              <svg className="w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="relative z-[1] w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
 
           {/* Amount Summary */}
-          <div className="bg-gradient-to-r from-[var(--violet-50)] to-[var(--magenta-50)] rounded-2xl p-4 mb-6 text-center">
-            <p className="text-sm text-[var(--gray-600)] mb-1">Amount Due</p>
+          <div className="clay-card !rounded-[22px] p-4 mb-6 text-center bg-[linear-gradient(165deg,#ffffff_0%,#f3f0ff_55%,#fff5fa_100%)]">
+            <p className="relative z-[1] text-sm text-[var(--gray-600)] mb-1">Amount Due</p>
             <p className="text-4xl font-bold text-[var(--gray-900)]">
               ${(totalCents / 100).toFixed(2)}
             </p>
@@ -1890,37 +1889,37 @@ function CheckoutLinkModal({
             <button
               onClick={handleShare}
               disabled={processing}
-              className="w-full h-14 rounded-xl bg-[var(--violet-600)] text-white font-semibold flex items-center justify-center gap-2 hover:bg-[var(--violet-700)] transition-colors"
+              className="clay-login-submit w-full !h-14 !min-h-0 !rounded-[18px] font-bold flex items-center justify-center gap-2"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="relative z-[1] w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <circle cx="18" cy="5" r="3" strokeWidth="2"/>
                 <circle cx="6" cy="12" r="3" strokeWidth="2"/>
                 <circle cx="18" cy="19" r="3" strokeWidth="2"/>
                 <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" strokeWidth="2"/>
                 <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" strokeWidth="2"/>
               </svg>
-              Share Link
+              <span className="relative z-[1]">Share Link</span>
             </button>
 
             <button
               onClick={handleCopy}
               disabled={processing}
-              className="w-full h-14 rounded-xl border-2 border-[var(--gray-200)] text-[var(--gray-700)] font-semibold flex items-center justify-center gap-2 hover:bg-[var(--gray-50)] transition-colors"
+              className="clay-btn w-full !h-14 !rounded-[18px] text-[var(--gray-700)] font-semibold flex items-center justify-center gap-2"
             >
               {copied ? (
-                <>
+                <span className="relative z-[1] inline-flex items-center gap-2">
                   <svg className="w-5 h-5 text-[var(--success)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                   Copied!
-                </>
+                </span>
               ) : (
-                <>
+                <span className="relative z-[1] inline-flex items-center gap-2">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                   </svg>
                   Copy Link
-                </>
+                </span>
               )}
             </button>
 
@@ -1928,16 +1927,16 @@ function CheckoutLinkModal({
               <button
                 onClick={onCancel}
                 disabled={processing}
-                className="flex-1 h-12 rounded-xl bg-[var(--gray-100)] text-[var(--gray-600)] font-semibold hover:bg-[var(--gray-200)] transition-colors"
+                className="clay-btn flex-1 !h-12 !rounded-[16px] text-[var(--gray-600)] font-semibold"
               >
-                Cancel
+                <span className="relative z-[1]">Cancel</span>
               </button>
               <button
                 onClick={onComplete}
                 disabled={processing}
-                className="flex-1 h-12 rounded-xl bg-[var(--success)] text-white font-semibold hover:bg-[var(--success)]/90 transition-colors"
+                className="clay-login-submit flex-1 !h-12 !min-h-0 !rounded-[16px] font-bold"
               >
-                {processing ? "Confirming..." : "Done"}
+                <span className="relative z-[1]">{processing ? "Confirming..." : "Done"}</span>
               </button>
             </div>
           </div>

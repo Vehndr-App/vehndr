@@ -4,9 +4,12 @@ import AuthGate from "../../../components/AuthGate";
 import { getCurrentUser } from "../../../services/auth";
 import { api } from "../../../services/api";
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import StripeConnectButton from "../../../components/StripeConnectButton";
 import TaxJurisdictionSettings from "../../../components/TaxJurisdictionSettings";
 import VendorAccountShell from "../../../components/VendorAccountShell";
+import VendorEarningsCalculator from "../../../components/VendorEarningsCalculator";
+
 
 export default function PaymentsPage() {
   return (
@@ -144,19 +147,19 @@ function PaymentsInner() {
 
   return (
     <VendorAccountShell>
-      <div className="space-y-6">
+      <div className="space-y-5">
           {/* Status Card */}
-          <div className={`card p-5 ${isConnected ? 'bg-[var(--success)]/5 border border-[var(--success)]/20' : 'bg-[var(--warning)]/5 border border-[var(--warning)]/20'}`}>
-            <div className="flex items-start gap-4">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
-                isConnected ? 'bg-[var(--success)]/10' : 'bg-[var(--warning)]/10'
+          <div className={`clay-card !rounded-[28px] p-5 ${isConnected ? 'bg-[var(--success)]/10' : 'bg-[var(--warning)]/10'}`}>
+            <div className="relative z-[1] flex items-start gap-4">
+              <div className={`clay-chip !w-12 !h-12 !rounded-full flex items-center justify-center flex-shrink-0 ${
+                isConnected ? 'text-[var(--success)]' : 'text-[var(--warning)]'
               }`}>
                 {isConnected ? (
-                  <svg className="w-6 h-6 text-[var(--success)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 ) : (
-                  <svg className="w-6 h-6 text-[var(--warning)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
                 )}
@@ -182,9 +185,44 @@ function PaymentsInner() {
             onStatusUpdate={() => fetchAccountStatus(user?.vendorId)}
           />
 
+          {/* Where payments come from */}
+          <div className="clay-card !rounded-[28px] p-5 bg-white/90">
+            <div className="relative z-[1]">
+              <h3 className="text-h4">Where payments come from</h3>
+              <p className="text-sm text-[var(--gray-500)] mt-1">
+                Two ways customers can pay you. Both use this Stripe account and these tax settings.
+              </p>
+              <div className="mt-4 space-y-3">
+                <div className="clay-chip !rounded-[18px] p-4">
+                  <p className="font-semibold text-[var(--foreground)]">Point of Sale</p>
+                  <p className="text-sm text-[var(--gray-500)] mt-1">
+                    In-person or same-day sales from Storefront → Point of Sale (library, keypad, cart).
+                  </p>
+                  <Link
+                    href="/dashboard/storefront"
+                    className="inline-flex mt-3 text-sm font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+                  >
+                    Open Point of Sale →
+                  </Link>
+                </div>
+                <div className="clay-chip !rounded-[18px] p-4">
+                  <p className="font-semibold text-[var(--foreground)]">Bookings &amp; proposals</p>
+                  <p className="text-sm text-[var(--gray-500)] mt-1">
+                    When someone books you online or pays a proposal through Vehndr checkout.
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-[var(--gray-500)] mt-4">
+                Use the calculator below to see what you&apos;d take home.
+              </p>
+            </div>
+          </div>
+
+          <VendorEarningsCalculator collectTax={taxCollectionEnabled} />
+
           {/* Tax Collection — same settings as Store Basics */}
-          <div className="card bg-white p-5">
-            <div className="flex items-start justify-between gap-4">
+          <div className="clay-card !rounded-[28px] p-5 bg-white/90">
+            <div className="relative z-[1] flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-h4">Tax Collection</h3>
                 <p className="text-sm text-[var(--gray-500)] mt-1">
@@ -215,7 +253,7 @@ function PaymentsInner() {
                 </button>
               </div>
             </div>
-            <div className="mt-5 pt-5 border-t border-[var(--gray-100)]">
+            <div className="relative z-[1] mt-5 pt-5 border-t border-[var(--gray-100)]">
               <TaxJurisdictionSettings
                 salesTaxState={vendorProfile?.salesTaxState || "tx"}
                 salesTaxCity={vendorProfile?.salesTaxCity || "phoenix"}
@@ -233,14 +271,14 @@ function PaymentsInner() {
 
           {/* Account Details */}
           {accountStatus && (
-            <div className="card bg-white p-0 overflow-hidden">
-              <div className="p-4 border-b border-[var(--gray-100)] flex items-center justify-between">
+            <div className="clay-card !rounded-[28px] overflow-hidden bg-white/90 p-0">
+              <div className="relative z-[1] p-4 border-b border-[var(--gray-100)] flex items-center justify-between">
                 <h3 className="text-h4">Account Details</h3>
                 {accountStatus.connected && (
                   <button
                     onClick={refreshAccountStatus}
                     disabled={refreshing}
-                    className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-[var(--violet-600)] hover:bg-[var(--violet-50)] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="clay-btn !h-9 px-3 !rounded-[14px] text-sm font-semibold text-[var(--violet-600)] disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
                   >
                     <svg
                       className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
@@ -250,11 +288,11 @@ function PaymentsInner() {
                     >
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                     </svg>
-                    {refreshing ? 'Refreshing...' : 'Refresh Status'}
+                    <span className="relative z-[1]">{refreshing ? 'Refreshing...' : 'Refresh Status'}</span>
                   </button>
                 )}
               </div>
-              <div className="divide-y divide-[var(--gray-100)]">
+              <div className="relative z-[1] divide-y divide-[var(--gray-100)]">
                 <div className="flex items-center justify-between p-4">
                   <span className="text-[var(--gray-600)]">Charges Enabled</span>
                   <StatusBadge enabled={accountStatus.chargesEnabled} />
@@ -278,26 +316,33 @@ function PaymentsInner() {
           )}
 
           {/* How It Works */}
-          <div className="card bg-white p-5">
-            <h3 className="text-h4 mb-4">How Payments Work</h3>
-            <div className="space-y-4">
-              <Step number={1} title="Connect Your Account" description="Link your Stripe account to receive payments" />
-              <Step number={2} title="Accept Payments" description="Customers pay securely through our checkout" />
-              <Step number={3} title="Get Paid" description="Funds are deposited directly to your bank account" />
+          <div className="clay-card !rounded-[28px] p-5 bg-white/90">
+            <div className="relative z-[1]">
+              <h3 className="text-h4 mb-4">How Payments Work</h3>
+              <div className="space-y-4">
+                <Step number={1} title="Connect Your Account" description="Link your Stripe account to receive payments" />
+                <Step number={2} title="Accept Payments" description="Customers pay securely through our checkout" />
+                <Step number={3} title="Get Paid" description="Funds are deposited directly to your bank account" />
+              </div>
             </div>
           </div>
 
-          {/* Fee Info */}
-          <div className="card bg-[var(--gray-50)] p-4">
-            <div className="flex items-start gap-3">
+          <div className="clay-card !rounded-[28px] p-4 bg-white/90">
+            <div className="relative z-[1] flex items-start gap-3">
               <svg className="w-5 h-5 text-[var(--gray-500)] flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <div>
-                <p className="font-medium text-[var(--gray-700)]">Transaction Fees</p>
+                <p className="font-medium text-[var(--gray-700)]">See what you kept</p>
                 <p className="text-sm text-[var(--gray-500)] mt-1">
-                  A platform fee is automatically deducted from each transaction. You&apos;ll see your net earnings in the Transactions section.
+                  After each sale, Transactions shows the fee taken and your net payout.
                 </p>
+                <Link
+                  href="/dashboard/transactions"
+                  className="inline-flex mt-2 text-sm font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+                >
+                  Open Transactions →
+                </Link>
               </div>
             </div>
           </div>
@@ -308,10 +353,10 @@ function PaymentsInner() {
 
 function StatusBadge({ enabled }) {
   return (
-    <span className={`chip text-xs ${
+    <span className={`clay-chip text-xs font-semibold px-2.5 py-1 !rounded-full ${
       enabled 
-        ? 'bg-[var(--success)]/10 text-[var(--success)]' 
-        : 'bg-[var(--gray-200)] text-[var(--gray-500)]'
+        ? 'text-[var(--success)]' 
+        : 'text-[var(--gray-500)]'
     }`}>
       {enabled ? 'Active' : 'Pending'}
     </span>
@@ -321,7 +366,7 @@ function StatusBadge({ enabled }) {
 function Step({ number, title, description }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="w-7 h-7 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
+      <div className="clay-chip !w-7 !h-7 !rounded-full flex items-center justify-center flex-shrink-0">
         <span className="text-sm font-semibold text-[var(--violet-600)]">{number}</span>
       </div>
       <div>

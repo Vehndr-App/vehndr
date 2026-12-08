@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
 import { listVendorInquiries } from "../services/inquiries";
@@ -20,6 +20,8 @@ function getFavoritesCount() {
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isStorefrontHub = searchParams.get("hub") === "1" || pathname?.startsWith("/dashboard/storefront");
   const { totalItems } = useCart();
   const { user } = useAuth();
   const [favoritesCount, setFavoritesCount] = useState(0);
@@ -54,37 +56,48 @@ export default function BottomNav() {
   const getNavItems = () => {
     if (user?.role === 'vendor') {
       return [
-        { href: '/dashboard', label: 'Dashboard', icon: DashboardIcon },
-        { href: '/dashboard/inquiries', label: 'Inquiries', icon: MessagesIcon, badge: newInquiriesCount > 0 ? newInquiriesCount : null },
-        { href: '/dashboard/events', label: 'Events', icon: EventsIcon },
-        { href: '/dashboard/storefront', label: 'Storefront', icon: StorefrontIcon },
+        { id: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: DashboardIcon },
+        { id: 'inquiries', href: '/dashboard/inquiries', label: 'Inquiries', icon: MessagesIcon, badge: newInquiriesCount > 0 ? newInquiriesCount : null },
+        { id: 'events', href: '/dashboard/events', label: 'Events', icon: EventsIcon },
         {
+          // Hub mode (toggles). Account tab below stays the classic Account pages.
+          id: 'storefront',
+          href: '/dashboard/profile?hub=1',
+          label: 'Storefront',
+          icon: StorefrontIcon,
+          highlightOn: isStorefrontHub
+            ? ['/dashboard/storefront', '/dashboard/profile', '/dashboard/payments', '/profile']
+            : ['/dashboard/storefront'],
+        },
+        {
+          id: 'account',
           href: '/dashboard/profile',
           label: 'Account',
           icon: ProfileIcon,
-          // Keep Account highlighted on Store, Personal, and Payments tabs
-          alsoMatch: ['/dashboard/payments', '/profile'],
+          // Classic Account only — not when browsing the Storefront hub
+          alsoMatch: isStorefrontHub ? [] : ['/dashboard/payments', '/profile'],
+          skipHrefMatch: isStorefrontHub,
         },
       ];
     }
     
     if (user?.role === 'coordinator') {
       return [
-        { href: '/', label: 'Explore', icon: ExploreIcon },
-        { href: '/events', label: 'Events', icon: EventsIcon },
-        { href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon },
-        { href: '/vendors', label: 'Vendors', icon: VendorsIcon },
-        { href: '/profile', label: 'Profile', icon: ProfileIcon },
+        { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
+        { id: 'events', href: '/events', label: 'Events', icon: EventsIcon },
+        { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon },
+        { id: 'vendors', href: '/vendors', label: 'Vendors', icon: VendorsIcon },
+        { id: 'profile', href: '/profile', label: 'Profile', icon: ProfileIcon },
       ];
     }
     
     // Default: customer/attendee
     return [
-      { href: '/', label: 'Explore', icon: ExploreIcon },
-      { href: '/buyer-dashboard', label: 'Dashboard', icon: BuyerDashboardIcon },
-      { href: '/cart', label: 'Cart', icon: CartIcon, badge: totalItems > 0 ? totalItems : null },
-      { href: '/favorites', label: 'Saved', icon: FavoritesIcon, badge: favoritesCount > 0 ? favoritesCount : null },
-      { href: user ? '/profile' : '/login', label: user ? 'Profile' : 'Login', icon: ProfileIcon },
+      { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
+      { id: 'buyer-dashboard', href: '/buyer-dashboard', label: 'Dashboard', icon: BuyerDashboardIcon },
+      { id: 'cart', href: '/cart', label: 'Cart', icon: CartIcon, badge: totalItems > 0 ? totalItems : null },
+      { id: 'favorites', href: '/favorites', label: 'Saved', icon: FavoritesIcon, badge: favoritesCount > 0 ? favoritesCount : null },
+      { id: 'profile', href: user ? '/profile' : '/login', label: user ? 'Profile' : 'Login', icon: ProfileIcon },
     ];
   };
 
@@ -109,17 +122,22 @@ export default function BottomNav() {
 
   const navItems = getNavItems();
 
+  const pathMatches = (prefix) =>
+    pathname === prefix || (prefix !== "/" && pathname?.startsWith(prefix + "/"));
+
   // Find the single best-matching nav item (longest prefix wins)
-  const activeHref = navItems
-    .filter((item) => {
-      if (pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href + '/'))) {
-        return true;
-      }
-      return (item.alsoMatch || []).some(
-        (prefix) => pathname === prefix || pathname.startsWith(prefix + '/')
-      );
-    })
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? (pathname === '/' ? '/' : null);
+  const activeId =
+    navItems
+      .filter((item) => {
+        if (item.highlightOn?.length) {
+          return item.highlightOn.some(pathMatches);
+        }
+        const hrefPath = item.href.split("?")[0];
+        if (!item.skipHrefMatch && pathMatches(hrefPath)) return true;
+        return (item.alsoMatch || []).some(pathMatches);
+      })
+      .sort((a, b) => b.href.split("?")[0].length - a.href.split("?")[0].length)[0]?.id ??
+    (pathname === "/" ? navItems[0]?.id : null);
 
   return (
     <>
@@ -129,12 +147,12 @@ export default function BottomNav() {
       >
         <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
           {navItems.map((item) => {
-            const isActive = item.href === activeHref;
+            const isActive = item.id === activeId;
             const Icon = item.icon;
             
             return (
               <Link
-                key={item.href}
+                key={item.id || item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
                 aria-label={item.badge ? `${item.label}, ${item.badge} new` : item.label}

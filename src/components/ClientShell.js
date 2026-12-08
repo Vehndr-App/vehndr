@@ -25,6 +25,17 @@ export default function ClientShell({ children }) {
   // that layout taller than the screen and un-pin the composer on mobile, and the
   // floating EventBestie bubble would cover the input — so skip all of it here.
   const isMessages = pathname?.startsWith("/messages") ?? false;
+  // Keep the mascot/chat off auth screens so it can't cover Sign In / password fields.
+  const isAuthPage =
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
+    pathname === "/verify-email" ||
+    (pathname?.startsWith("/login/") ?? false) ||
+    (pathname?.startsWith("/register/") ?? false);
+
+  const hideChromeExtras = isMessages || isAuthPage;
 
   return (
     <AuthProvider>
@@ -44,7 +55,7 @@ export default function ClientShell({ children }) {
           </main>
           {!isMessages && <Footer />}
           <BottomNav />
-          {!isMessages && <EventBestie />}
+          {!hideChromeExtras && <EventBestie />}
           <CookieConsentBanner />
         </CartProvider>
       </PostHogProvider>
