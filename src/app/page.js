@@ -456,12 +456,12 @@ function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefP
     (eventTypeSlug
       ? `/vendors?event_type=${encodeURIComponent(eventTypeSlug)}&category=${encodeURIComponent(category)}`
       : `/vendors?category=${encodeURIComponent(category)}`);
-  // Phone: 2 cards (one row) so the next category’s row also fits. Larger screens: up to 4.
-  const previewVendors = vendors.slice(0, 4);
+  // Keep the row swipeable — show a generous preview, “View all” for the rest
+  const previewVendors = vendors.slice(0, 12);
 
   return (
-    <section className="animate-slide-up mx-auto max-w-6xl px-4 sm:px-6">
-      <div className="flex items-center justify-between mb-2">
+    <section className="animate-slide-up mx-auto max-w-6xl">
+      <div className="flex items-center justify-between mb-2 px-4 sm:px-6">
         <h3 className="text-sm sm:text-base font-semibold text-[var(--gray-900)]">
           {category}
         </h3>
@@ -475,9 +475,17 @@ function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefP
           </svg>
         </Link>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4">
+      <div
+        className="clay-scroll-row scrollbar-hide gap-2.5 sm:gap-4 px-4 sm:px-6"
+        role="list"
+        aria-label={`${category} vendors`}
+      >
         {previewVendors.map((vendor, index) => (
-          <div key={vendor.id} className={index >= 2 ? "hidden sm:block" : undefined}>
+          <div
+            key={vendor.id}
+            role="listitem"
+            className="w-[42vw] max-w-[180px] sm:w-[160px] md:w-[180px] flex-shrink-0 snap-start"
+          >
             <VendorCard vendor={vendor} index={index} />
           </div>
         ))}
@@ -493,7 +501,7 @@ function VendorCard({ vendor, index }) {
   return (
     <Link
       href={getStorefrontPath(vendor)}
-      className="group min-w-0"
+      className="group block min-w-0"
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div className="h-full">
