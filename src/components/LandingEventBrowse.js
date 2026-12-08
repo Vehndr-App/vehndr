@@ -235,20 +235,20 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
 
   return (
     <section
-      className={`border-b border-[var(--gray-100)] landing-panel-fade ${
+      className={`sticky top-14 z-40 border-b border-[var(--gray-100)] landing-panel-fade backdrop-blur-xl ${
         clayPreview
-          ? "bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]"
-          : "bg-white"
+          ? "bg-[linear-gradient(180deg,rgba(240,249,255,0.96)_0%,rgba(246,243,255,0.96)_45%,rgba(255,253,248,0.96)_100%)]"
+          : "bg-white/95"
       }`}
       key={event.slug}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4 pb-3">
-        <div className="flex items-end justify-between gap-3 mb-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--gray-400)]">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-2.5 pb-2 sm:pt-3 sm:pb-3">
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--gray-400)]">
               Browse by type
             </p>
-            <h2 className="text-lg font-semibold text-[var(--gray-900)] mt-0.5">
+            <h2 className="text-sm sm:text-base font-semibold text-[var(--gray-900)] truncate">
               {event.slug === "all" ? "All vendors" : event.label}
             </h2>
           </div>
@@ -256,7 +256,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
             <Link
               href={buildVendorsHref({ eventSlug: event.slug, searchParams })}
               scroll={false}
-              className="text-sm font-medium text-[var(--gray-600)] hover:text-[var(--gray-900)] flex-shrink-0 underline-offset-2 hover:underline"
+              className="text-xs sm:text-sm font-medium text-[var(--gray-600)] hover:text-[var(--gray-900)] flex-shrink-0 underline-offset-2 hover:underline"
             >
               Show all
             </Link>
@@ -266,8 +266,8 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
         <div
           className={
             clayPreview
-              ? "clay-scroll-row clay-scroll-row--chips gap-3 sm:gap-4"
-              : "scroll-horizontal scrollbar-hide gap-3 sm:gap-4 pb-1"
+              ? "clay-scroll-row clay-scroll-row--chips gap-2.5 sm:gap-3"
+              : "scroll-horizontal scrollbar-hide gap-2.5 sm:gap-3 pb-0.5"
           }
         >
           {vendorTypes.map((type) => {
@@ -282,14 +282,14 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
                 })}
                 scroll={false}
                 aria-pressed={selected}
-                className="group flex flex-col items-center gap-1.5 min-w-[76px] sm:min-w-[84px] snap-start focus-visible:outline-offset-2"
+                className="group flex flex-col items-center gap-1 min-w-[52px] sm:min-w-[72px] snap-start focus-visible:outline-offset-2"
               >
                 <span
-                  className={`relative w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-[22px] flex items-center justify-center text-[1.65rem] transition-all duration-200 ${
+                  className={`relative w-10 h-10 sm:w-[64px] sm:h-[64px] rounded-[12px] sm:rounded-[20px] flex items-center justify-center text-[1.05rem] sm:text-[1.5rem] transition-all duration-200 ${
                     clayPreview
-                      ? `clay-chip ${selected ? "scale-[1.04] ring-2 ring-[var(--violet-400)] ring-offset-2" : ""}`
+                      ? `clay-chip ${selected ? "scale-[1.04] ring-2 ring-[var(--violet-400)] ring-offset-1" : ""}`
                       : selected
-                        ? "ring-2 ring-[var(--gray-900)] ring-offset-2 shadow-md scale-[1.02]"
+                        ? "ring-2 ring-[var(--gray-900)] ring-offset-1 shadow-md scale-[1.02]"
                         : "shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5"
                   }`}
                   style={
@@ -303,7 +303,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
                   </span>
                 </span>
                 <span
-                  className={`text-[11px] sm:text-xs font-medium text-center leading-snug max-w-[84px] ${
+                  className={`text-[9px] sm:text-[11px] font-medium text-center leading-snug max-w-[58px] sm:max-w-[80px] ${
                     selected ? "text-[var(--gray-900)]" : "text-[var(--gray-600)] group-hover:text-[var(--gray-900)]"
                   }`}
                 >

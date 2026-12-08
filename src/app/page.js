@@ -299,35 +299,35 @@ export default async function Home({ searchParams }) {
 
       {/* Main Content - Vendors */}
       {mode === "vendors" && (
-        <div className="pt-4 pb-6">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-4">
-            {/* Results Count */}
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold text-[var(--gray-900)]">
-                  {search
-                    ? `Results for "${search}"`
-                    : category
-                      ? `${categoryFilters.map(getVendorCategoryLabel).join(", ")}${isAllLanding ? "" : ` for ${landingEvent?.label || "your event"}`}`
-                      : isAllLanding
-                        ? "All vendors"
+        <div className="pt-2 sm:pt-4 pb-6">
+          {/* Keep a compact results row only when searching/filtering — saves phone space otherwise */}
+          {(search || category || !isAllLanding) && (
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-lg font-semibold text-[var(--gray-900)] truncate">
+                    {search
+                      ? `Results for "${search}"`
+                      : category
+                        ? `${categoryFilters.map(getVendorCategoryLabel).join(", ")}${isAllLanding ? "" : ` for ${landingEvent?.label || "your event"}`}`
                         : `${landingEvent?.label || "Event"} vendors`}
-                </h2>
-                <p className="text-sm text-[var(--gray-500)]">
-                  {vendors.length} vendor{vendors.length !== 1 ? "s" : ""} {search ? "found" : "available"}
-                </p>
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[var(--gray-500)]">
+                    {vendors.length} vendor{vendors.length !== 1 ? "s" : ""} {search ? "found" : "available"}
+                  </p>
+                </div>
+                <Link
+                  href={`/vendors?event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
+                  className="text-xs sm:text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] flex-shrink-0"
+                >
+                  View all →
+                </Link>
               </div>
-              <Link
-                href={`/vendors?event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
-                className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
-              >
-                View all →
-              </Link>
             </div>
-          </div>
+          )}
 
           {/* Vendors grouped only by locked vendor types for this event */}
-          <div key={search || landingEventSlug} className="space-y-10 landing-panel-fade">
+          <div key={search || landingEventSlug} className="space-y-5 sm:space-y-8 landing-panel-fade">
             {landingSections.length > 0 ? (
               landingSections.map((section) => (
                 <CategorySection
@@ -456,26 +456,30 @@ function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefP
     (eventTypeSlug
       ? `/vendors?event_type=${encodeURIComponent(eventTypeSlug)}&category=${encodeURIComponent(category)}`
       : `/vendors?category=${encodeURIComponent(category)}`);
+  // Phone: 2 cards (one row) so the next category’s row also fits. Larger screens: up to 4.
+  const previewVendors = vendors.slice(0, 4);
 
   return (
     <section className="animate-slide-up mx-auto max-w-6xl px-4 sm:px-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-base font-semibold text-[var(--gray-900)]">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm sm:text-base font-semibold text-[var(--gray-900)]">
           {category}
         </h3>
         <Link
           href={moreHref}
-          className="flex items-center gap-1 text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+          className="flex items-center gap-1 text-xs sm:text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
         >
           {vendors.length} vendors
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="9 18 15 12 9 6"/>
           </svg>
         </Link>
       </div>
-      <div className="clay-scroll-row gap-4">
-        {vendors.map((vendor, index) => (
-          <VendorCard key={vendor.id} vendor={vendor} index={index} />
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4">
+        {previewVendors.map((vendor, index) => (
+          <div key={vendor.id} className={index >= 2 ? "hidden sm:block" : undefined}>
+            <VendorCard vendor={vendor} index={index} />
+          </div>
         ))}
       </div>
     </section>
@@ -489,12 +493,12 @@ function VendorCard({ vendor, index }) {
   return (
     <Link
       href={getStorefrontPath(vendor)}
-      className="group flex-shrink-0 w-[200px] sm:w-[220px]"
+      className="group min-w-0"
       style={{ animationDelay: `${index * 50}ms` }}
     >
-      <div className="clay-card p-2.5 pb-3 h-full">
-        {/* Cover Image (Business in action) */}
-        <div className="relative aspect-[4/3] rounded-[22px] overflow-hidden mb-2">
+      <div className="h-full">
+        {/* Square photo like Airbnb so more rows fit on a phone */}
+        <div className="relative aspect-square rounded-xl sm:rounded-2xl overflow-hidden mb-1.5 sm:mb-2 bg-[var(--gray-100)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={hasImage ? vendor.heroImage : placeholderImage}
@@ -502,13 +506,11 @@ function VendorCard({ vendor, index }) {
             className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
 
-          {/* Favorite button - Airbnb style */}
-          <FavoriteButton vendorId={vendor.id} className="absolute top-3 left-3 z-10" />
+          <FavoriteButton vendorId={vendor.id} className="absolute top-2 left-2 z-10 scale-90 sm:scale-100 sm:top-3 sm:left-3" />
 
           <VendorRatingBadge vendor={vendor} />
 
-          {/* Vendor Profile Photo (The actual person) */}
-          <div className="absolute bottom-2 right-2 z-10 w-9 h-9 rounded-full border-2 border-white shadow-md overflow-hidden bg-[var(--violet-100)]">
+          <div className="absolute bottom-1.5 right-1.5 sm:bottom-2 sm:right-2 z-10 w-7 h-7 sm:w-9 sm:h-9 rounded-full border-2 border-white shadow-md overflow-hidden bg-[var(--violet-100)]">
             {vendor.profileImage ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -518,7 +520,7 @@ function VendorCard({ vendor, index }) {
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
-                <svg className="w-5 h-5 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--violet-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
               </div>
@@ -526,20 +528,19 @@ function VendorCard({ vendor, index }) {
           </div>
         </div>
 
-        {/* Info */}
-        <div className="px-1">
-          <h4 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors">
+        <div>
+          <h4 className="font-semibold text-[13px] sm:text-sm text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors">
             {vendor.name}
           </h4>
-          <p className="text-xs text-[var(--gray-500)] line-clamp-1 mt-0.5">
+          <p className="text-[11px] sm:text-xs text-[var(--gray-500)] line-clamp-1 mt-0.5">
             {vendor.description}
           </p>
-          <div className="flex items-center gap-1 mt-1 text-xs text-[var(--gray-400)]">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="flex items-center gap-1 mt-0.5 text-[11px] sm:text-xs text-[var(--gray-400)]">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
               <circle cx="12" cy="10" r="3"/>
             </svg>
-            {vendor.location}
+            <span className="truncate">{vendor.location}</span>
           </div>
         </div>
       </div>
