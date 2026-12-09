@@ -1,44 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import AuthGate from "../../../components/AuthGate";
-import GuidanceModal from "../../../components/GuidanceModal";
+import AutoGrowTextarea from "../../../components/AutoGrowTextarea";
+import ImageEditorModal from "../../../components/ImageEditorModal";
+import VendorAccountShell from "../../../components/VendorAccountShell";
 import { api } from "../../../services/api";
 import { getCurrentUser } from "../../../services/auth";
-
-const OFFERING_TYPES = [
-  {
-    value: "flat_booth",
-    label: "Flat Booth",
-    description: "One fixed fee for your booth/space. Organizer pays once; you attend for the whole event.",
-    icon: "flat_booth"
-  },
-  {
-    value: "hourly",
-    label: "Hourly (Book Vendor)",
-    description: "Organizer pays per hour you're there. Good for DJs, photographers, bartenders.",
-    icon: "hourly"
-  },
-  {
-    value: "trade",
-    label: "Trade for Exposure",
-    description: "No fee; you get visibility at the event in exchange for your presence.",
-    icon: "trade"
-  },
-  {
-    value: "free_with_sales",
-    label: "Free + Sales Allowed",
-    description: "Free to book; you sell products/services on-site and keep the revenue.",
-    icon: "free_with_sales"
-  },
-  {
-    value: "package",
-    label: "Package",
-    description: "Bundled service (e.g., 4-hour DJ + lighting). Organizer pays one price for everything.",
-    icon: "package"
-  }
-];
+import { getListingType } from "../../../utils/listingType";
+import { formatFileSize, resizeImages } from "../../../utils/imageResize";
 
 export default function OfferingsPage() {
   return (
@@ -49,298 +34,678 @@ export default function OfferingsPage() {
 }
 
 function OfferingsInner() {
-  const [vendorId, setVendorId] = useState(null);
-  const [offerings, setOfferings] = useState([]);
+  const [user, setUser] = useState(null);
+  const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingPackage, setEditingPackage] = useState(null);
+  const [successMessage, setSuccessMessage] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-  const [showIntroModal, setShowIntroModal] = useState(false);
-  const [formData, setFormData] = useState({
-    title: "",
-    offeringType: "flat_booth",
-    price: "",
+  const [processingImages, setProcessingImages] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
+  const [packageForm, setPackageForm] = useState({
+    name: "",
     description: "",
-    active: true
+    price: "",
+    active: true,
+    imageItems: [],
+  });
+  const [imageEditor, setImageEditor] = useState({
+    isOpen: false,
+    imageSrc: null,
+    fileName: "package-photo.jpg",
+    targetId: null,
   });
 
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const user = await getCurrentUser();
-        if (!user?.vendorId) {
-          setVendorId(null);
-          setOfferings([]);
-          return;
-        }
-        setVendorId(user.vendorId);
-        await fetchOfferings(user.vendorId);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } })
+  );
 
-    loadData();
+  const fetchPackages = useCallback(async (vendorId) => {
+    try {
+      const response = await api(`/api/vendors/${vendorId}/products?include_hidden=true`);
+      const all = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.products)
+          ? response.products
+          : [];
+      setPackages(all.filter((item) => getListingType(item) === "package"));
+    } catch (err) {
+      console.error("Failed to fetch packages", err);
+      setPackages([]);
+    }
   }, []);
 
-  const fetchOfferings = async (id) => {
-    try {
-      const data = await api(`/api/vendors/${id}/offerings`);
-      setOfferings(Array.isArray(data) ? data : data?.offerings || []);
-    } catch (err) {
-      console.error("Failed to fetch offerings", err);
-      setOfferings([]);
-    }
+  useEffect(() => {
+    (async () => {
+      const u = await getCurrentUser();
+      setUser(u);
+      if (u?.vendorId) {
+        await fetchPackages(u.vendorId);
+      }
+      setLoading(false);
+    })();
+  }, [fetchPackages]);
+
+  const resetForm = () => {
+    setPackageForm({
+      name: "",
+      description: "",
+      price: "",
+      active: true,
+      imageItems: [],
+    });
+    setEditingPackage(null);
   };
 
-  const handleChange = (field, value) => {
-    setFormData((prev) => {
-      if (field === "offeringType") {
-        const isFreeType = value === "trade" || value === "free_with_sales";
-        return {
-          ...prev,
-          offeringType: value,
-          price: isFreeType ? "0" : prev.price
-        };
-      }
-      return { ...prev, [field]: value };
+  const openCreate = () => {
+    resetForm();
+    setShowForm(true);
+  };
+
+  const openEdit = (pkg) => {
+    setEditingPackage(pkg);
+    const imagesData = pkg.images_data || pkg.imagesData || [];
+    const existingItems = (
+      imagesData.length > 0
+        ? imagesData
+        : (pkg.images || []).map((url, i) => ({ id: `legacy_${i}`, url }))
+    ).map((img) => ({
+      id: img.id,
+      url: img.url,
+      signedId: img.signed_id || img.signedId || null,
+      isExisting: true,
+      file: null,
+    }));
+
+    setPackageForm({
+      name: pkg.name || "",
+      description: pkg.description || "",
+      price: pkg.price ? (pkg.price / 100).toString() : "",
+      active: pkg.active !== false,
+      imageItems: existingItems,
+    });
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    resetForm();
+  };
+
+  const createImageItem = (file) => ({
+    id: `new_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+    url: URL.createObjectURL(file),
+    file,
+    isExisting: false,
+  });
+
+  const openImageEditor = (item) => {
+    setImageEditor({
+      isOpen: true,
+      imageSrc: item.url,
+      fileName: item.file?.name || "package-photo.jpg",
+      targetId: item.id,
     });
   };
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (!vendorId) return;
+  const handleImageDragEnd = (event) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
 
+    const current = packageForm.imageItems;
+    const oldIndex = current.findIndex((img) => img.id === active.id);
+    const newIndex = current.findIndex((img) => img.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+
+    setPackageForm((prev) => ({
+      ...prev,
+      imageItems: arrayMove(current, oldIndex, newIndex),
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setSaving(true);
-    setError(null);
 
     try {
-      const isFreeType = formData.offeringType === "trade" || formData.offeringType === "free_with_sales";
-      await api(`/api/vendors/${vendorId}/offerings`, {
-        method: "POST",
-        body: {
-          vendor_offering: {
-            title: formData.title,
-            offering_type: formData.offeringType,
-            price_cents: isFreeType ? 0 : Math.round(Number(formData.price || 0) * 100),
-            description: formData.description,
-            active: formData.active
-          }
-        }
+      const formData = new FormData();
+      formData.append("product[name]", packageForm.name);
+      formData.append("product[description]", packageForm.description);
+      formData.append("product[price]", Math.round(parseFloat(packageForm.price) * 100));
+      formData.append("product[listing_type]", "package");
+      formData.append("product[is_service]", "false");
+      formData.append("product[active]", packageForm.active ? "true" : "false");
+
+      const existingItems = packageForm.imageItems.filter((item) => item.isExisting);
+      const newItems = packageForm.imageItems.filter((item) => !item.isExisting);
+      newItems.forEach((item) => {
+        if (item.file) formData.append("images[]", item.file);
       });
 
-      setFormData({
-        title: "",
-        offeringType: "flat_booth",
-        price: "",
-        description: "",
-        active: true
-      });
-      await fetchOfferings(vendorId);
+      if (editingPackage) {
+        existingItems.forEach((item) => {
+          formData.append("keep_images[]", item.signedId || item.url);
+        });
+        existingItems.forEach((item) => {
+          if (item.id && !String(item.id).startsWith("legacy_")) {
+            formData.append("image_order[]", item.id);
+          }
+        });
+      }
+
+      const url = editingPackage ? `/api/products/${editingPackage.id}` : "/api/products";
+      const method = editingPackage ? "PATCH" : "POST";
+      await api(url, { method, body: formData });
+
+      setSuccessMessage(editingPackage ? "Package updated!" : "Package created!");
+      setTimeout(() => setSuccessMessage(null), 3000);
+
+      if (user?.vendorId) await fetchPackages(user.vendorId);
+      closeForm();
     } catch (err) {
-      console.error("Failed to create offering", err);
-      setError(err?.details?.error || err?.details?.errors?.join(", ") || "Failed to save offering.");
+      console.error("Failed to save package", err);
+      alert(`Failed to save package: ${err.message}`);
     } finally {
       setSaving(false);
     }
   };
 
+  const handleDelete = async (productId) => {
+    if (!confirm("Delete this package?")) return;
+
+    try {
+      await api(`/api/products/${productId}`, { method: "DELETE" });
+      setSuccessMessage("Package deleted!");
+      setTimeout(() => setSuccessMessage(null), 3000);
+      if (user?.vendorId) await fetchPackages(user.vendorId);
+    } catch (err) {
+      console.error("Failed to delete package", err);
+      alert("Failed to delete package");
+    }
+  };
+
+  const handleToggleActive = async (pkg) => {
+    if (!pkg?.id) return;
+    const nextActive = !pkg.active;
+    setTogglingId(pkg.id);
+    try {
+      await api(`/api/products/${pkg.id}`, {
+        method: "PATCH",
+        body: { product: { active: nextActive } },
+      });
+      setSuccessMessage(nextActive ? "Package visible!" : "Package hidden!");
+      setTimeout(() => setSuccessMessage(null), 3000);
+      if (user?.vendorId) await fetchPackages(user.vendorId);
+    } catch (err) {
+      console.error("Failed to update visibility", err);
+      alert("Failed to update visibility");
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] flex items-center justify-center pb-20">
+        <div className="animate-pulse-soft">
+          <div className="clay-card !w-16 !h-16 !rounded-[22px] bg-[var(--violet-200)]" />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-24">
-      <div className="bg-white border-b border-[var(--gray-100)]">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
-          <Link href="/dashboard" className="text-sm text-[var(--gray-500)] hover:text-[var(--gray-700)]">
-            ← Back to Dashboard
-          </Link>
-          <div className="flex items-start justify-between gap-4 mt-3">
-            <div className="flex items-start gap-3">
-              <div className="w-12 h-12 rounded-[var(--radius-xl)] bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/onboarding/offerings-hero.svg" alt="" className="w-8 h-8 object-contain" />
-              </div>
-              <div>
-              <h1 className="text-h2 text-[var(--foreground)]">Event Offerings & Packages</h1>
-              <p className="text-sm text-[var(--gray-600)] mt-1 max-w-xl">
-                Event organizers can book you for their event and pay a flat fee, hourly rate, or package—like a buyout or bar tab. Define how you want to be booked.
-              </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowIntroModal(true)}
-              className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center text-[var(--violet-600)] hover:bg-[var(--violet-200)] transition-colors flex-shrink-0"
-              aria-label="Learn more about event offerings"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </button>
+    <VendorAccountShell successMessage={successMessage}>
+      <div className="clay-card !rounded-[28px] p-5 bg-white/90">
+        <div className="relative z-[1] flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-h4 text-[var(--foreground)]">Offerings</h2>
+            <p className="text-sm text-[var(--gray-500)] mt-1">
+              Packages customers can request to book on your storefront.
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="clay-login-submit !h-10 !px-4 !rounded-full text-sm font-semibold flex-shrink-0"
+          >
+            <span className="relative z-[1]">Add package</span>
+          </button>
         </div>
       </div>
 
-      <GuidanceModal
-        isOpen={showIntroModal}
-        onClose={() => setShowIntroModal(false)}
-        title="What are Event Offerings?"
-        description="Event offerings are how organizers book you for their event. Think of it like a buyout or bar tab—they pay you to be there. You can charge a flat booth fee, hourly rate, trade for exposure, allow free booking with on-site sales, or offer bundled packages. Choose what works best for your business."
-        primaryAction={{ label: "Got it", onClick: () => setShowIntroModal(false) }}
-      />
-
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        <form onSubmit={handleSubmit} className="card space-y-4">
-          <div className="section-header">
-            <h2 className="text-h3 text-[var(--foreground)]">Add Offering</h2>
-          </div>
-          {error && (
-            <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium text-[var(--gray-600)]">Title</label>
-              <input
-                type="text"
-                value={formData.title}
-                onChange={(e) => handleChange("title", e.target.value)}
-                className="input mt-2"
-                required
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-sm font-medium text-[var(--gray-600)] block mb-3">Offering Type</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {OFFERING_TYPES.map((type) => {
-                  const isSelected = formData.offeringType === type.value;
-                  return (
-                    <button
-                      key={type.value}
-                      type="button"
-                      onClick={() => handleChange("offeringType", type.value)}
-                      className={`text-left p-4 rounded-[var(--radius-xl)] border-2 transition-all min-h-[80px] flex flex-col gap-1 ${
-                        isSelected
-                          ? "border-[var(--violet-600)] bg-[var(--violet-50)]"
-                          : "border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--violet-50)]/50"
-                      }`}
-                    >
-                      <span className="font-semibold text-[var(--foreground)]">{type.label}</span>
-                      <span className="text-xs text-[var(--gray-600)] line-clamp-2">{type.description}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium text-[var(--gray-600)]">Price</label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.price}
-                onChange={(e) => handleChange("price", e.target.value)}
-                className="input mt-2"
-                placeholder="0.00"
-                disabled={formData.offeringType === "trade" || formData.offeringType === "free_with_sales"}
-                required={formData.offeringType !== "trade" && formData.offeringType !== "free_with_sales"}
-              />
-              <p className="text-xs text-[var(--gray-400)] mt-1">
-                {formData.offeringType === "hourly"
-                  ? "Hourly rate"
-                  : formData.offeringType === "package"
-                  ? "Package price"
-                  : formData.offeringType === "trade"
-                  ? "Trade for event exposure (no fee)"
-                  : formData.offeringType === "free_with_sales"
-                  ? "Free to book, vendor can sell on-site"
-                  : "Flat booth price"}
-              </p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-[var(--gray-600)]">Active</label>
-              <div className="mt-3 flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={formData.active}
-                  onChange={(e) => handleChange("active", e.target.checked)}
-                  className="h-4 w-4 rounded border-[var(--gray-300)] text-[var(--violet-600)]"
-                />
-                <span className="text-sm text-[var(--gray-600)]">Show to event organizers</span>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-[var(--gray-600)]">Description</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => handleChange("description", e.target.value)}
-              className="input mt-2 min-h-[120px] py-3"
-              placeholder={
-                formData.offeringType === "package"
-                  ? "List what is included in the package."
-                  : "Share what's included in this offering."
-              }
-            />
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={saving || !vendorId}
-              className="btn btn-gradient px-6"
-            >
-              {saving ? "Saving..." : "Save Offering"}
-            </button>
-          </div>
-        </form>
-
-        <div className="card">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-h3 text-[var(--foreground)]">Your Offerings</h2>
-            <button
-              type="button"
-              onClick={() => vendorId && fetchOfferings(vendorId)}
-              className="btn btn-ghost text-sm"
-            >
-              Refresh
-            </button>
-          </div>
-
-          {loading ? (
-            <div className="text-sm text-[var(--gray-500)]">Loading offerings...</div>
-          ) : offerings.length === 0 ? (
-            <div className="text-sm text-[var(--gray-500)]">No offerings yet.</div>
-          ) : (
-            <div className="divide-y divide-[var(--gray-100)]">
-              {offerings.map((offering) => {
-                const typeLabel = OFFERING_TYPES.find((type) => type.value === offering.offeringType)?.label || "Offering";
-                const isFreeType = offering.offeringType === "trade" || offering.offeringType === "free_with_sales";
-                return (
-                  <div key={offering.id} className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-[var(--foreground)]">{offering.title}</p>
-                      <p className="text-sm text-[var(--gray-500)]">
-                        {typeLabel} • {isFreeType ? "No fee" : `$${(offering.priceCents / 100).toFixed(2)}`}
-                      </p>
-                      {offering.description && (
-                        <p className="text-sm text-[var(--gray-400)] mt-1">{offering.description}</p>
+      {packages.length === 0 ? (
+        <div className="clay-card !rounded-[28px] p-6 bg-white/90 text-center">
+          <p className="relative z-[1] text-sm text-[var(--gray-500)]">
+            No packages yet. Add one to show booking options on your storefront.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {packages.map((pkg) => {
+            const images = pkg.images || [];
+            const price = (pkg.price || 0) / 100;
+            return (
+              <div
+                key={pkg.id}
+                className={`clay-card !rounded-[24px] overflow-hidden ${
+                  pkg.active === false ? "opacity-70" : ""
+                }`}
+              >
+                <div className="relative z-[1]">
+                  {images.length > 0 ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={images[0]}
+                      alt={pkg.name}
+                      className="w-full aspect-square object-cover"
+                    />
+                  ) : (
+                    <div className="w-full aspect-square bg-[linear-gradient(165deg,#e0f2fe_0%,#ffe3f2_55%,#fff8eb_100%)] flex items-center justify-center">
+                      <svg
+                        className="w-10 h-10 text-[var(--gray-400)]"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1}
+                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                        />
+                      </svg>
+                    </div>
+                  )}
+                  <div className="p-3">
+                    <div className="flex items-start justify-between gap-1.5 mb-1">
+                      <h3 className="font-semibold text-sm text-[var(--gray-900)] line-clamp-1">
+                        {pkg.name}
+                      </h3>
+                      {pkg.active === false && (
+                        <span className="clay-chip text-[10px] font-bold px-2 py-0.5 !rounded-full text-[var(--gray-500)]">
+                          <span className="relative z-[1]">Hidden</span>
+                        </span>
                       )}
                     </div>
-                    <span className={`chip ${offering.active ? "bg-[var(--mint-100)] text-[var(--mint-600)]" : "chip-filled"}`}>
-                      {offering.active ? "Active" : "Hidden"}
-                    </span>
+                    <p className="text-lg font-bold text-[var(--gray-900)]">
+                      ${price.toFixed(2)}
+                    </p>
+                    <div className="flex gap-1.5 mt-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(pkg)}
+                        className="clay-btn flex-1 !h-8 !rounded-[12px] text-[11px] font-semibold"
+                      >
+                        <span className="relative z-[1]">Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(pkg)}
+                        disabled={togglingId === pkg.id}
+                        className="clay-btn flex-1 !h-8 !rounded-[12px] text-[11px] font-semibold disabled:opacity-50"
+                      >
+                        <span className="relative z-[1]">
+                          {togglingId === pkg.id
+                            ? "…"
+                            : pkg.active === false
+                              ? "Show"
+                              : "Hide"}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(pkg.id)}
+                        className="clay-btn !h-8 !w-8 !rounded-[12px] !p-0 inline-flex items-center justify-center text-[var(--error)]"
+                        aria-label="Delete"
+                      >
+                        <span className="relative z-[1]">
+                          <svg
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                            />
+                          </svg>
+                        </span>
+                      </button>
+                    </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
-    </div>
+      )}
+
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="relative clay-card !rounded-t-[28px] sm:!rounded-[28px] bg-white/95 w-full sm:max-w-lg max-h-[92vh] overflow-y-auto safe-area-bottom">
+            <div className="relative z-[1] sticky top-0 bg-white/90 backdrop-blur-xl border-b border-white/60 px-5 py-4 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold text-[var(--gray-900)]">
+                  {editingPackage ? "Edit package" : "Add package"}
+                </h3>
+                <p className="text-xs text-[var(--gray-500)] mt-0.5">
+                  Name, details, price, photos, and visibility
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeForm}
+                className="clay-btn clay-icon-btn !w-9 !h-9 !rounded-full flex items-center justify-center"
+                aria-label="Close"
+              >
+                <svg
+                  className="relative z-[1] w-4 h-4 text-[var(--gray-600)]"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="relative z-[1] p-5 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                  Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={packageForm.name}
+                  onChange={(e) =>
+                    setPackageForm({ ...packageForm, name: e.target.value })
+                  }
+                  className="input !rounded-2xl"
+                  placeholder="Package name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                  Description
+                </label>
+                <AutoGrowTextarea
+                  required
+                  value={packageForm.description}
+                  onChange={(e) =>
+                    setPackageForm({ ...packageForm, description: e.target.value })
+                  }
+                  rows={3}
+                  className="input h-auto py-3 !rounded-2xl"
+                  placeholder="What’s included in this package"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                  Price (USD)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={packageForm.price}
+                  onChange={(e) =>
+                    setPackageForm({ ...packageForm, price: e.target.value })
+                  }
+                  className="input !rounded-2xl"
+                  placeholder="0.00"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                  Visible
+                </label>
+                <label className="clay-chip mt-1 inline-flex items-center gap-2.5 px-3.5 py-2.5 !rounded-[14px] cursor-pointer">
+                  <span className="relative z-[1] flex items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={packageForm.active}
+                      onChange={(e) =>
+                        setPackageForm({ ...packageForm, active: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-[var(--gray-300)] text-[var(--gray-900)]"
+                    />
+                    <span className="text-sm text-[var(--gray-700)]">
+                      Show on storefront
+                    </span>
+                  </span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                  Images
+                </label>
+                {packageForm.imageItems.length > 0 && (
+                  <div className="mb-3">
+                    <p className="text-xs text-[var(--gray-500)] mb-2">Drag to reorder</p>
+                    <DndContext
+                      sensors={sensors}
+                      collisionDetection={closestCenter}
+                      onDragEnd={handleImageDragEnd}
+                    >
+                      <SortableContext
+                        items={packageForm.imageItems.map((item) => item.id)}
+                        strategy={rectSortingStrategy}
+                      >
+                        <div className="flex gap-2 mb-2 overflow-x-auto scrollbar-hide">
+                          {packageForm.imageItems.map((item) => (
+                            <SortablePackageImage
+                              key={item.id}
+                              id={item.id}
+                              item={item}
+                              onEdit={() => openImageEditor(item)}
+                              onRemove={() =>
+                                setPackageForm((prev) => ({
+                                  ...prev,
+                                  imageItems: prev.imageItems.filter(
+                                    (img) => img.id !== item.id
+                                  ),
+                                }))
+                              }
+                            />
+                          ))}
+                        </div>
+                      </SortableContext>
+                    </DndContext>
+                  </div>
+                )}
+
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (files.length === 0) return;
+                    setProcessingImages(true);
+                    try {
+                      const totalOriginal = files.reduce((sum, f) => sum + f.size, 0);
+                      const resizedFiles = await resizeImages(files);
+                      const totalResized = resizedFiles.reduce((sum, f) => sum + f.size, 0);
+                      if (totalResized < totalOriginal) {
+                        console.log(
+                          `Package images resized: ${formatFileSize(totalOriginal)} → ${formatFileSize(totalResized)}`
+                        );
+                      }
+                      setPackageForm((prev) => ({
+                        ...prev,
+                        imageItems: [
+                          ...prev.imageItems,
+                          ...resizedFiles.map(createImageItem),
+                        ],
+                      }));
+                    } catch (err) {
+                      console.error("Failed to resize images:", err);
+                      setPackageForm((prev) => ({
+                        ...prev,
+                        imageItems: [...prev.imageItems, ...files.map(createImageItem)],
+                      }));
+                    } finally {
+                      setProcessingImages(false);
+                      e.target.value = "";
+                    }
+                  }}
+                  className="w-full text-sm text-[var(--gray-500)] file:mr-3 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-[var(--gray-900)] file:text-white"
+                />
+              </div>
+
+              {processingImages && (
+                <div className="flex items-center gap-2 text-sm text-[var(--gray-600)]">
+                  <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    />
+                  </svg>
+                  <span>Optimizing images...</span>
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeForm}
+                  className="clay-btn flex-1 !h-11 !rounded-full text-sm font-semibold"
+                >
+                  <span className="relative z-[1]">Cancel</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving || processingImages}
+                  className="clay-login-submit flex-1 !h-11 !rounded-full text-sm font-semibold disabled:opacity-50"
+                >
+                  <span className="relative z-[1]">
+                    {saving ? "Saving..." : editingPackage ? "Update" : "Create"}
+                  </span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <ImageEditorModal
+        isOpen={imageEditor.isOpen}
+        imageSrc={imageEditor.imageSrc}
+        fileName={imageEditor.fileName}
+        initialAspect={null}
+        onClose={() =>
+          setImageEditor({
+            isOpen: false,
+            imageSrc: null,
+            fileName: "package-photo.jpg",
+            targetId: null,
+          })
+        }
+        onSave={(editedFile) => {
+          setPackageForm((prev) => ({
+            ...prev,
+            imageItems: prev.imageItems.map((item) => {
+              if (item.id !== imageEditor.targetId) return item;
+              return {
+                ...item,
+                url: URL.createObjectURL(editedFile),
+                file: editedFile,
+                isExisting: false,
+              };
+            }),
+          }));
+        }}
+      />
+    </VendorAccountShell>
   );
 }
 
+function SortablePackageImage({ id, item, onEdit, onRemove }) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="relative flex-shrink-0 cursor-grab active:cursor-grabbing"
+      {...attributes}
+      {...listeners}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={item.url}
+        alt=""
+        className="w-16 h-16 rounded-[14px] object-cover border border-white shadow-[0_4px_10px_rgba(40,35,30,0.12)]"
+      />
+      {!item.isExisting && (
+        <span className="absolute top-1 left-1 clay-chip text-[10px] font-bold px-1.5 py-0.5 !rounded-full text-[var(--gray-800)]">
+          <span className="relative z-[1]">New</span>
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onEdit?.();
+        }}
+        className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center shadow-md hover:bg-black/85 transition-colors"
+      >
+        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M15.232 5.232l3.536 3.536M9 11l6-6m2.828 2.828l-6 6M7 17l-2 2 2-2z"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onRemove?.();
+        }}
+        className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--error)] text-white flex items-center justify-center shadow-md"
+      >
+        <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}

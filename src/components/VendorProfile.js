@@ -27,14 +27,10 @@ import TaxJurisdictionSettings from "./TaxJurisdictionSettings";
 import { PolicyPicker } from "./agreements/AgreementParts";
 import { parseUsStateCodeFromLocation } from "../utils/vendorMarketplace";
 import {
-  CATEGORY_DISPLAY,
-  EVENT_TYPES,
-  VENDOR_CATEGORIES,
-  VENDOR_CATEGORY_TREE,
   normalizeEventType,
-  normalizeVendorCategory,
   normalizeVendorCategories
 } from "../constants/categories";
+import CategoryFields from "./vendor-profile/CategoryFields";
 import {
   resizeImage,
   resizeImages,
@@ -529,26 +525,6 @@ export default function VendorProfile({ user, onSuccess }) {
       .replace(/-+/g, "-")
       .replace(/^-+|-+$/g, "")
   );
-
-  const toggleCategory = (category) => {
-    const normalizedCategory = normalizeVendorCategory(category);
-    setFormData(prev => ({
-      ...prev,
-      categories: prev.categories.includes(normalizedCategory)
-        ? prev.categories.filter(c => c !== normalizedCategory)
-        : [...prev.categories, normalizedCategory]
-    }));
-  };
-
-  const toggleEventType = (eventType) => {
-    const normalizedEventType = normalizeEventType(eventType);
-    setFormData(prev => ({
-      ...prev,
-      eventTypes: prev.eventTypes.includes(normalizedEventType)
-        ? prev.eventTypes.filter(type => type !== normalizedEventType)
-        : [...prev.eventTypes, normalizedEventType]
-    }));
-  };
 
   const openHeroEditor = (imageSrc, fileName = "cover-photo.jpg") => {
     setHeroEditor({ isOpen: true, imageSrc, fileName });
@@ -1435,123 +1411,31 @@ export default function VendorProfile({ user, onSuccess }) {
           3. What you offer
         </p>
 
-        {/* Categories + event types in one place */}
-        <div className="card bg-white p-5 space-y-8">
+        {/* Categories + event types — same list as the landing page browse */}
+        <div className="card bg-white p-5 space-y-4">
           <div>
             <h3 className="text-h4 mb-1">What you offer &amp; who you book</h3>
             <p className="text-sm text-[var(--gray-500)]">
-              Two quick picks — what kind of vendor you are, and which events you take.
+              Choose the vendor types and events that match the home page, so you show up in the right rows.
             </p>
           </div>
 
-          <div>
-            <h4 className="text-sm font-semibold text-[var(--gray-900)] mb-1">
-              What do you offer?
-            </h4>
-            <p className="text-sm text-[var(--gray-500)] mb-4">
-              Pick the categories that describe your business (required).
-            </p>
-
-            <div className="space-y-4">
-              {VENDOR_CATEGORY_TREE.filter((category) => !category.parent).map((parent) => {
-                const children = VENDOR_CATEGORY_TREE.filter((category) => (
-                  category.parent === parent.slug || category.groups?.includes(parent.slug)
-                ));
-                const options = [parent, ...children];
-
-                return (
-                  <div key={parent.slug}>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-2">
-                      {parent.label}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {options.map((category) => (
-                        <button
-                          key={category.slug}
-                          type="button"
-                          onClick={() => toggleCategory(category.label)}
-                          className={`chip ${
-                            formData.categories.includes(category.label)
-                              ? "chip-active"
-                              : "chip-outlined"
-                          }`}
-                        >
-                          {formData.categories.includes(category.label) && (
-                            <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                            </svg>
-                          )}
-                          {CATEGORY_DISPLAY[category.label]?.label || category.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-              {formData.categories.some((category) => !VENDOR_CATEGORIES.includes(category)) && (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-2">
-                    Custom tags
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {formData.categories.filter((category) => !VENDOR_CATEGORIES.includes(category)).map((category) => (
-                      <button
-                        key={category}
-                        type="button"
-                        onClick={() => toggleCategory(category)}
-                        className="chip chip-active"
-                      >
-                        <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {formData.categories.length === 0 && (
-              <p className="text-sm text-[var(--error)] mt-3 flex items-center gap-1">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-                Please select at least one category
-              </p>
-            )}
-          </div>
-
-          <div className="pt-6 border-t border-[var(--gray-100)]">
-            <h4 className="text-sm font-semibold text-[var(--gray-900)] mb-1">
-              What events do you book?
-            </h4>
-            <p className="text-sm text-[var(--gray-500)] mb-4">
-              Leave blank if you are open to any event type.
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              {EVENT_TYPES.map((eventType) => (
-                <button
-                  key={eventType.slug}
-                  type="button"
-                  onClick={() => toggleEventType(eventType.slug)}
-                  className={`chip ${
-                    formData.eventTypes.includes(eventType.slug)
-                      ? "chip-active"
-                      : "chip-outlined"
-                  }`}
-                >
-                  {formData.eventTypes.includes(eventType.slug) && (
-                    <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                  {eventType.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <CategoryFields
+            categories={formData.categories}
+            eventTypes={formData.eventTypes}
+            onCategoriesChange={(nextCategories) =>
+              setFormData((prev) => ({
+                ...prev,
+                categories: normalizeVendorCategories(nextCategories),
+              }))
+            }
+            onEventTypesChange={(nextEventTypes) =>
+              setFormData((prev) => ({
+                ...prev,
+                eventTypes: nextEventTypes.map(normalizeEventType).filter(Boolean),
+              }))
+            }
+          />
         </div>
 
         <div className="card bg-white p-5">

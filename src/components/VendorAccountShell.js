@@ -25,6 +25,7 @@ const CLASSIC_TABS = [
 
 function modeFromPath(pathname) {
   if (pathname?.startsWith("/dashboard/storefront")) return "pos";
+  if (pathname?.startsWith("/dashboard/offerings")) return "offerings";
   if (pathname?.startsWith("/dashboard/payments")) return "payments";
   return "account";
 }
@@ -67,7 +68,9 @@ function VendorAccountShellInner({
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const hub = searchParams.get("hub") === "1";
+  const hub =
+    searchParams.get("hub") === "1" ||
+    pathname?.startsWith("/dashboard/offerings");
   const mode = modeFromPath(pathname);
 
   return (
@@ -100,7 +103,7 @@ function VendorAccountShellInner({
                 <>
                   <h1 className="text-h2">Storefront</h1>
                   <p className="text-xs text-[var(--gray-500)] mt-0.5">
-                    Store settings, payments, or take sales
+                    Store settings, offerings, payments, or take sales
                   </p>
                 </>
               ) : (

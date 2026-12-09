@@ -4,6 +4,7 @@ import Link from "next/link";
 
 const MODES = [
   { id: "account", href: "/dashboard/profile?hub=1", label: "Edit Storefront" },
+  { id: "offerings", href: "/dashboard/offerings?hub=1", label: "Offerings" },
   { id: "pos", href: "/dashboard/storefront", label: "Point of Sale" },
   { id: "payments", href: "/dashboard/payments?hub=1", label: "Payments & Tax" },
 ];

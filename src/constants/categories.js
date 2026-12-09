@@ -334,12 +334,16 @@ export const EVENT_TYPE_SYNONYMS = {
   party: "private-parties",
   parties: "private-parties",
   birthday: "birthday-parties",
+  birthdays: "birthday-parties",
   corporate: "corporate-events",
   festival: "festivals",
   concert: "festivals",
   wellness: "wellness-events",
+  "health-wellness": "wellness-events",
+  "health-wellness-events": "wellness-events",
   retreat: "retreats",
   market: "markets-pop-ups",
+  markets: "markets-pop-ups",
   popup: "markets-pop-ups",
   "pop-up": "markets-pop-ups",
   conference: "conferences",
@@ -502,6 +506,36 @@ export function getLandingVendorTypes(eventSlug) {
       };
     })
     .filter(Boolean);
+}
+
+/** Edit Storefront / onboarding: same vendor-type chips as the landing page browse. */
+export function getStorefrontVendorTypeOptions() {
+  return Array.from(
+    new Map(
+      HOMEPAGE_VENDOR_TYPE_LABELS.map((label) => {
+        const meta = getVendorCategory(label) || CATEGORY_DISPLAY[label] || {};
+        const option = {
+          label: meta.label || label,
+          slug: meta.slug || slugify(label),
+          icon: meta.icon || "✨",
+          color: meta.color || "var(--gray-100)",
+        };
+        return [option.label, option];
+      })
+    ).values()
+  ).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** Edit Storefront / onboarding: same event tabs as the landing page (excludes All). */
+export function getStorefrontEventTypeOptions() {
+  return LANDING_EVENT_BROWSE.filter((event) => event.slug !== LANDING_ALL_EVENT_SLUG).map(
+    (event) => ({
+      slug: event.slug,
+      label: event.label,
+      icon: event.icon || EVENT_TYPE_META[event.slug]?.icon || "🎉",
+      color: EVENT_TYPE_META[event.slug]?.color || "var(--gray-100)",
+    })
+  );
 }
 
 export function vendorMatchesEventType(vendor, eventTypeSlug, options = {}) {

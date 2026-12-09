@@ -23,7 +23,7 @@ import SmartImage from "../../../components/SmartImage";
 import ImageEditorModal from "../../../components/ImageEditorModal";
 import AutoGrowTextarea from "../../../components/AutoGrowTextarea";
 import { getStorefrontUrl } from "../../../utils/storefrontLinks";
-import { getListingType, isPackageListing } from "../../../utils/listingType";
+import { getListingType } from "../../../utils/listingType";
 import StorefrontModeToggle from "../../../components/StorefrontModeToggle";
 
 
@@ -46,7 +46,13 @@ function POSSystem() {
   
   // POS State
   const [activeTab, setActiveTab] = useState('library'); // 'library' | 'keypad'
-  const [activeLibraryCategory, setActiveLibraryCategory] = useState('items');
+  const [activeLibraryCategory, setActiveLibraryCategory] = useState("items");
+
+  useEffect(() => {
+    if (activeLibraryCategory === "packages") {
+      setActiveLibraryCategory("items");
+    }
+  }, [activeLibraryCategory]);
   const [cart, setCart] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('card');
@@ -490,14 +496,14 @@ function POSSystem() {
     && keypadAmount <= MAX_CHARGE_CENTS
     && (cartTotal + keypadAmount) <= MAX_CHARGE_CENTS;
 
-  // Filter products
+  // Filter products — packages live under Offerings, not POS
   const filteredProducts = products.filter(product => {
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
     const listingType = getListingType(product);
+    if (listingType === "package") return false;
     const matchesCategory =
       (activeLibraryCategory === "items" && listingType === "product") ||
       (activeLibraryCategory === "services" && listingType === "service") ||
-      (activeLibraryCategory === "packages" && listingType === "package") ||
       activeLibraryCategory === "all";
     return matchesSearch && matchesCategory;
   });
@@ -737,9 +743,8 @@ function LibraryPanel({
   cart 
 }) {
   const categories = [
-    { id: "items", label: "Items", icon: "📦" },
+    { id: "items", label: "Product", icon: "📦" },
     { id: "services", label: "Services", icon: "✨" },
-    { id: "packages", label: "Packages", icon: "🎀" },
     { id: "discounts", label: "Discounts", icon: "🏷️" },
     { id: "gift_cards", label: "Gift Cards", icon: "🎁" },
   ];
@@ -800,7 +805,7 @@ function LibraryPanel({
             
             {/* Expanded Items */}
             {activeCategory === category.id &&
-              (category.id === "items" || category.id === "services" || category.id === "packages") && (
+              (category.id === "items" || category.id === "services") && (
               <div className="bg-[var(--gray-50)]">
                 {products.length === 0 ? (
                   <div className="px-4 py-8 text-center">
@@ -809,12 +814,7 @@ function LibraryPanel({
                       onClick={onAddNew}
                       className="text-sm font-semibold text-[var(--violet-600)]"
                     >
-                      + Add{" "}
-                      {category.id === "services"
-                        ? "Service"
-                        : category.id === "packages"
-                          ? "Package"
-                          : "Item"}
+                      + Add {category.id === "services" ? "Service" : "Product"}
                     </button>
                   </div>
                 ) : (
@@ -823,11 +823,7 @@ function LibraryPanel({
                       <LibraryItem
                         key={product.id}
                         product={product}
-                        onAdd={
-                          isPackageListing(product)
-                            ? undefined
-                            : () => onAddToCart(product)
-                        }
+                        onAdd={() => onAddToCart(product)}
                         onEdit={() => onEdit(product)}
                         onDelete={() => onDelete(product.id)}
                         onToggleActive={() => onToggleActive(product)}
@@ -1266,7 +1262,10 @@ function ProductModal({ product, onSave, onClose }) {
     name: product?.name || "",
     description: product?.description || "",
     price: product ? (product.price / 100).toString() : "",
-    listingType: product ? getListingType(product) : "product",
+    listingType: (() => {
+      const type = product ? getListingType(product) : "product";
+      return type === "package" ? "product" : type;
+    })(),
     duration: product?.duration?.toString() || "",
     imageItems: (product?.images_data || (product?.images || []).map((url, i) => ({ id: `legacy_${i}`, url }))).map(
       (img) => ({
@@ -1355,7 +1354,6 @@ function ProductModal({ product, onSave, onClose }) {
               {[
                 { value: "product", label: "Product" },
                 { value: "service", label: "Service" },
-                { value: "package", label: "Package" },
               ].map((type) => (
                 <button
                   key={type.value}
@@ -1378,9 +1376,7 @@ function ProductModal({ product, onSave, onClose }) {
               ))}
             </div>
             <p className="text-xs text-[var(--gray-500)] -mt-2">
-              {form.listingType === "package"
-                ? "Packages show under Book for your event."
-                : "Products and services show under Shop in person."}
+              Products and services for in-person sales. Packages live under Offerings.
             </p>
 
             {/* Name */}
