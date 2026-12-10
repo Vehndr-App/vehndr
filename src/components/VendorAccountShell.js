@@ -1,9 +1,13 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import StorefrontModeToggle from "./StorefrontModeToggle";
+import StorefrontViewButton from "./StorefrontViewButton";
+import { getCurrentUser } from "../services/auth";
+import { api } from "../services/api";
+import { getStorefrontPath } from "../utils/storefrontLinks";
 
 const CLASSIC_TABS = [
   {
@@ -65,6 +69,7 @@ function VendorAccountShellInner({
   children,
   backHref = "/dashboard",
   successMessage = null,
+  viewStoreHref = null,
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -72,16 +77,59 @@ function VendorAccountShellInner({
     searchParams.get("hub") === "1" ||
     pathname?.startsWith("/dashboard/offerings");
   const mode = modeFromPath(pathname);
+  const [resolvedViewHref, setResolvedViewHref] = useState(viewStoreHref);
+
+  useEffect(() => {
+    setResolvedViewHref(viewStoreHref);
+  }, [viewStoreHref]);
+
+  useEffect(() => {
+    if (viewStoreHref) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const u = await getCurrentUser();
+        if (!u?.vendorId || cancelled) return;
+        const data = await api(`/api/vendors/${u.vendorId}`);
+        const vendor = data.vendor || data;
+        if (!cancelled) setResolvedViewHref(getStorefrontPath(vendor));
+      } catch {
+        /* ignore — View button just stays hidden */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [viewStoreHref]);
 
   return (
     <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-28">
       {successMessage && (
-        <div className="fixed top-4 right-4 z-50 animate-slide-up">
-          <div className="clay-card !rounded-[18px] bg-[var(--success)] text-white px-5 py-3 flex items-center gap-3">
-            <svg className="w-5 h-5 relative z-[1]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-            <span className="relative z-[1] font-medium">{successMessage}</span>
+        <div className="fixed top-4 left-4 right-4 z-50 animate-slide-up flex justify-center pointer-events-none">
+          <div className="clay-card !rounded-[20px] max-w-sm w-full px-4 py-3.5 pointer-events-auto shadow-[0_12px_40px_rgba(40,35,30,0.18)]">
+            <div className="relative z-[1] flex items-start gap-3">
+              <div className="clay-chip w-9 h-9 !rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                <svg className="relative z-[1] w-4 h-4 text-[var(--mint-700)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-semibold text-[var(--gray-900)]">{successMessage}</p>
+                {resolvedViewHref && (
+                  <Link
+                    href={resolvedViewHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 mt-1.5 text-[13px] font-bold text-[var(--mint-700)] underline underline-offset-2"
+                  >
+                    View storefront
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                  </Link>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -98,7 +146,7 @@ function VendorAccountShellInner({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
             </Link>
-            <div className="relative z-[1]">
+            <div className="relative z-[1] min-w-0 flex-1">
               {hub ? (
                 <>
                   <h1 className="text-h2">Storefront</h1>
@@ -115,6 +163,7 @@ function VendorAccountShellInner({
                 </>
               )}
             </div>
+            <StorefrontViewButton href={resolvedViewHref} compact />
           </div>
 
           {hub ? (

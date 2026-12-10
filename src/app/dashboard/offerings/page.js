@@ -199,8 +199,8 @@ function OfferingsInner() {
       const method = editingPackage ? "PATCH" : "POST";
       await api(url, { method, body: formData });
 
-      setSuccessMessage(editingPackage ? "Package updated!" : "Package created!");
-      setTimeout(() => setSuccessMessage(null), 3000);
+      setSuccessMessage(editingPackage ? "Package updated! Check your storefront." : "Package created! Check your storefront.");
+      setTimeout(() => setSuccessMessage(null), 7000);
 
       if (user?.vendorId) await fetchPackages(user.vendorId);
       closeForm();
@@ -218,7 +218,7 @@ function OfferingsInner() {
     try {
       await api(`/api/products/${productId}`, { method: "DELETE" });
       setSuccessMessage("Package deleted!");
-      setTimeout(() => setSuccessMessage(null), 3000);
+      setTimeout(() => setSuccessMessage(null), 4000);
       if (user?.vendorId) await fetchPackages(user.vendorId);
     } catch (err) {
       console.error("Failed to delete package", err);
@@ -235,8 +235,8 @@ function OfferingsInner() {
         method: "PATCH",
         body: { product: { active: nextActive } },
       });
-      setSuccessMessage(nextActive ? "Package visible!" : "Package hidden!");
-      setTimeout(() => setSuccessMessage(null), 3000);
+      setSuccessMessage(nextActive ? "Package visible on your storefront." : "Package hidden from your storefront.");
+      setTimeout(() => setSuccessMessage(null), 7000);
       if (user?.vendorId) await fetchPackages(user.vendorId);
     } catch (err) {
       console.error("Failed to update visibility", err);

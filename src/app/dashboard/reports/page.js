@@ -6,6 +6,7 @@ import { api } from "../../../services/api";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { marketplaceStripeFeeCents } from "../../../utils/marketplacePricing";
+import { downloadCsv } from "../../../utils/downloadCsv";
 import {
   AreaChart,
   Area,
@@ -358,7 +359,7 @@ function SalesReportInner() {
     };
   }, [orders, start, end, preset, topMode]);
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     if (exporting) return;
     setExporting(true);
     try {
@@ -430,26 +431,9 @@ function SalesReportInner() {
       });
 
       const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
       const rangeLabel = `${toInputDate(start)}_to_${toInputDate(end)}`;
       const filename = `vehndr-sales-report-${rangeLabel}.csv`;
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = filename;
-      link.rel = "noopener";
-      link.style.display = "none";
-      document.body.appendChild(link);
-      link.click();
-      // Fallback if the browser blocked the download attribute
-      setTimeout(() => {
-        try {
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
-        } catch {
-          /* ignore */
-        }
-      }, 1000);
+      await downloadCsv(filename, csvContent);
     } catch (err) {
       console.error("Export failed:", err);
       alert("Failed to export orders. Please try again.");
@@ -494,9 +478,9 @@ function SalesReportInner() {
             onClick={exportToCSV}
             className="clay-btn !h-10 px-3.5 !rounded-full text-[13px] font-semibold inline-flex items-center justify-center flex-shrink-0 cursor-pointer"
             aria-label="Export CSV"
-            title="Download CSV for this date range"
+            title="Download or share CSV for this date range"
           >
-            <span className="relative z-[1]">{exporting ? "Exporting…" : "Export"}</span>
+            <span className="relative z-[1]">{exporting ? "…" : "Export"}</span>
           </button>
         </div>
       </div>
@@ -505,9 +489,18 @@ function SalesReportInner() {
         {/* Date filters */}
         <div className="clay-card !rounded-[28px] overflow-hidden">
           <div className="relative z-[1] px-4 pt-4 pb-3">
-            <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-2.5">
-              Date range
-            </p>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">
+                Date range
+              </p>
+              <button
+                type="button"
+                onClick={exportToCSV}
+                className="text-[12px] font-semibold text-[var(--gray-700)] underline underline-offset-2 cursor-pointer"
+              >
+                {exporting ? "Exporting…" : "Export CSV"}
+              </button>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((opt) => (
                 <button

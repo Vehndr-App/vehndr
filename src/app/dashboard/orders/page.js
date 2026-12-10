@@ -7,6 +7,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useVendorOrders } from "../../../hooks/useVendorOrders";
 import Link from "next/link";
 import { marketplaceStripeFeeCents } from "../../../utils/marketplacePricing";
+import { downloadCsv } from "../../../utils/downloadCsv";
 
 function orderTotalCents(o) {
   return o.total_cents ?? o.totalCents ?? 0;
@@ -247,7 +248,7 @@ function OrdersInner() {
     setShowExportModal(true);
   };
 
-  const exportToCSV = () => {
+  const exportToCSV = async () => {
     setExporting(true);
     try {
       const start = exportStartDate ? new Date(`${exportStartDate}T00:00:00`) : null;
@@ -321,17 +322,8 @@ function OrdersInner() {
       });
 
       const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
-      const url = URL.createObjectURL(blob);
       const rangeLabel = `${exportStartDate || "all"}_to_${exportEndDate || "all"}`;
-      link.setAttribute("href", url);
-      link.setAttribute("download", `vehndr-orders-${rangeLabel}.csv`);
-      link.style.visibility = "hidden";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      await downloadCsv(`vehndr-orders-${rangeLabel}.csv`, csvContent);
       setShowExportModal(false);
     } catch (err) {
       console.error("Export failed:", err);

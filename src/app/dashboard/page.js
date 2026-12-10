@@ -27,8 +27,6 @@ function DashboardInner() {
   const [accountStatus, setAccountStatus] = useState(null);
   const [onboarding, setOnboarding] = useState(null);
   const [showSetupBanner, setShowSetupBanner] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authError, setAuthError] = useState(null);
   const [ordersSummaryOpen, setOrdersSummaryOpen] = useState(false);
 
   const fetchOrders = useCallback(async (vendorId) => {
@@ -105,76 +103,18 @@ function DashboardInner() {
     })();
   }, [fetchVendor, fetchOrders, fetchAccountStatus, fetchOnboarding]);
 
-  const handleBiometricAuth = async () => {
-    setAuthError(null);
-    
-    if (!window.PublicKeyCredential) {
-      setAuthError("Biometric authentication not supported");
-      return;
-    }
-
-    try {
-      // Check if biometrics are available
-      const available = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      
-      if (!available) {
-        setAuthError("Face ID/Touch ID not available");
-        return;
-      }
-
-      // Simple authentication - in production, you'd verify with backend
-      const challenge = new Uint8Array(32);
-      window.crypto.getRandomValues(challenge);
-
-      const publicKeyCredentialRequestOptions = {
-        challenge,
-        timeout: 60000,
-        userVerification: "required",
-        allowCredentials: []
-      };
-
-      await navigator.credentials.get({
-        publicKey: publicKeyCredentialRequestOptions
-      });
-
-      setIsAuthenticated(true);
-      setAuthError(null);
-    } catch (err) {
-      if (err.name === 'NotAllowedError') {
-        setAuthError("Authentication cancelled");
-      } else {
-        // Fallback: allow manual unlock for development/testing
-        setIsAuthenticated(true);
-      }
-    }
-  };
-
-  // Real-time order updates
+  // Real-time order updates (badge counts)
   const handleNewOrder = useCallback((newOrder) => {
     setOrders((prevOrders) => [newOrder, ...prevOrders]);
   }, []);
 
   useVendorOrders(user?.vendorId, handleNewOrder);
 
-  // Calculate metrics
-  const completedOrders = orders.filter(o => o.status === 'completed' || o.paymentStatus === 'succeeded');
   const todaysOrders = orders.filter(o => {
     const orderDate = new Date(o.created_at || o.createdAt);
     const today = new Date();
     return orderDate.toDateString() === today.toDateString();
   });
-  const thisWeekOrders = orders.filter(o => {
-    const orderDate = new Date(o.created_at || o.createdAt);
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    return orderDate >= weekAgo;
-  });
-  
-  const totalRevenue = completedOrders.reduce((sum, o) => sum + (o.total_cents || o.totalCents || 0), 0);
-  const todayRevenue = todaysOrders.filter(o => o.paymentStatus === 'succeeded').reduce((sum, o) => sum + (o.total_cents || o.totalCents || 0), 0);
-  const weekRevenue = thisWeekOrders.filter(o => o.paymentStatus === 'succeeded').reduce((sum, o) => sum + (o.total_cents || o.totalCents || 0), 0);
-  const avgOrderValue = completedOrders.length > 0 ? totalRevenue / completedOrders.length : 0;
-  
   const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'confirmed');
 
   if (loading) {
@@ -448,58 +388,23 @@ function DashboardInner() {
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="px-4 mt-4">
-        <div className="max-w-lg mx-auto">
-          <div className="grid grid-cols-3 gap-3">
-            <div className="card bg-white p-4 text-center">
-              <p className="text-[var(--gray-500)] text-xs mb-1">This Week</p>
-              <div className="relative" style={{ display: 'inline-block' }}>
-                {!isAuthenticated && (
-                  <div className="absolute backdrop-blur-md bg-white/60 rounded-lg z-10" style={{ top: '-4px', left: '-4px', right: '-4px', bottom: '-4px' }}></div>
-                )}
-                <p className="text-h4 text-[var(--foreground)]">${(weekRevenue / 100).toFixed(0)}</p>
-              </div>
-            </div>
-            <div className="card bg-white p-4 text-center">
-              <p className="text-[var(--gray-500)] text-xs mb-1">Total Sales</p>
-              <div className="relative" style={{ display: 'inline-block' }}>
-                {!isAuthenticated && (
-                  <div className="absolute backdrop-blur-md bg-white/60 rounded-lg z-10" style={{ top: '-4px', left: '-4px', right: '-4px', bottom: '-4px' }}></div>
-                )}
-                <p className="text-h4 text-[var(--foreground)]">${(totalRevenue / 100).toFixed(0)}</p>
-              </div>
-            </div>
-            <div className="card bg-white p-4 text-center">
-              <p className="text-[var(--gray-500)] text-xs mb-1">Avg Order</p>
-              <div className="relative" style={{ display: 'inline-block' }}>
-                {!isAuthenticated && (
-                  <div className="absolute backdrop-blur-md bg-white/60 rounded-lg z-10" style={{ top: '-4px', left: '-4px', right: '-4px', bottom: '-4px' }}></div>
-                )}
-                <p className="text-h4 text-[var(--foreground)]">${(avgOrderValue / 100).toFixed(0)}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Stripe Status Alert */}
       {accountStatus && !accountStatus.chargesEnabled && (
         <div className="px-4 mt-4">
           <div className="max-w-lg mx-auto">
             <Link href="/dashboard/payments" className="block">
-              <div className="card bg-[var(--amber-500)]/10 border border-[var(--amber-500)]/30 p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-[var(--amber-500)]/20 flex items-center justify-center flex-shrink-0">
-                    <svg className="w-5 h-5 text-[var(--amber-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div className="clay-card !rounded-[20px] p-4">
+                <div className="relative z-[1] flex items-center gap-3">
+                  <div className="clay-chip w-10 h-10 !rounded-full flex items-center justify-center flex-shrink-0">
+                    <svg className="relative z-[1] w-5 h-5 text-[var(--amber-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
                   </div>
-                  <div className="flex-1">
-                    <p className="font-semibold text-[var(--amber-600)]">Complete Payment Setup</p>
-                    <p className="text-sm text-[var(--amber-600)]/80">Finish Stripe onboarding to accept payments</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-[var(--amber-700)]">Complete Payment Setup</p>
+                    <p className="text-sm text-[var(--amber-700)]/80">Finish Stripe onboarding to accept payments</p>
                   </div>
-                  <svg className="w-5 h-5 text-[var(--amber-500)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-5 h-5 text-[var(--amber-500)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                 </div>
@@ -509,30 +414,8 @@ function DashboardInner() {
         </div>
       )}
 
-      {/* Pending Orders */}
-      {pendingOrders.length > 0 && (
-        <div className="px-4 mt-6">
-          <div className="max-w-lg mx-auto">
-            <div className="section-header">
-              <h2 className="text-h3">Active Orders</h2>
-              <Link href="/dashboard/orders" className="text-[var(--violet-600)] text-sm font-medium flex items-center gap-1">
-                View All
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </Link>
-            </div>
-            <div className="space-y-3">
-              {pendingOrders.slice(0, 3).map((order) => (
-                <OrderCard key={order.id} order={order} isAuthenticated={isAuthenticated} />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* More Menu */}
-      <div className="px-4 mt-8">
+      <div className="px-4 mt-6">
         <div className="max-w-lg mx-auto">
           <h2 className="text-h3 mb-4">Manage</h2>
           <div className="card bg-white p-0 overflow-hidden">
@@ -548,49 +431,6 @@ function DashboardInner() {
       {/* Bottom spacing */}
       <div className="h-8"></div>
     </div>
-  );
-}
-
-function OrderCard({ order, isAuthenticated }) {
-  const orderDate = new Date(order.created_at || order.createdAt);
-  const total = (order.total_cents || order.totalCents) / 100;
-  const customerName = order.customer?.name || 'Guest';
-  const itemCount = order.line_items?.length || 0;
-  
-  return (
-    <Link href={`/dashboard/orders?id=${order.id}`} className="block">
-      <div className="card bg-white p-4 flex items-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-          <span className="text-[var(--violet-600)] font-semibold">
-            {customerName.charAt(0).toUpperCase()}
-          </span>
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between">
-            <p className="font-semibold text-[var(--foreground)] truncate">{customerName}</p>
-            <span className={`chip text-xs ${
-              order.status === 'confirmed' ? 'bg-[var(--info)]/10 text-[var(--info)]' :
-              order.status === 'pending' ? 'bg-[var(--warning)]/10 text-[var(--warning)]' :
-              'bg-[var(--gray-100)] text-[var(--gray-600)]'
-            }`}>
-              {order.status}
-            </span>
-          </div>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-sm text-[var(--gray-500)]">{itemCount} item{itemCount !== 1 ? 's' : ''}</p>
-            <div className="relative" style={{ display: 'inline-block' }}>
-              {!isAuthenticated && (
-                <div className="absolute backdrop-blur-md bg-white/60 rounded-lg z-10" style={{ top: '-4px', left: '-4px', right: '-4px', bottom: '-4px' }}></div>
-              )}
-              <p className="font-semibold text-[var(--foreground)]">${total.toFixed(2)}</p>
-            </div>
-          </div>
-          <p className="text-xs text-[var(--gray-400)] mt-1">
-            {orderDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-          </p>
-        </div>
-      </div>
-    </Link>
   );
 }
 

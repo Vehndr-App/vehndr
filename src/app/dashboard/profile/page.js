@@ -5,6 +5,7 @@ import { getCurrentUser } from "../../../services/auth";
 import { useEffect, useState } from "react";
 import VendorProfile from "../../../components/VendorProfile";
 import VendorAccountShell from "../../../components/VendorAccountShell";
+import { getStorefrontPath } from "../../../utils/storefrontLinks";
 
 export default function StoreProfilePage() {
   return (
@@ -18,6 +19,7 @@ function StoreProfileInner() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [successMessage, setSuccessMessage] = useState(null);
+  const [viewStoreHref, setViewStoreHref] = useState(null);
 
   useEffect(() => {
     (async () => {
@@ -27,9 +29,12 @@ function StoreProfileInner() {
     })();
   }, []);
 
-  const handleProfileSuccess = () => {
-    setSuccessMessage("Profile saved successfully!");
-    setTimeout(() => setSuccessMessage(null), 3000);
+  const handleProfileSuccess = (savedVendor) => {
+    if (savedVendor) {
+      setViewStoreHref(getStorefrontPath(savedVendor));
+    }
+    setSuccessMessage("Saved! See how customers will see it.");
+    setTimeout(() => setSuccessMessage(null), 7000);
   };
 
   if (loading) {
@@ -43,7 +48,7 @@ function StoreProfileInner() {
   }
 
   return (
-    <VendorAccountShell successMessage={successMessage}>
+    <VendorAccountShell successMessage={successMessage} viewStoreHref={viewStoreHref}>
       <VendorProfile user={user} onSuccess={handleProfileSuccess} />
     </VendorAccountShell>
   );
