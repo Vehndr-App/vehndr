@@ -13,71 +13,81 @@ function openChat() {
 
 export default function SupportPage() {
   return (
-    <div className="mx-auto max-w-2xl px-6 py-12">
-      <h1 className="text-3xl font-bold text-[var(--gray-900)]">
-        Support
-      </h1>
-      <p className="mt-2 text-[var(--gray-600)]">
-        Get help from the Vehndr team.
-      </p>
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
+      <div className="mx-auto max-w-lg px-4 sm:px-6 pt-10 sm:pt-14">
+        <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">
+          Help
+        </p>
+        <h1 className="mt-1 text-[28px] font-bold text-[var(--gray-900)] leading-tight">
+          Support
+        </h1>
+        <p className="mt-2 text-[14px] text-[var(--gray-500)] leading-relaxed">
+          Get help from the Vehndr team.
+        </p>
 
-      <div className="mt-10 space-y-6">
-        {/* Email */}
-        <section className="rounded-[var(--radius-2xl)] border border-[var(--gray-200)] bg-white p-6 shadow-sm">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--violet-100)] text-[var(--violet-600)]">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                <polyline points="22,6 12,13 2,6"/>
-              </svg>
+        <div className="mt-8 space-y-4">
+          {/* Email */}
+          <section className="clay-card !rounded-[28px] overflow-hidden">
+            <div className="relative z-[1] px-5 py-5 flex items-start gap-4">
+              <div className="clay-chip !w-12 !h-12 !rounded-2xl flex items-center justify-center text-[var(--gray-700)] flex-shrink-0">
+                <span className="relative z-[1]">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                  </svg>
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[16px] font-semibold text-[var(--gray-900)]">Email us</h2>
+                <p className="mt-1 text-[13px] text-[var(--gray-500)] leading-relaxed">
+                  Send a message and we&apos;ll get back to you as soon as we can.
+                </p>
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="mt-3 clay-btn !h-10 px-4 !rounded-[14px] text-[13px] font-semibold inline-flex items-center cursor-pointer"
+                >
+                  <span className="relative z-[1]">{SUPPORT_EMAIL}</span>
+                </a>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--gray-900)]">Email us</h2>
-              <p className="mt-1 text-sm text-[var(--gray-600)]">
-                Send a message and we’ll get back to you as soon as we can.
-              </p>
-              <a
-                href={`mailto:${SUPPORT_EMAIL}`}
-                className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
-              >
-                {SUPPORT_EMAIL}
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M7 17L17 7"/><path d="M17 7h-6v6"/>
-                </svg>
-              </a>
-            </div>
-          </div>
-        </section>
+          </section>
 
-        {/* Chat */}
-        <section className="rounded-[var(--radius-2xl)] border border-[var(--gray-200)] bg-white p-6 shadow-sm">
-          <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--magenta-100)] text-[var(--magenta-600)]">
-              <span className="text-2xl">✨</span>
+          {/* Chat */}
+          <section className="clay-card !rounded-[28px] overflow-hidden">
+            <div className="relative z-[1] px-5 py-5 flex items-start gap-4">
+              <div className="clay-chip !w-12 !h-12 !rounded-2xl flex items-center justify-center text-[var(--gray-700)] flex-shrink-0">
+                <span className="relative z-[1]">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[16px] font-semibold text-[var(--gray-900)]">Chat with Event Bestie</h2>
+                <p className="mt-1 text-[13px] text-[var(--gray-500)] leading-relaxed">
+                  Get instant answers and ideas from our AI assistant.
+                </p>
+                <button
+                  type="button"
+                  onClick={openChat}
+                  className="mt-3 clay-login-submit !h-10 !min-h-0 !rounded-[14px] px-4 text-[13px] font-bold inline-flex items-center cursor-pointer"
+                >
+                  <span className="relative z-[1]">Open chat</span>
+                </button>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--gray-900)]">Chat with Event Bestie</h2>
-              <p className="mt-1 text-sm text-[var(--gray-600)]">
-                Get instant answers and ideas from our AI assistant.
-              </p>
-              <button
-                type="button"
-                onClick={openChat}
-                className="mt-3 inline-flex items-center gap-2 rounded-[var(--radius-lg)] bg-gradient-to-r from-[var(--violet-500)] to-[var(--magenta-500)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-95"
-              >
-                Open chat
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M7 17L17 7"/><path d="M17 7h-6v6"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
+
+        <p className="mt-10 text-center">
+          <Link
+            href="/"
+            className="clay-btn !h-10 px-4 !rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <span className="relative z-[1]">Back to home</span>
+          </Link>
+        </p>
       </div>
-
-      <p className="mt-10 text-center text-sm text-[var(--gray-500)]">
-        <Link href="/" className="text-[var(--violet-600)] hover:underline">Back to home</Link>
-      </p>
     </div>
   );
 }

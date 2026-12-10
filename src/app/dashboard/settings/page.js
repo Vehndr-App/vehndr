@@ -29,82 +29,71 @@ function SettingsInner() {
 
   const handleLogout = async () => {
     await logout();
-    router.push('/login');
+    router.push("/login");
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--background)] flex items-center justify-center pb-20">
-        <div className="animate-pulse-soft">
-          <div className="w-12 h-12 rounded-full bg-[var(--violet-200)]"></div>
-        </div>
+      <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] flex items-center justify-center pb-20">
+        <div className="w-10 h-10 border-2 border-[var(--violet-400)] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-24">
-      {/* Header */}
-      <div className="bg-white border-b border-[var(--gray-200)] px-4 pt-12 pb-4 safe-area-top">
-        <div className="max-w-lg mx-auto">
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="w-10 h-10 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
-              <svg className="w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </Link>
-            <h1 className="text-h2">Settings</h1>
-          </div>
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-28">
+      <div className="sticky top-0 z-30 border-b border-white/50 bg-white/70 backdrop-blur-xl px-4 pt-12 pb-4 safe-area-top">
+        <div className="max-w-lg mx-auto flex items-center gap-3">
+          <Link
+            href="/dashboard"
+            className="clay-btn !h-10 !w-10 !p-0 !rounded-full flex items-center justify-center"
+            aria-label="Back to dashboard"
+          >
+            <svg className="w-5 h-5 text-[var(--gray-600)] relative z-[1]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </Link>
+          <h1 className="text-[17px] font-bold text-[var(--gray-900)]">Settings</h1>
         </div>
       </div>
 
       <div className="px-4 py-6">
-        <div className="max-w-lg mx-auto space-y-6">
-          {/* Account Section */}
-          <div>
-            <h3 className="text-sm font-medium text-[var(--gray-500)] uppercase tracking-wide mb-3 px-1">Account</h3>
-            <div className="card bg-white p-0 overflow-hidden">
-              <SettingsLink href="/dashboard/profile?hub=1" icon={<StoreIcon />} label="Storefront" />
-              <SettingsLink href="/profile" icon={<UserIcon />} label="Personal" />
-              <SettingsLink href="/dashboard/payments?hub=1" icon={<PaymentIcon />} label="Payments & Tax" isLast />
-            </div>
-          </div>
+        <div className="max-w-lg mx-auto space-y-5">
+          <SettingsSection title="Account">
+            <SettingsLink
+              href="/profile"
+              icon={<UserIcon />}
+              label="Personal"
+              hint="Name, email, password"
+              isLast
+            />
+          </SettingsSection>
 
-          {/* Business Section */}
-          <div>
-            <h3 className="text-sm font-medium text-[var(--gray-500)] uppercase tracking-wide mb-3 px-1">Business</h3>
-            <div className="card bg-white p-0 overflow-hidden">
-              <SettingsLink href="/dashboard/storefront" icon={<ProductsIcon />} label="Point of Sale" />
-              <SettingsLink href="/dashboard/offerings?hub=1" icon={<ProductsIcon />} label="Offerings (Packages)" />
-              <SettingsLink href="/dashboard/orders" icon={<OrdersSettingsIcon />} label="Orders" />
-              <SettingsLink href="/dashboard/transactions" icon={<TransactionsSettingsIcon />} label="Transactions" />
-              <SettingsLink href="/dashboard/reports" icon={<ReportsSettingsIcon />} label="Reports" isLast />
-            </div>
-          </div>
+          <SettingsSection title="Support">
+            <SettingsLink
+              href="/support"
+              icon={<HelpIcon />}
+              label="Help & Support"
+              hint="Email us or open chat"
+              isLast
+            />
+          </SettingsSection>
 
-          {/* Support Section */}
-          <div>
-            <h3 className="text-sm font-medium text-[var(--gray-500)] uppercase tracking-wide mb-3 px-1">Support</h3>
-            <div className="card bg-white p-0 overflow-hidden">
-              <SettingsLink href="/help" icon={<HelpIcon />} label="Help Center" />
-              <SettingsLink href="/contact" icon={<ContactIcon />} label="Contact Support" isLast />
-            </div>
-          </div>
-
-          {/* Logout */}
           <button
+            type="button"
             onClick={handleLogout}
-            className="w-full card bg-white p-4 flex items-center justify-center gap-2 text-[var(--error)] font-medium"
+            className="clay-btn w-full !h-12 !rounded-[18px] flex items-center justify-center gap-2 text-[var(--error)] font-semibold cursor-pointer"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-            Sign Out
+            <span className="relative z-[1] flex items-center gap-2">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              Sign Out
+            </span>
           </button>
 
-          {/* Version */}
-          <p className="text-center text-xs text-[var(--gray-400)]">
-            Vehndr for Vendors v1.0.0
+          <p className="text-center text-[11px] text-[var(--gray-400)] pt-1">
+            {user?.name ? `${user.name} · ` : ""}Vehndr for Vendors
           </p>
         </div>
       </div>
@@ -112,93 +101,55 @@ function SettingsInner() {
   );
 }
 
-function SettingsLink({ href, icon, label, isLast }) {
+function SettingsSection({ title, children }) {
   return (
-    <Link 
-      href={href} 
-      className={`flex items-center gap-4 p-4 hover:bg-[var(--gray-50)] transition-colors ${!isLast ? 'border-b border-[var(--gray-100)]' : ''}`}
-    >
-      <div className="w-6 h-6 flex items-center justify-center text-[var(--gray-600)]">
-        {icon}
+    <div>
+      <h2 className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-2 px-1">
+        {title}
+      </h2>
+      <div className="clay-card !rounded-[24px] overflow-hidden p-0">
+        <div className="relative z-[1] divide-y divide-white/60">
+          {children}
+        </div>
       </div>
-      <span className="flex-1 font-medium text-[var(--foreground)]">{label}</span>
-      <svg className="w-5 h-5 text-[var(--gray-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+    </div>
+  );
+}
+
+function SettingsLink({ href, icon, label, hint, isLast }) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-3.5 px-4 py-3.5 hover:bg-white/50 transition-colors"
+    >
+      <div className="clay-chip !w-9 !h-9 !rounded-[14px] flex items-center justify-center text-[var(--gray-700)] flex-shrink-0">
+        <span className="relative z-[1]">{icon}</span>
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-[14px] text-[var(--gray-900)] leading-tight">{label}</p>
+        {hint && (
+          <p className="text-[12px] text-[var(--gray-400)] mt-0.5 truncate">{hint}</p>
+        )}
+      </div>
+      <svg className="w-4 h-4 text-[var(--gray-300)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
       </svg>
     </Link>
   );
 }
 
-// Icons
-function StoreIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-    </svg>
-  );
-}
-
 function UserIcon() {
   return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-    </svg>
-  );
-}
-
-function PaymentIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-    </svg>
-  );
-}
-
-function ProductsIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-    </svg>
-  );
-}
-
-function OrdersSettingsIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-    </svg>
-  );
-}
-
-function TransactionsSettingsIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-    </svg>
-  );
-}
-
-function ReportsSettingsIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
     </svg>
   );
 }
 
 function HelpIcon() {
   return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
   );
 }
-
-function ContactIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-    </svg>
-  );
-}
-
