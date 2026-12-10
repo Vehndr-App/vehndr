@@ -1686,6 +1686,13 @@ export default function InquiryThreadPage() {
 
   const isVendor = inquiry ? inquiry.customer?.id !== user?.id : false;
 
+  // Vendors chat on the inquiry page now (Option B) — send them there.
+  useEffect(() => {
+    if (!inquiry || !user) return;
+    if (inquiry.customer?.id === user.id) return; // buyer stays here
+    router.replace(`/dashboard/inquiries/${inquiryId}#chat`);
+  }, [inquiry, user, inquiryId, router]);
+
   const fetchMessages = useCallback(async (scrollToBottom = false) => {
     try {
       const res = await listMessages(inquiryId);
@@ -1796,6 +1803,15 @@ export default function InquiryThreadPage() {
   }
 
   if (!user) return null;
+
+  // Vendor chats are on the inquiry page — avoid flashing this screen while redirecting.
+  if (inquiry && inquiry.customer?.id !== user.id) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <div className="w-7 h-7 border-2 border-[var(--violet-400)] border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   const status            = inquiry?.status ?? "submitted";
   const activeOffer       = offers.find((o) => o.isActive);

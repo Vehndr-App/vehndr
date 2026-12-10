@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import AuthGate from "../../../../components/AuthGate";
 import CancelBookingModal from "../../../../components/CancelBookingModal";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
+import InquiryChatPanel from "../../../../components/inquiries/InquiryChatPanel";
 import { getInquiry, declineInquiry, requestFinalPayment } from "../../../../services/inquiries";
 import { listOffers, createOffer, withdrawOffer } from "../../../../services/offers";
 import {
@@ -166,7 +167,7 @@ function StatusPipeline({ status }) {
 
 function HeroCard({
   customer, event, status,
-  coordinatorType, budgetCents, vendingFeeCents, tipCents, submittedAt,
+  coordinatorType, submittedAt,
   fresh, isExpired, isVendorDeclined, isCancelled, isConfirmed,
   offerAccepted, offerDeclined, canRevise, canWithdraw,
   cashPending, needsVendorPay, vendorPaid, freeConfirmed,
@@ -176,7 +177,7 @@ function HeroCard({
   withdrawing, handleWithdrawOffer,
   canCancel, onCancel,
   canRequestFinalPayment, finalPaymentRequested, requestingFinalPayment, onRequestFinalPayment,
-  id, collectTax = true, taxRate,
+  id, onOpenChat,
 }) {
   const statusLabel = isCancelled ? "Cancelled"
     : isVendorDeclined ? "Declined"
@@ -240,36 +241,15 @@ function HeroCard({
         </div>
       </div>
 
-      <Divider />
-
-      {/* Budget / fee row */}
-      {(budgetCents > 0 || vendingFeeCents > 0 || tipCents > 0 || coordinatorType === "no_fees") && (
-        <div className="px-6 py-3 flex flex-wrap items-center gap-x-6 gap-y-1.5">
-          {coordinatorType === "hiring_vendor" && budgetCents > 0 && !needsVendorPay && (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-wider">You&apos;d receive</span>
-              <span className="text-[15px] font-bold text-[var(--gray-900)]">{fmt$(marketplaceBreakdown(budgetCents, tipCents, collectTax, taxRate).vendorPayoutCents)}</span>
-            </div>
-          )}
-          {coordinatorType === "charges_fees" && vendingFeeCents > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-wider">Vending Fee</span>
-              <span className="text-[15px] font-bold text-[var(--gray-900)]">{fmt$(vendingFeeCents)}</span>
-            </div>
-          )}
-          {coordinatorType === "no_fees" && (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-wider">Cost</span>
-              <span className="text-[13px] font-semibold text-[var(--mint-700)]">Free to join</span>
-            </div>
-          )}
-          {tipCents > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-wider">Tip</span>
-              <span className="text-[15px] font-bold text-[var(--gray-800)]">+{fmt$(tipCents)}</span>
-            </div>
-          )}
-        </div>
+      {/* Free-to-join note only — payout / booth totals live in the summary card below */}
+      {coordinatorType === "no_fees" && (
+        <>
+          <Divider />
+          <div className="px-6 py-3 flex items-center gap-2">
+            <span className="text-[11px] font-bold text-[var(--gray-400)] uppercase tracking-wider">Cost</span>
+            <span className="text-[13px] font-semibold text-[var(--mint-700)]">Free to join</span>
+          </div>
+        </>
       )}
 
       <Divider />
@@ -341,8 +321,8 @@ function HeroCard({
           </button>
         )}
 
-        {/* Message */}
-        <Link href={`/messages/${id}`}
+        {/* Message — opens chat on this same page */}
+        <button type="button" onClick={onOpenChat}
           className="clay-btn !h-10 px-4 !rounded-[14px] text-[13px] font-semibold inline-flex items-center gap-1.5">
           <span className="relative z-[1] flex items-center gap-1.5">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -350,7 +330,7 @@ function HeroCard({
             </svg>
             Message
           </span>
-        </Link>
+        </button>
 
         {/* Status badges */}
         {needsVendorPay && (
@@ -554,129 +534,75 @@ function DailyScheduleCard({ event }) {
   );
 }
 
-// ─── Message card ─────────────────────────────────────────────────────────────
+// ─── Payout summary (cash / hiring) — one number, fees on demand ─────────────
 
-function MessageCard({ customer, initialMessage }) {
-  if (!initialMessage) return null;
-  return (
-    <Card className="h-full flex flex-col">
-      <div className="px-5 pt-5 pb-4 border-b border-[var(--gray-50)]">
-        <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-1">Their Message</p>
-        <div className="flex items-center gap-2">
-          <div className="clay-chip w-6 h-6 !rounded-full flex items-center justify-center text-[var(--gray-800)] text-[9px] font-bold flex-shrink-0">
-            <span className="relative z-[1]">{(customer?.name ?? "?").charAt(0).toUpperCase()}</span>
-          </div>
-          <p className="text-[13px] font-semibold text-[var(--gray-700)]">{customer?.name ?? "Coordinator"}</p>
-        </div>
-      </div>
-      <div className="px-5 py-4 flex-1">
-        <p className="text-[13px] text-[var(--gray-600)] leading-relaxed whitespace-pre-wrap">{initialMessage}</p>
-      </div>
-    </Card>
-  );
-}
-
-// ─── Price breakdown (cash offers) ───────────────────────────────────────────
-
-function CashBreakdown({ totalPriceCents, tipCents = 0, defaultOpen = false, collectTax = true, taxRate }) {
-  const [open, setOpen] = useState(defaultOpen);
-
-  const pricing   = marketplaceBreakdown(totalPriceCents, tipCents, collectTax, taxRate);
+function PayoutSummaryCard({ amountCents, tipCents = 0, hasOffer, collectTax = true, taxRate }) {
+  const [open, setOpen] = useState(false);
+  const pricing = marketplaceBreakdown(amountCents, tipCents, collectTax, taxRate);
+  const payout = pricing.vendorPayoutCents;
   const vehndrFee = pricing.vendorFeeCents;
   const stripeFee = pricing.stripeFeeCents;
-  const payout    = pricing.vendorPayoutCents;
-
-  // Vendor-only view: payout derived from the agreed price + tip. Coordinator-side
-  // figures (their fee, tax, total charge) are intentionally not shown.
-  const barTotal = payout + vehndrFee + stripeFee;
-  const segments = [
-    { label: "Your payout", value: payout,    pct: payout    / barTotal, color: "bg-[var(--gray-800)]",  text: "text-[var(--gray-800)]" },
-    { label: "VEHNDR",      value: vehndrFee,  pct: vehndrFee / barTotal, color: "bg-emerald-500", text: "text-emerald-700" },
-    { label: "Stripe",      value: stripeFee,  pct: stripeFee / barTotal, color: "bg-gray-400",    text: "text-gray-600" },
-  ];
 
   return (
-    <div className="border-t border-white/60">
-      {/* Toggle row */}
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between px-5 py-3 hover:bg-white/40 transition-colors text-left"
-      >
-        <div className="flex items-center gap-2">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
-          </svg>
-          <span className="text-[12px] font-semibold text-[var(--gray-500)]">Fee breakdown</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[12px] font-bold text-[var(--mint-700)]">{fmt$(payout)} to you</span>
+    <Card>
+      <div className="relative z-[1] px-5 pt-5 pb-4">
+        <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">
+          What you&apos;d receive
+        </p>
+        <p className="mt-1 text-[28px] font-bold tabular-nums leading-none" style={{ color: "var(--mint-700)" }}>
+          {fmt$(payout)}
+        </p>
+        <p className="mt-2 text-[12px] text-[var(--gray-500)] leading-snug">
+          {hasOffer ? "From the agreed amount" : "From their proposed budget"} of {fmt$(amountCents)}
+          {tipCents > 0 ? ` · includes ${fmt$(tipCents)} tip` : ""}
+        </p>
+      </div>
+
+      <div className="relative z-[1] border-t border-white/60">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="w-full flex items-center justify-between px-5 py-3 hover:bg-white/40 transition-colors text-left cursor-pointer"
+        >
+          <span className="text-[12px] font-semibold text-[var(--gray-500)]">
+            {open ? "Hide fees" : "How this is calculated"}
+          </span>
           <svg
-            width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+            width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2.5"
+            strokeLinecap="round" strokeLinejoin="round"
             className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           >
-            <polyline points="6 9 12 15 18 9"/>
+            <polyline points="6 9 12 15 18 9" />
           </svg>
-        </div>
-      </button>
+        </button>
 
-      {open && (
-        <div className="px-5 pb-5 pt-1 space-y-4">
-          {/* Visual bar */}
-          <div className="flex rounded-full overflow-hidden h-2.5 gap-0.5 bg-white/50 p-0.5">
-            {segments.map(({ label, pct, color }) => (
-              <div
-                key={label}
-                className={`${color} rounded-full transition-all`}
-                style={{ width: `${Math.max(pct * 100, 4)}%` }}
-              />
-            ))}
-          </div>
-
-          {/* Grid of segments */}
-          <div className="grid grid-cols-2 gap-2">
-            {segments.map(({ label, value, text }) => (
-              <div key={label} className="clay-chip flex items-center justify-between px-3 py-2 !rounded-[14px]">
-                <div className="relative z-[1] flex items-center gap-1.5">
-                  <span className="text-[11px] text-[var(--gray-500)] font-medium">{label}</span>
-                </div>
-                <span className={`relative z-[1] text-[11px] font-bold ${text}`}>{fmt$(value)}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Line-item detail */}
-          <div className="space-y-2 pt-1 border-t border-[var(--gray-100)]">
+        {open && (
+          <div className="px-5 pb-5 space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-[var(--gray-400)]">Agreed price</span>
-              <span className="font-medium text-[var(--gray-700)]">{fmt$(totalPriceCents)}</span>
+              <span className="text-[var(--gray-400)]">{hasOffer ? "Agreed price" : "Proposed budget"}</span>
+              <span className="font-medium text-[var(--gray-700)]">{fmt$(amountCents)}</span>
             </div>
+            {tipCents > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-[var(--gray-400)]">Tip</span>
+                <span className="font-medium text-[var(--gray-800)]">+{fmt$(tipCents)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm">
               <span className="text-[var(--gray-400)]">VEHNDR fee (10%)</span>
               <span className="font-medium text-red-400">−{fmt$(vehndrFee)}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-[var(--gray-400)]">Stripe processing (2.9% + $0.30)</span>
+              <span className="text-[var(--gray-400)]">Stripe (2.9% + $0.30)</span>
               <span className="font-medium text-red-400">−{fmt$(stripeFee)}</span>
             </div>
-            {tipCents > 0 && (
-              <div className="flex justify-between text-sm">
-                <span className="text-[var(--gray-400)]">Committed tip</span>
-                <span className="font-medium text-[var(--gray-800)]">+{fmt$(tipCents)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-sm pt-2 border-t border-[var(--gray-100)]">
-              <span className="font-semibold text-[var(--gray-700)]">You receive</span>
-              <span className="font-bold" style={{ color: "var(--mint-700)" }}>{fmt$(payout)}</span>
-            </div>
+            <p className="pt-2 text-[10px] text-[var(--gray-400)] leading-relaxed">
+              Fees come out of the payout. Transfers usually clear in 2–7 business days after payment.
+            </p>
           </div>
-
-          <p className="text-[10px] text-[var(--gray-400)] leading-relaxed">
-            Fees are deducted from your payout. Transfers within 2–7 business days after payment clears.
-          </p>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -919,6 +845,15 @@ function VendorInquiryDetailInner() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [requestingFinalPayment, setRequestingFinalPayment] = useState(false);
   const [finalPaymentRequested,  setFinalPaymentRequested]  = useState(false);
+  const [showChat,       setShowChat]       = useState(false);
+
+  const openChat = useCallback(() => setShowChat(true), []);
+  const closeChat = useCallback(() => {
+    setShowChat(false);
+    if (typeof window !== "undefined" && window.location.hash === "#chat") {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -927,6 +862,15 @@ function VendorInquiryDetailInner() {
       .catch(() => setError("Failed to load inquiry."))
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Deep link from /messages/:id redirect → #chat
+  useEffect(() => {
+    if (loading || !inquiry) return;
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#chat") return;
+    const t = setTimeout(() => openChat(), 150);
+    return () => clearTimeout(t);
+  }, [loading, inquiry, openChat]);
 
   async function handleDecline() {
     setDeclining(true);
@@ -1130,8 +1074,7 @@ function VendorInquiryDetailInner() {
         {/* 1. Hero — pipeline + customer + actions */}
         <HeroCard
           customer={customer} event={event} status={status}
-          coordinatorType={coordinatorType} budgetCents={budgetCents}
-          vendingFeeCents={vendingFeeCents} tipCents={proposalTipCents ?? 0} submittedAt={submittedAt}
+          coordinatorType={coordinatorType} submittedAt={submittedAt}
           fresh={fresh} isExpired={isExpired} isVendorDeclined={isVendorDeclined}
           isCancelled={isCancelled}
           isConfirmed={isConfirmed} offerAccepted={offerAccepted}
@@ -1148,7 +1091,8 @@ function VendorInquiryDetailInner() {
           finalPaymentRequested={finalPaymentRequested}
           requestingFinalPayment={requestingFinalPayment}
           onRequestFinalPayment={handleRequestFinalPayment}
-          id={id} collectTax={collectTax} taxRate={taxRate}
+          id={id}
+          onOpenChat={openChat}
         />
 
         {displayOffer?.requiresAgreement && (
@@ -1167,30 +1111,24 @@ function VendorInquiryDetailInner() {
           />
         )}
 
-        {/* 2b. Fee breakdown — shown for cash engagements until the confirmed EarningsCard takes over */}
+        {/* 2b. Payout summary — cash engagements until EarningsCard takes over */}
         {!(offerAccepted || isConfirmed) && coordinatorType === "hiring_vendor" && (() => {
           const amountCents = (activeOffer?.proposalType === "cash" && activeOffer.totalPriceCents > 0)
             ? activeOffer.totalPriceCents
             : (budgetCents ?? 0);
           if (!amountCents) return null;
           return (
-            <Card>
-              <div className="relative z-[1] px-5 py-3.5 border-b border-white/60">
-                <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Fee Breakdown</p>
-                <p className="text-[11px] text-[var(--gray-500)] mt-0.5">
-                  {activeOffer
-                    ? `Based on the agreed amount of ${fmt$(amountCents)}`
-                    : `Based on the coordinator's proposed budget of ${fmt$(amountCents)}`}
-                </p>
-              </div>
-              <div className="relative z-[1]">
-                <CashBreakdown totalPriceCents={amountCents} tipCents={proposalTipCents ?? 0} defaultOpen={true} collectTax={collectTax} taxRate={taxRate} />
-              </div>
-            </Card>
+            <PayoutSummaryCard
+              amountCents={amountCents}
+              tipCents={proposalTipCents ?? 0}
+              hasOffer={!!(activeOffer?.proposalType === "cash")}
+              collectTax={collectTax}
+              taxRate={taxRate}
+            />
           );
         })()}
 
-        {/* 2c. Fee breakdown — shown for product (vendor-pays) engagements */}
+        {/* 2c. Booth fee summary — vendor-pays engagements */}
         {coordinatorType === "charges_fees" && !isCancelled && (() => {
           const baseCents = (activeOffer?.proposalType === "product" && activeOffer.totalPriceCents > 0)
             ? activeOffer.totalPriceCents
@@ -1199,43 +1137,36 @@ function VendorInquiryDetailInner() {
           const boothPricing = vendorBoothBreakdown(baseCents, collectTax, taxRate);
           return (
             <Card>
-              <div className="relative z-[1] px-5 py-3.5 border-b border-white/60">
-                <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">What You&apos;ll Pay</p>
-                <p className="text-[11px] text-[var(--gray-400)] mt-0.5">
-                  {activeOffer
-                    ? `Based on the agreed booth fee of ${fmt$(baseCents)}`
-                    : `Based on the event vending fee of ${fmt$(baseCents)}`}
+              <div className="relative z-[1] px-5 pt-5 pb-4">
+                <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">What you&apos;ll pay</p>
+                <p className="mt-1 text-[28px] font-bold tabular-nums leading-none text-[var(--gray-900)]">
+                  {fmt$(boothPricing.totalCents)}
+                </p>
+                <p className="mt-2 text-[12px] text-[var(--gray-500)] leading-snug">
+                  {activeOffer ? "Agreed booth fee" : "Event vending fee"} {fmt$(baseCents)}
+                  {" · "}incl. VEHNDR fee + {formatSalesTaxLabel(taxVendor)}
                 </p>
               </div>
-              <div className="px-5 py-4 space-y-2.5">
+              <div className="relative z-[1] px-5 pb-5 space-y-2 border-t border-white/60 pt-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--gray-500)]">Booth fee</span>
-                  <span className="font-medium text-[var(--gray-800)]">{fmt$(baseCents)}</span>
+                  <span className="text-[var(--gray-400)]">Booth fee</span>
+                  <span className="font-medium text-[var(--gray-700)]">{fmt$(baseCents)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--gray-500)]">VEHNDR fee (10%)</span>
-                  <span className="font-medium text-[var(--gray-800)]">{fmt$(boothPricing.vehndrFeeCents)}</span>
+                  <span className="text-[var(--gray-400)]">VEHNDR fee (10%)</span>
+                  <span className="font-medium text-[var(--gray-700)]">{fmt$(boothPricing.vehndrFeeCents)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--gray-500)]">{formatSalesTaxLabel(taxVendor)}</span>
-                  <span className="font-medium text-[var(--gray-800)]">{fmt$(boothPricing.taxCents)}</span>
-                </div>
-                <div className="flex justify-between text-sm pt-2 border-t border-[var(--gray-100)]">
-                  <span className="font-semibold text-[var(--gray-700)]">Total you pay</span>
-                  <span className="font-bold text-[var(--gray-900)]">{fmt$(boothPricing.totalCents)}</span>
+                  <span className="text-[var(--gray-400)]">{formatSalesTaxLabel(taxVendor)}</span>
+                  <span className="font-medium text-[var(--gray-700)]">{fmt$(boothPricing.taxCents)}</span>
                 </div>
               </div>
             </Card>
           );
         })()}
 
-        {/* 3. Message + event — side by side */}
-        {(initialMessage || event) && (
-          <div className={`grid gap-4 ${initialMessage && event ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"}`}>
-            <MessageCard customer={customer} initialMessage={initialMessage} />
-            <EventBrief event={event} />
-          </div>
-        )}
+        {/* 3. Event brief (proposal text lives in chat) */}
+        {event && <EventBrief event={event} />}
 
         {/* 3b. Per-day schedule */}
         <DailyScheduleCard event={event} />
@@ -1331,7 +1262,7 @@ function VendorInquiryDetailInner() {
       {/* Mobile footer */}
       {!isExpired && !isVendorDeclined && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-white/50 bg-white/80 backdrop-blur-xl px-4 py-3 flex gap-2">
-          <Link href={`/messages/${id}`}
+          <button type="button" onClick={openChat}
             className="clay-btn !h-11 px-4 !rounded-[14px] text-[13px] font-semibold inline-flex items-center justify-center gap-2 flex-shrink-0">
             <span className="relative z-[1] flex items-center gap-2">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1339,7 +1270,7 @@ function VendorInquiryDetailInner() {
               </svg>
               Messages
             </span>
-          </Link>
+          </button>
           {primaryHref && !offerAccepted && (
             <Link href={primaryHref}
               className="clay-login-submit flex-1 !h-11 !min-h-0 !rounded-[14px] flex items-center justify-center text-[13px] font-bold">
@@ -1369,6 +1300,16 @@ function VendorInquiryDetailInner() {
           )}
         </div>
       )}
+
+      {/* Chat slide-up sheet */}
+      <InquiryChatPanel
+        open={showChat}
+        onClose={closeChat}
+        inquiryId={id}
+        customerName={customer?.name}
+        initialMessage={initialMessage}
+        submittedAt={submittedAt}
+      />
 
     </div>
   );

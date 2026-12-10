@@ -836,6 +836,7 @@ html[data-clay-hero] .clay-hero-underlap {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  cursor: pointer;
   border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
   box-shadow: var(--clay-shadow) !important;
   background: var(--clay-gloss) !important;
