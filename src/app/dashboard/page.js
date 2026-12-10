@@ -539,8 +539,6 @@ function DashboardInner() {
             <MenuLink href="/dashboard/profile?hub=1" icon={<ItemsIcon />} label="Storefront" />
             <MenuLink href="/dashboard/inquiries" icon={<RequestsMenuIcon />} label="Inquiries" />
             <MenuLink href="/dashboard/orders" icon={<OrdersMenuIcon />} label="Orders" badge={pendingOrders.length > 0 ? pendingOrders.length : null} />
-            <MenuLink href="/dashboard/transactions" icon={<TransactionsMenuIcon />} label="Transactions" />
-            <MenuLink href="/dashboard/reports" icon={<ReportsMenuIcon />} label="Reports" />
             <MenuLink href="/dashboard/payments" icon={<BankingIcon />} label="Payments & Tax" />
             <MenuLink href="/dashboard/profile" icon={<ProfileMenuIcon />} label="Account" isLast />
           </div>
@@ -690,22 +688,6 @@ function OrdersMenuIcon() {
   return (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-    </svg>
-  );
-}
-
-function TransactionsMenuIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-    </svg>
-  );
-}
-
-function ReportsMenuIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
     </svg>
   );
 }

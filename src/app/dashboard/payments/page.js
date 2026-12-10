@@ -335,13 +335,13 @@ function PaymentsInner() {
               <div>
                 <p className="font-medium text-[var(--gray-700)]">See what you kept</p>
                 <p className="text-sm text-[var(--gray-500)] mt-1">
-                  After each sale, Transactions shows the fee taken and your net payout.
+                  Orders shows your sales summary, fees, and a CSV export of what you kept.
                 </p>
                 <Link
-                  href="/dashboard/transactions"
+                  href="/dashboard/orders"
                   className="inline-flex mt-2 text-sm font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
                 >
-                  Open Transactions →
+                  Open Orders →
                 </Link>
               </div>
             </div>

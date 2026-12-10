@@ -3,9 +3,69 @@
 import AuthGate from "../../../components/AuthGate";
 import { getCurrentUser } from "../../../services/auth";
 import { api } from "../../../services/api";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useVendorOrders } from "../../../hooks/useVendorOrders";
 import Link from "next/link";
+import { marketplaceStripeFeeCents } from "../../../utils/marketplacePricing";
+
+function orderTotalCents(o) {
+  return o.total_cents ?? o.totalCents ?? 0;
+}
+function orderFeeCents(o) {
+  return o.application_fee_cents ?? o.applicationFeeCents ?? 0;
+}
+function orderTipCents(o) {
+  return o.tip_cents ?? o.tipCents ?? 0;
+}
+function orderRefundCents(o) {
+  return o.refund_amount_cents ?? o.refundAmountCents ?? 0;
+}
+function orderPaymentStatus(o) {
+  return o.paymentStatus ?? o.payment_status ?? "";
+}
+function orderCreatedAt(o) {
+  return o.created_at ?? o.createdAt;
+}
+function orderGoodsCents(o) {
+  const items = o.line_items || [];
+  if (items.length > 0) {
+    return items.reduce((sum, item) => {
+      const line = item.subtotal_cents ?? item.subtotalCents
+        ?? ((item.price_cents ?? item.priceCents ?? 0) * (item.quantity || 1));
+      return sum + line;
+    }, 0);
+  }
+  // Fallback when line items missing: total minus tip (may include tax)
+  return Math.max(orderTotalCents(o) - orderTipCents(o), 0);
+}
+function orderTaxCents(o) {
+  const goods = orderGoodsCents(o);
+  const tip = orderTipCents(o);
+  const total = orderTotalCents(o);
+  return Math.max(total - goods - tip, 0);
+}
+function csvEscape(value) {
+  const s = String(value ?? "");
+  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+function dollars(cents) {
+  return (cents / 100).toFixed(2);
+}
+/** Proposal (inquiry flow) vs Store (products/services — POS or online) */
+function orderSaleType(o) {
+  const raw = o.sale_type || o.saleType;
+  if (raw === "Proposal" || raw === "Store") return raw;
+  // Older API values → new two-tag scheme
+  if (raw === "Booking" || o.marketplace_booking_id || o.marketplaceBookingId) return "Proposal";
+  const items = o.line_items || o.lineItems || [];
+  const isProposal = items.some((item) => {
+    const opts = item.selected_options || item.selectedOptions || {};
+    return Boolean(opts.marketplaceBookingId || opts.saleType === "Booking");
+  });
+  if (isProposal) return "Proposal";
+  return "Store";
+}
 
 export default function OrdersPage() {
   return (
@@ -27,6 +87,12 @@ function OrdersInner() {
   const [refundReason, setRefundReason] = useState('requested_by_customer');
   const [refundingOrderId, setRefundingOrderId] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
+  const [salesRange, setSalesRange] = useState("month");
+  const [salesOpen, setSalesOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [exportStartDate, setExportStartDate] = useState("");
+  const [exportEndDate, setExportEndDate] = useState("");
 
   // Filter state
   const [showFilters, setShowFilters] = useState(false);
@@ -124,6 +190,156 @@ function OrdersInner() {
 
   const displayedOrders = activeTab === 'active' ? activeOrders :
     activeTab === 'completed' ? completedOrders : cancelledOrders;
+
+  const salesSummary = useMemo(() => {
+    const now = new Date();
+    const inRange = orders.filter((o) => {
+      const date = new Date(orderCreatedAt(o));
+      if (Number.isNaN(date.getTime())) return false;
+      if (salesRange === "week") {
+        const weekAgo = new Date(now);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        return date >= weekAgo;
+      }
+      if (salesRange === "month") {
+        const monthAgo = new Date(now);
+        monthAgo.setMonth(monthAgo.getMonth() - 1);
+        return date >= monthAgo;
+      }
+      return true;
+    });
+    const paid = inRange.filter((o) => orderPaymentStatus(o) === "succeeded");
+    const goods = paid.reduce((sum, o) => sum + orderGoodsCents(o), 0);
+    const tax = paid.reduce((sum, o) => sum + orderTaxCents(o), 0);
+    const tip = paid.reduce((sum, o) => sum + orderTipCents(o), 0);
+    const gross = paid.reduce((sum, o) => sum + orderTotalCents(o), 0);
+    const vehndrFees = paid.reduce((sum, o) => sum + orderFeeCents(o), 0);
+    const stripeFees = paid.reduce((sum, o) => sum + marketplaceStripeFeeCents(orderTotalCents(o)), 0);
+    const refunds = inRange
+      .filter((o) => {
+        const status = o.refundStatus ?? o.refund_status;
+        return status && status !== "none";
+      })
+      .reduce((sum, o) => sum + orderRefundCents(o), 0);
+    const count = paid.length;
+    const youKeep = Math.max(gross - vehndrFees - stripeFees - refunds, 0);
+    return {
+      count,
+      goods,
+      tax,
+      tip,
+      gross,
+      vehndrFees,
+      stripeFees,
+      refunds,
+      youKeep,
+      avg: count > 0 ? youKeep / count : 0,
+    };
+  }, [orders, salesRange]);
+
+  const openExportModal = () => {
+    const now = new Date();
+    const monthAgo = new Date(now);
+    monthAgo.setMonth(monthAgo.getMonth() - 1);
+    const toInput = (d) => d.toISOString().slice(0, 10);
+    setExportStartDate(toInput(monthAgo));
+    setExportEndDate(toInput(now));
+    setShowExportModal(true);
+  };
+
+  const exportToCSV = () => {
+    setExporting(true);
+    try {
+      const start = exportStartDate ? new Date(`${exportStartDate}T00:00:00`) : null;
+      const end = exportEndDate ? new Date(`${exportEndDate}T23:59:59.999`) : null;
+      const filtered = orders.filter((o) => {
+        const date = new Date(orderCreatedAt(o));
+        if (Number.isNaN(date.getTime())) return false;
+        if (start && date < start) return false;
+        if (end && date > end) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        alert("No orders in that date range.");
+        return;
+      }
+
+      const headers = [
+        "Date",
+        "Time",
+        "Sale Type",
+        "Customer Name",
+        "Customer Email",
+        "Items",
+        "Goods ($)",
+        "Tax ($)",
+        "Tip ($)",
+        "Total Charged ($)",
+        "Vehndr Fee ($)",
+        "Est. Stripe Fee ($)",
+        "Est. You Keep ($)",
+        "Refund ($)",
+        "Payment Status",
+        "Order Status",
+        "Order ID",
+      ];
+
+      const rows = filtered.map((o) => {
+        const created = new Date(orderCreatedAt(o));
+        const goods = orderGoodsCents(o);
+        const tax = orderTaxCents(o);
+        const tip = orderTipCents(o);
+        const total = orderTotalCents(o);
+        const vehndrFee = orderFeeCents(o);
+        const stripeFee = marketplaceStripeFeeCents(total);
+        const youKeep = Math.max(total - vehndrFee - stripeFee - orderRefundCents(o), 0);
+        const items =
+          o.line_items
+            ?.map((item) => `${item.product?.name || "Unknown"} x${item.quantity}`)
+            .join("; ") || "";
+
+        return [
+          created.toLocaleDateString("en-US"),
+          created.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+          orderSaleType(o),
+          o.customer?.name || "Guest",
+          o.customer?.email || "",
+          items,
+          dollars(goods),
+          dollars(tax),
+          dollars(tip),
+          dollars(total),
+          dollars(vehndrFee),
+          dollars(stripeFee),
+          dollars(youKeep),
+          dollars(orderRefundCents(o)),
+          orderPaymentStatus(o) || "pending",
+          o.status || "",
+          o.id,
+        ].map(csvEscape);
+      });
+
+      const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      const rangeLabel = `${exportStartDate || "all"}_to_${exportEndDate || "all"}`;
+      link.setAttribute("href", url);
+      link.setAttribute("download", `vehndr-orders-${rangeLabel}.csv`);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setShowExportModal(false);
+    } catch (err) {
+      console.error("Export failed:", err);
+      alert("Failed to export orders");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleCompleteOrder = async (orderId) => {
     setCompletingOrderId(orderId);
@@ -245,9 +461,26 @@ function OrdersInner() {
               </span>
             </Link>
             <h1 className="text-[20px] font-bold text-[var(--gray-900)] flex-1">Orders</h1>
+            <Link
+              href="/dashboard/reports"
+              className="clay-btn !h-10 px-3.5 !rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
+              aria-label="Sales report"
+            >
+              <span className="relative z-[1]">Report</span>
+            </Link>
             <button
+              type="button"
+              onClick={openExportModal}
+              disabled={orders.length === 0}
+              className="clay-btn !h-10 px-3.5 !rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 flex-shrink-0 cursor-pointer disabled:opacity-40"
+              aria-label="Export CSV"
+            >
+              <span className="relative z-[1]">Export</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className={`clay-btn !h-10 px-3.5 !rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 flex-shrink-0 ${
+              className={`clay-btn !h-10 px-3.5 !rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 flex-shrink-0 cursor-pointer ${
                 showFilters || activeFilterCount > 0 ? "clay-btn-active" : ""
               }`}
               aria-label="Filter orders"
@@ -296,6 +529,115 @@ function OrdersInner() {
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* Sales summary — collapsed by default; expand for full money math */}
+      <div className="px-4 pt-4">
+        <div className="max-w-lg mx-auto clay-card !rounded-[28px] overflow-hidden">
+          <div className="relative z-[1] px-5 pt-4 pb-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Sales summary</p>
+              <p className="text-[11px] text-[var(--gray-400)] mt-0.5 truncate">
+                {salesSummary.count} paid order{salesSummary.count === 1 ? "" : "s"}
+                {salesSummary.count > 0 ? ` · avg keep $${(salesSummary.avg / 100).toFixed(0)}` : ""}
+              </p>
+            </div>
+            <div
+              className="clay-chip !rounded-full p-0.5 flex gap-0.5 flex-shrink-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {[
+                { value: "week", label: "Week" },
+                { value: "month", label: "Month" },
+                { value: "all", label: "All" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setSalesRange(opt.value)}
+                  className={`relative z-[1] h-8 px-2.5 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
+                    salesRange === opt.value
+                      ? "clay-btn clay-btn-active !h-8 !rounded-full text-[var(--gray-900)]"
+                      : "text-[var(--gray-500)]"
+                  }`}
+                >
+                  <span className="relative z-[1]">{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setSalesOpen((v) => !v)}
+            className="relative z-[1] w-full px-5 pb-4 flex items-end justify-between gap-3 text-left cursor-pointer"
+            aria-expanded={salesOpen}
+          >
+            <div>
+              <p className="text-[28px] font-bold tabular-nums leading-none" style={{ color: "var(--mint-700)" }}>
+                ${dollars(salesSummary.youKeep)}
+              </p>
+              <p className="text-[12px] text-[var(--gray-500)] mt-1.5">
+                You keep · {salesOpen ? "tap to hide details" : "tap for breakdown"}
+              </p>
+            </div>
+            <svg
+              width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2.5"
+              strokeLinecap="round" strokeLinejoin="round"
+              className={`mb-1 flex-shrink-0 transition-transform ${salesOpen ? "rotate-180" : ""}`}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+
+          {salesOpen && (
+            <div className="relative z-[1] px-5 pb-5 space-y-2 border-t border-white/60 pt-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-[var(--gray-500)]">Goods</span>
+                <span className="font-medium tabular-nums text-[var(--gray-800)]">${dollars(salesSummary.goods)}</span>
+              </div>
+              {salesSummary.tax > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--gray-500)]">Tax</span>
+                  <span className="font-medium tabular-nums text-[var(--gray-800)]">${dollars(salesSummary.tax)}</span>
+                </div>
+              )}
+              {salesSummary.tip > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--gray-500)]">Tips</span>
+                  <span className="font-medium tabular-nums text-[var(--mint-700)]">+${dollars(salesSummary.tip)}</span>
+                </div>
+              )}
+              <div className="flex justify-between pt-2 border-t border-white/60">
+                <span className="text-[var(--gray-500)]">Customers paid</span>
+                <span className="font-semibold tabular-nums text-[var(--gray-900)]">${dollars(salesSummary.gross)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--gray-500)]">Vehndr fees</span>
+                <span className="font-medium tabular-nums text-red-500">−${dollars(salesSummary.vehndrFees)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--gray-500)]">Est. Stripe fees</span>
+                <span className="font-medium tabular-nums text-red-500">−${dollars(salesSummary.stripeFees)}</span>
+              </div>
+              {salesSummary.refunds > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--gray-500)]">Refunds</span>
+                  <span className="font-medium tabular-nums text-red-500">−${dollars(salesSummary.refunds)}</span>
+                </div>
+              )}
+              <div className="flex justify-between pt-2 border-t border-white/60">
+                <span className="font-semibold text-[var(--gray-800)]">You keep</span>
+                <span className="font-bold tabular-nums" style={{ color: "var(--mint-700)" }}>
+                  ${dollars(salesSummary.youKeep)}
+                </span>
+              </div>
+              <p className="text-[10px] text-[var(--gray-400)] leading-relaxed pt-1">
+                Stripe fees are estimated (2.9% + $0.30 per paid order). Vehndr fees are the platform fees on those sales.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -535,6 +877,62 @@ function OrdersInner() {
         </div>
       </div>
 
+      {/* Export date-range modal */}
+      {showExportModal && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+          <div className="overlay absolute inset-0" onClick={() => setShowExportModal(false)} />
+          <div className="relative w-full sm:max-w-md bottom-sheet sm:rounded-[28px] shadow-2xl bg-white p-5 animate-slide-up">
+            <div className="sm:hidden flex justify-center pb-2">
+              <div className="bottom-sheet-handle !m-0" />
+            </div>
+            <h2 className="text-[17px] font-bold text-[var(--gray-900)]">Export orders</h2>
+            <p className="text-[13px] text-[var(--gray-500)] mt-1 leading-relaxed">
+              Pick a date range. The file includes goods, tax, tip, Vehndr fee, estimated Stripe fee, and what you keep.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[12px] font-semibold text-[var(--gray-600)] mb-1.5">From</label>
+                <input
+                  type="date"
+                  value={exportStartDate}
+                  onChange={(e) => setExportStartDate(e.target.value)}
+                  className="input"
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] font-semibold text-[var(--gray-600)] mb-1.5">To</label>
+                <input
+                  type="date"
+                  value={exportEndDate}
+                  onChange={(e) => setExportEndDate(e.target.value)}
+                  className="input"
+                />
+              </div>
+            </div>
+            <p className="mt-3 text-[11px] text-[var(--gray-400)] leading-relaxed">
+              Stripe fee is estimated (2.9% + $0.30). Vehndr fee is the actual platform fee from each sale.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowExportModal(false)}
+                className="clay-btn flex-1 !h-11 !rounded-[14px] text-[13px] font-semibold cursor-pointer"
+              >
+                <span className="relative z-[1]">Cancel</span>
+              </button>
+              <button
+                type="button"
+                onClick={exportToCSV}
+                disabled={exporting}
+                className="clay-login-submit flex-1 !h-11 !min-h-0 !rounded-[14px] text-[13px] font-bold cursor-pointer disabled:opacity-50"
+              >
+                <span className="relative z-[1]">{exporting ? "Exporting…" : "Download CSV"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Refund Modal */}
       {showRefundModal && refundOrder && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -632,15 +1030,21 @@ function OrdersInner() {
 function OrderCard({ order, onComplete, onRefund, isCompleting }) {
   const [expanded, setExpanded] = useState(false);
   const date = new Date(order.created_at || order.createdAt);
-  const totalCents = order.total_cents || order.totalCents || 0;
-  const tipCents = order.tip_cents || order.tipCents || 0;
-  const subtotalCents = (order.subtotal_cents || order.subtotalCents) || (totalCents - tipCents);
+  const totalCents = orderTotalCents(order);
+  const tipCents = orderTipCents(order);
+  const goodsCents = orderGoodsCents(order);
+  const taxCents = orderTaxCents(order);
+  const vehndrFeeCents = orderFeeCents(order);
+  const stripeFeeCents = marketplaceStripeFeeCents(totalCents);
+  const refundCents = orderRefundCents(order);
+  const youKeepCents = Math.max(totalCents - vehndrFeeCents - stripeFeeCents - refundCents, 0);
   const total = totalCents / 100;
   const customerName = order.customer?.name || "Guest";
   const items = order.line_items || [];
   const refundStatus = order.refundStatus || order.refund_status;
   const paymentStatus = order.paymentStatus || order.payment_status;
   const orderNotes = (order.notes || "").trim();
+  const saleType = orderSaleType(order);
 
   const statusColor =
     order.status === "confirmed" ? "text-[var(--info)]" :
@@ -663,13 +1067,23 @@ function OrderCard({ order, onComplete, onRefund, isCompleting }) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <p className="font-semibold text-[var(--gray-900)] truncate">{customerName}</p>
-              <p className="font-bold text-[var(--gray-900)] flex-shrink-0">${total.toFixed(2)}</p>
+              <div className="flex-shrink-0 text-right">
+                <p className="font-bold text-[var(--gray-900)]">${total.toFixed(2)}</p>
+                {tipCents > 0 && (
+                  <p className="text-[11px] font-semibold tabular-nums mt-0.5" style={{ color: "var(--mint-700)" }}>
+                    +${dollars(tipCents)} tip
+                  </p>
+                )}
+              </div>
             </div>
             <div className="flex items-center justify-between mt-1 gap-2">
               <p className="text-sm text-[var(--gray-500)]">
                 {items.length} item{items.length !== 1 ? "s" : ""}
               </p>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
+              <div className="flex items-center gap-1.5 flex-shrink-0 flex-wrap justify-end">
+                <span className="clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full text-[var(--gray-600)]">
+                  <span className="relative z-[1]">{saleType}</span>
+                </span>
                 <span className={`clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full ${statusColor}`}>
                   <span className="relative z-[1]">{order.status}</span>
                 </span>
@@ -743,22 +1157,51 @@ function OrderCard({ order, onComplete, onRefund, isCompleting }) {
 
           <div className="clay-chip !rounded-[14px] p-3">
             <div className="relative z-[1]">
-              <p className="text-sm font-medium text-[var(--gray-700)] mb-2">Order Summary</p>
+              <p className="text-sm font-medium text-[var(--gray-700)] mb-2">Money breakdown</p>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-[var(--gray-600)]">Subtotal</span>
-                  <span>${(subtotalCents / 100).toFixed(2)}</span>
+                  <span className="text-[var(--gray-600)]">Goods</span>
+                  <span className="tabular-nums">${dollars(goodsCents)}</span>
                 </div>
+                {taxCents > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--gray-600)]">Tax</span>
+                    <span className="tabular-nums">${dollars(taxCents)}</span>
+                  </div>
+                )}
                 {tipCents > 0 && (
                   <div className="flex justify-between">
                     <span className="text-[var(--gray-600)]">Tip</span>
-                    <span className="text-[var(--mint-700)] font-medium">+${(tipCents / 100).toFixed(2)}</span>
+                    <span className="tabular-nums text-[var(--mint-700)] font-medium">+${dollars(tipCents)}</span>
                   </div>
                 )}
-                <div className="flex justify-between font-semibold pt-2 border-t border-white/60">
-                  <span>Total</span>
-                  <span>${total.toFixed(2)}</span>
+                <div className="flex justify-between pt-2 border-t border-white/60">
+                  <span className="text-[var(--gray-600)]">Customer paid</span>
+                  <span className="font-semibold tabular-nums">${dollars(totalCents)}</span>
                 </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--gray-600)]">Vehndr fee</span>
+                  <span className="tabular-nums text-red-500">−${dollars(vehndrFeeCents)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--gray-600)]">Est. Stripe fee</span>
+                  <span className="tabular-nums text-red-500">−${dollars(stripeFeeCents)}</span>
+                </div>
+                {refundCents > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-[var(--gray-600)]">Refunded</span>
+                    <span className="tabular-nums text-red-500">−${dollars(refundCents)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-2 border-t border-white/60">
+                  <span className="font-semibold text-[var(--gray-800)]">You keep</span>
+                  <span className="font-bold tabular-nums" style={{ color: "var(--mint-700)" }}>
+                    ${dollars(youKeepCents)}
+                  </span>
+                </div>
+                <p className="text-[10px] text-[var(--gray-400)] leading-relaxed pt-0.5">
+                  Stripe fee is estimated (2.9% + $0.30). Vehndr fee is the platform fee on this sale.
+                </p>
               </div>
             </div>
           </div>

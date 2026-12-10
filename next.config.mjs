@@ -19,6 +19,12 @@ const nextConfig = {
         destination: "/dashboard/storefront",
         permanent: false,
       },
+      // Old Transactions screen → Orders (sales report lives at /dashboard/reports)
+      {
+        source: "/dashboard/transactions",
+        destination: "/dashboard/orders",
+        permanent: false,
+      },
     ];
   },
   async rewrites() {
