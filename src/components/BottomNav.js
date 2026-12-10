@@ -56,6 +56,7 @@ export default function BottomNav() {
   const getNavItems = () => {
     if (user?.role === 'vendor') {
       return [
+        { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
         { id: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: DashboardIcon },
         { id: 'inquiries', href: '/dashboard/inquiries', label: 'Inquiries', icon: MessagesIcon, badge: newInquiriesCount > 0 ? newInquiriesCount : null },
         {

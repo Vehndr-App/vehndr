@@ -6,7 +6,7 @@ import { useCart } from "../contexts/CartContext";
 import { useState, useEffect, useRef } from "react";
 import { logout } from "../services/auth";
 import { getUnreadCount } from "../services/notifications";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 
 const getRoleLabel = (role) => {
   if (role === "coordinator") return "event organizer";
@@ -21,6 +21,8 @@ export default function Navbar() {
   const menuRef = useRef(null);
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const isStorefrontHub = searchParams.get("hub") === "1" || pathname?.startsWith("/dashboard/storefront");
 
   const handleLogout = async () => {
     await logout();
@@ -231,60 +233,88 @@ export default function Navbar() {
 
               {/* Navigation Links */}
               <div className="p-2">
-                <p className="px-3 py-2 text-xs font-semibold text-[var(--gray-400)] uppercase tracking-wider">Navigate</p>
-                
-                <MenuLink 
-                  href="/" 
-                  emoji="🏠"
-                  active={pathname === '/'}
-                >
-                  Home
-                </MenuLink>
-                <MenuLink 
-                  href="/events" 
-                  emoji="🗓️"
-                  active={pathname === '/events'}
-                >
-                  Events
-                </MenuLink>
-                <MenuLink 
-                  href="/vendors" 
-                  emoji="🏪"
-                  active={pathname === '/vendors'}
-                >
-                  Vendors
-                </MenuLink>
-                <MenuLink 
-                  href="/cart" 
-                  emoji="🛒"
-                  active={pathname === '/cart'}
-                  badge={totalItems > 0 ? totalItems : null}
-                >
-                  Cart
-                </MenuLink>
-                <MenuLink 
-                  href="/support" 
-                  emoji="💬"
-                  active={pathname === '/support'}
-                >
-                  Support
-                </MenuLink>
+                <p className="px-3 py-2 text-xs font-semibold text-[var(--gray-400)] uppercase tracking-wider">
+                  {user?.role === 'vendor' ? 'Your business' : 'Navigate'}
+                </p>
+
+                {user?.role === 'vendor' ? (
+                  <>
+                    <MenuLink
+                      href="/dashboard"
+                      emoji="📊"
+                      active={pathname === '/dashboard'}
+                    >
+                      Dashboard
+                    </MenuLink>
+                    <MenuLink
+                      href="/"
+                      emoji="🔎"
+                      active={pathname === '/'}
+                    >
+                      Explore
+                    </MenuLink>
+                    <MenuLink
+                      href="/dashboard/profile?hub=1"
+                      emoji="🏪"
+                      active={isStorefrontHub}
+                    >
+                      Storefront
+                    </MenuLink>
+                    <MenuLink
+                      href="/support"
+                      emoji="💬"
+                      active={pathname === '/support'}
+                    >
+                      Support
+                    </MenuLink>
+                  </>
+                ) : (
+                  <>
+                    <MenuLink
+                      href="/"
+                      emoji="🔎"
+                      active={pathname === '/'}
+                    >
+                      Explore
+                    </MenuLink>
+                    <MenuLink
+                      href="/events"
+                      emoji="🗓️"
+                      active={pathname === '/events'}
+                    >
+                      Events
+                    </MenuLink>
+                    <MenuLink
+                      href="/vendors"
+                      emoji="🏪"
+                      active={pathname === '/vendors'}
+                    >
+                      Vendors
+                    </MenuLink>
+                    <MenuLink
+                      href="/cart"
+                      emoji="🛒"
+                      active={pathname === '/cart'}
+                      badge={totalItems > 0 ? totalItems : null}
+                    >
+                      Cart
+                    </MenuLink>
+                    <MenuLink
+                      href="/support"
+                      emoji="💬"
+                      active={pathname === '/support'}
+                    >
+                      Support
+                    </MenuLink>
+                  </>
+                )}
               </div>
 
               {/* User-specific links */}
               {user && (
                 <div className="p-2 border-t border-[var(--gray-100)]">
                   <p className="px-3 py-2 text-xs font-semibold text-[var(--gray-400)] uppercase tracking-wider">Account</p>
-                  
-                  {user.role === 'vendor' && (
-                    <MenuLink
-                      href="/dashboard"
-                      emoji="📊"
-                      active={pathname === '/dashboard'}
-                    >
-                      Vendor Dashboard
-                    </MenuLink>
-                  )}
+
                   {user.role === 'coordinator' && (
                     <>
                       <MenuLink
@@ -319,34 +349,39 @@ export default function Navbar() {
                       Admin Dashboard
                     </MenuLink>
                   )}
-                  
-                  <MenuLink 
-                    href={user.role === 'vendor' ? '/dashboard/profile' : '/profile'} 
+
+                  <MenuLink
+                    href={user.role === 'vendor' ? '/dashboard/profile' : '/profile'}
                     emoji="👤"
                     active={
                       user.role === 'vendor'
-                        ? pathname?.startsWith('/dashboard/profile') ||
-                          pathname === '/profile' ||
-                          pathname?.startsWith('/dashboard/payments')
+                        ? (!isStorefrontHub &&
+                            (pathname?.startsWith('/dashboard/profile') ||
+                              pathname === '/profile' ||
+                              pathname?.startsWith('/dashboard/payments')))
                         : pathname === '/profile'
                     }
                   >
                     {user.role === 'vendor' ? 'Account' : 'Profile Settings'}
                   </MenuLink>
-                  <MenuLink 
-                    href="/orders" 
-                    emoji="📦"
-                    active={pathname === '/orders'}
-                  >
-                    Order History
-                  </MenuLink>
-                  <MenuLink
-                    href="/favorites"
-                    emoji="❤️"
-                    active={pathname === '/favorites'}
-                  >
-                    Saved Vendors
-                  </MenuLink>
+                  {user.role !== 'vendor' && (
+                    <>
+                      <MenuLink
+                        href="/orders"
+                        emoji="📦"
+                        active={pathname === '/orders'}
+                      >
+                        Order History
+                      </MenuLink>
+                      <MenuLink
+                        href="/favorites"
+                        emoji="❤️"
+                        active={pathname === '/favorites'}
+                      >
+                        Saved Vendors
+                      </MenuLink>
+                    </>
+                  )}
                   <MenuLink
                     href="/notifications"
                     emoji="🔔"
