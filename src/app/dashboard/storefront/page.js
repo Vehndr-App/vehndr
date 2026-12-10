@@ -587,6 +587,9 @@ function POSSystem() {
           </div>
 
           <StorefrontModeToggle active="pos" />
+          <p className="mt-2 text-[11px] text-[var(--gray-500)] leading-snug">
+            Product &amp; Service here · Packages under Offerings
+          </p>
 
           {shareStatus && (
             <div className="mt-2 text-xs font-medium text-[var(--gray-500)]">
@@ -745,8 +748,6 @@ function LibraryPanel({
   const categories = [
     { id: "items", label: "Product", icon: "📦" },
     { id: "services", label: "Services", icon: "✨" },
-    { id: "discounts", label: "Discounts", icon: "🏷️" },
-    { id: "gift_cards", label: "Gift Cards", icon: "🎁" },
   ];
 
   return (
@@ -835,12 +836,6 @@ function LibraryPanel({
               </div>
             )}
 
-            {/* Placeholder for Discounts & Gift Cards */}
-            {activeCategory === category.id && (category.id === 'discounts' || category.id === 'gift_cards') && (
-              <div className="bg-[var(--gray-50)] px-4 py-8 text-center">
-                <p className="text-sm text-[var(--gray-500)]">Coming soon</p>
-              </div>
-            )}
           </div>
         ))}
       </div>
@@ -1376,7 +1371,7 @@ function ProductModal({ product, onSave, onClose }) {
               ))}
             </div>
             <p className="text-xs text-[var(--gray-500)] -mt-2">
-              Products and services for in-person sales. Packages live under Offerings.
+              Product and Service = in-person sales. Packages live under Offerings.
             </p>
 
             {/* Name */}

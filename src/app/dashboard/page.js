@@ -424,9 +424,9 @@ function DashboardInner() {
               color="var(--amber-100)"
             />
             <QuickActionCard
-              href="/dashboard/products"
+              href="/dashboard/storefront"
               icon="🏷️"
-              label="Products"
+              label="Storefront"
               color="var(--magenta-100)"
             />
           </div>
@@ -536,8 +536,7 @@ function DashboardInner() {
         <div className="max-w-lg mx-auto">
           <h2 className="text-h3 mb-4">Manage</h2>
           <div className="card bg-white p-0 overflow-hidden">
-            <MenuLink href="/dashboard/products" icon={<ItemsIcon />} label="Items & Services" />
-            <MenuLink href="/dashboard/offerings?hub=1" icon={<OfferingsMenuIcon />} label="Offerings" />
+            <MenuLink href="/dashboard/profile?hub=1" icon={<ItemsIcon />} label="Storefront" />
             <MenuLink href="/dashboard/inquiries" icon={<RequestsMenuIcon />} label="Inquiries" />
             <MenuLink href="/dashboard/requests" icon={<RequestsMenuIcon />} label="Event Requests" />
             <MenuLink href="/dashboard/orders" icon={<OrdersMenuIcon />} label="Orders" badge={pendingOrders.length > 0 ? pendingOrders.length : null} />
@@ -671,43 +670,11 @@ function AvailabilityQuickIcon() {
   );
 }
 
-function ProductsQuickIcon() {
-  return (
-    <svg className="w-6 h-6 text-[var(--violet-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-    </svg>
-  );
-}
-
-function TransactionsQuickIcon() {
-  return (
-    <svg className="w-6 h-6 text-[var(--violet-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-    </svg>
-  );
-}
-
-function ReportsQuickIcon() {
-  return (
-    <svg className="w-6 h-6 text-[var(--violet-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-    </svg>
-  );
-}
-
 // Menu Icons
 function ItemsIcon() {
   return (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-    </svg>
-  );
-}
-
-function OfferingsMenuIcon() {
-  return (
-    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 7h16M4 12h16M4 17h10" />
     </svg>
   );
 }

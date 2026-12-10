@@ -263,7 +263,8 @@ function OfferingsInner() {
           <div>
             <h2 className="text-h4 text-[var(--foreground)]">Offerings</h2>
             <p className="text-sm text-[var(--gray-500)] mt-1">
-              Packages customers can request to book on your storefront.
+              Add <span className="font-semibold text-[var(--gray-700)]">Packages</span> for online
+              booking. Use Point of Sale for Product and Service (in-person sales).
             </p>
           </div>
           <button
@@ -392,10 +393,10 @@ function OfferingsInner() {
             <div className="relative z-[1] sticky top-0 bg-white/90 backdrop-blur-xl border-b border-white/60 px-5 py-4 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold text-[var(--gray-900)]">
-                  {editingPackage ? "Edit package" : "Add package"}
+                  {editingPackage ? "Edit Package" : "Add Package"}
                 </h3>
                 <p className="text-xs text-[var(--gray-500)] mt-0.5">
-                  Name, details, price, photos, and visibility
+                  Name, description, price, photos, and visibility
                 </p>
               </div>
               <button

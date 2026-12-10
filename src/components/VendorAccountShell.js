@@ -103,7 +103,7 @@ function VendorAccountShellInner({
                 <>
                   <h1 className="text-h2">Storefront</h1>
                   <p className="text-xs text-[var(--gray-500)] mt-0.5">
-                    Store settings, offerings, payments, or take sales
+                    Packages in Offerings · Product &amp; Service in Point of Sale
                   </p>
                 </>
               ) : (

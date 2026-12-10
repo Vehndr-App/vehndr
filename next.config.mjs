@@ -11,6 +11,16 @@ const POSTHOG_ASSETS_HOST = POSTHOG_HOST.includes(".eu.")
 
 const nextConfig = {
   compress: true,
+  async redirects() {
+    return [
+      // Old Items & Services page → Point of Sale (Storefront hub)
+      {
+        source: "/dashboard/products",
+        destination: "/dashboard/storefront",
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

@@ -64,9 +64,9 @@ function SettingsInner() {
           <div>
             <h3 className="text-sm font-medium text-[var(--gray-500)] uppercase tracking-wide mb-3 px-1">Account</h3>
             <div className="card bg-white p-0 overflow-hidden">
-              <SettingsLink href="/dashboard/profile" icon={<StoreIcon />} label="Store" />
+              <SettingsLink href="/dashboard/profile?hub=1" icon={<StoreIcon />} label="Storefront" />
               <SettingsLink href="/profile" icon={<UserIcon />} label="Personal" />
-              <SettingsLink href="/dashboard/payments" icon={<PaymentIcon />} label="Payments & Tax" isLast />
+              <SettingsLink href="/dashboard/payments?hub=1" icon={<PaymentIcon />} label="Payments & Tax" isLast />
             </div>
           </div>
 
@@ -74,7 +74,8 @@ function SettingsInner() {
           <div>
             <h3 className="text-sm font-medium text-[var(--gray-500)] uppercase tracking-wide mb-3 px-1">Business</h3>
             <div className="card bg-white p-0 overflow-hidden">
-              <SettingsLink href="/dashboard/products" icon={<ProductsIcon />} label="Items & Services" />
+              <SettingsLink href="/dashboard/storefront" icon={<ProductsIcon />} label="Point of Sale" />
+              <SettingsLink href="/dashboard/offerings?hub=1" icon={<ProductsIcon />} label="Offerings (Packages)" />
               <SettingsLink href="/dashboard/orders" icon={<OrdersSettingsIcon />} label="Orders" />
               <SettingsLink href="/dashboard/transactions" icon={<TransactionsSettingsIcon />} label="Transactions" />
               <SettingsLink href="/dashboard/reports" icon={<ReportsSettingsIcon />} label="Reports" isLast />
