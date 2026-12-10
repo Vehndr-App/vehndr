@@ -58,7 +58,6 @@ export default function BottomNav() {
       return [
         { id: 'dashboard', href: '/dashboard', label: 'Dashboard', icon: DashboardIcon },
         { id: 'inquiries', href: '/dashboard/inquiries', label: 'Inquiries', icon: MessagesIcon, badge: newInquiriesCount > 0 ? newInquiriesCount : null },
-        { id: 'events', href: '/dashboard/events', label: 'Events', icon: EventsIcon },
         {
           // Hub mode (toggles). Account tab below stays the classic Account pages.
           id: 'storefront',
