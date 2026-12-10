@@ -139,6 +139,8 @@ function InventoryHome() {
           lists.map((list) => {
             const need = list.needToBuyCount ?? list.need_to_buy_count ?? 0;
             const count = list.itemCount ?? list.item_count ?? 0;
+            const budgetOn = Boolean(list.budgetEnabled ?? list.budget_enabled);
+            const needCost = list.needToBuyCostCents ?? list.need_to_buy_cost_cents ?? 0;
             return (
               <Link
                 key={list.id}
@@ -151,6 +153,11 @@ function InventoryHome() {
                     <p className="text-[12px] text-[var(--gray-500)] mt-0.5">
                       {count} item{count === 1 ? "" : "s"}
                       {need > 0 ? ` · ${need} need to buy` : ""}
+                      {budgetOn && needCost > 0
+                        ? ` · $${(needCost / 100).toFixed(2)}`
+                        : budgetOn
+                          ? " · Budget on"
+                          : ""}
                     </p>
                   </div>
                   <svg className="w-5 h-5 text-[var(--gray-400)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
