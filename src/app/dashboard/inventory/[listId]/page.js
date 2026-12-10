@@ -16,15 +16,28 @@ const FILTERS = [
 const emptyItemForm = {
   name: "",
   quantity: "",
+  buyQuantity: "",
   notes: "",
   status: "not_tracking",
   linkUrl: "",
   costDollars: "",
 };
 
-function nextStatus(current) {
-  const i = STATUSES.indexOf(current);
-  return STATUSES[(i + 1) % STATUSES.length];
+const qtyInputClass =
+  "w-9 h-7 clay-chip !rounded-[8px] px-0.5 text-[11px] font-semibold text-center outline-none box-border disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
+
+const needQtyInputClass = `${qtyInputClass} !bg-[var(--info-50)] text-[var(--info)] border border-[var(--info-100)]`;
+
+const costInputClass =
+  "w-10 h-7 clay-chip !rounded-[8px] px-0.5 text-[11px] font-semibold text-center outline-none box-border disabled:opacity-50";
+
+function FieldLabel({ children, hint }) {
+  return (
+    <div className="mb-1.5">
+      <p className="text-[11px] font-bold text-[var(--gray-700)]">{children}</p>
+      {hint ? <p className="text-[10px] text-[var(--gray-400)] mt-0.5">{hint}</p> : null}
+    </div>
+  );
 }
 
 function statusEmoji(status) {
@@ -56,36 +69,147 @@ function normalizeLink(raw) {
   return `https://${trimmed}`;
 }
 
+function parseQty(raw) {
+  if (raw === "" || raw == null) return null;
+  return Math.max(0, parseInt(raw, 10) || 0);
+}
+
 function itemCostCents(item) {
   return item.costCents ?? item.cost_cents ?? null;
+}
+
+function itemBuyQty(item) {
+  return item.buyQuantity ?? item.buy_quantity ?? null;
 }
 
 function itemLinkUrl(item) {
   return item.linkUrl || item.link_url || "";
 }
 
-function summarizeItems(items) {
+function liveLineTotalCents(item, buyDrafts = {}, costDrafts = {}) {
+  const buyRaw = Object.prototype.hasOwnProperty.call(buyDrafts, item.id)
+    ? buyDrafts[item.id]
+    : undefined;
+  const costRaw = Object.prototype.hasOwnProperty.call(costDrafts, item.id)
+    ? costDrafts[item.id]
+    : undefined;
+  const buy = buyRaw === undefined ? itemBuyQty(item) || 0 : parseQty(buyRaw) || 0;
+  const unit =
+    costRaw === undefined
+      ? itemCostCents(item) || 0
+      : centsFromDollarInput(costRaw) || 0;
+  return buy * unit;
+}
+
+function summarizeItems(items, { qtyDrafts = {}, buyDrafts = {}, costDrafts = {} } = {}) {
+  const neededQuantityTotal = items.reduce((sum, row) => {
+    const hasDraft = Object.prototype.hasOwnProperty.call(qtyDrafts, row.id);
+    const qty = hasDraft ? parseQty(qtyDrafts[row.id]) || 0 : row.quantity || 0;
+    return sum + qty;
+  }, 0);
+  const buyQuantityTotal = items.reduce((sum, row) => {
+    const hasDraft = Object.prototype.hasOwnProperty.call(buyDrafts, row.id);
+    const buy = hasDraft ? parseQty(buyDrafts[row.id]) || 0 : itemBuyQty(row) || 0;
+    return sum + buy;
+  }, 0);
+  // Always Buy × $/qty across the list so the box updates as people type
+  const shoppingTotalCents = items.reduce(
+    (sum, row) => sum + liveLineTotalCents(row, buyDrafts, costDrafts),
+    0
+  );
+
   return {
     itemCount: items.length,
     needToBuyCount: items.filter((row) => row.status === "need_to_buy").length,
-    needToBuyCostCents: items.reduce(
-      (sum, row) => sum + (row.status === "need_to_buy" ? (itemCostCents(row) || 0) : 0),
-      0
-    ),
+    neededQuantityTotal,
+    buyQuantityTotal,
+    shoppingTotalCents,
+    needToBuyCostCents: shoppingTotalCents,
   };
 }
 
-function StatusIcon({ status }) {
+function StatusIcon({ status, size = "md" }) {
   const label =
     status === "need_to_buy" ? "Need to buy" : status === "in_stock" ? "In stock" : "Not tracking";
+  const box = size === "sm" ? "h-7 w-7 text-[14px] rounded-[8px]" : "h-9 w-9 text-[18px] rounded-[10px]";
   return (
     <span
-      className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--gray-200)] bg-white/80 text-[18px] leading-none"
+      className={`inline-flex items-center justify-center border border-[var(--gray-200)] bg-white/80 leading-none text-center ${box}`}
       title={label}
       aria-hidden="true"
     >
-      {statusEmoji(status)}
+      <span className="flex h-full w-full items-center justify-center translate-y-[0.5px]">
+        {statusEmoji(status)}
+      </span>
     </span>
+  );
+}
+
+function StatusPicker({ status, onChange, disabled }) {
+  return (
+    <div
+      className="inline-flex items-center justify-center gap-px p-0.5 rounded-[10px] bg-white/70 border border-[var(--gray-200)] flex-shrink-0 self-center"
+      role="group"
+      aria-label="Item status"
+    >
+      {STATUSES.map((value) => {
+        const selected = status === value;
+        const label =
+          value === "need_to_buy" ? "Need to buy" : value === "in_stock" ? "In stock" : "Not tracking";
+        return (
+          <button
+            key={value}
+            type="button"
+            disabled={disabled}
+            aria-pressed={selected}
+            aria-label={label}
+            title={label}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!selected) onChange(value);
+            }}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[13px] leading-none text-center cursor-pointer disabled:opacity-50 ${
+              selected
+                ? "bg-[var(--violet-50)] ring-2 ring-[var(--violet-400)]"
+                : "opacity-45 hover:opacity-80"
+            }`}
+          >
+            <span className="flex h-full w-full items-center justify-center translate-y-[0.5px]">
+              {statusEmoji(value)}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function InlineQtyField({ label, value, disabled, onChange, onSave, ariaLabel, hideLabel, inputClassName }) {
+  return (
+    <label className="flex items-center gap-1 flex-shrink-0">
+      {!hideLabel && label ? (
+        <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)]">{label}</span>
+      ) : null}
+      <input
+        type="number"
+        min="0"
+        inputMode="numeric"
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+        onBlur={onSave}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
+        onClick={(e) => e.stopPropagation()}
+        aria-label={ariaLabel || label}
+        className={inputClassName || qtyInputClass}
+        placeholder="—"
+      />
+    </label>
   );
 }
 
@@ -114,18 +238,22 @@ function InventoryListDetail() {
   const [savingItem, setSavingItem] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [qtyDrafts, setQtyDrafts] = useState({});
+  const [buyDrafts, setBuyDrafts] = useState({});
   const [costDrafts, setCostDrafts] = useState({});
-  const [savingQtyId, setSavingQtyId] = useState(null);
-  const [savingCostId, setSavingCostId] = useState(null);
+  const [savingFieldId, setSavingFieldId] = useState(null);
+  const [showBudgetHelp, setShowBudgetHelp] = useState(false);
 
   const applyItemDrafts = (items) => {
     const nextQty = {};
+    const nextBuy = {};
     const nextCost = {};
     (items || []).forEach((item) => {
       nextQty[item.id] = item.quantity == null ? "" : String(item.quantity);
+      nextBuy[item.id] = itemBuyQty(item) == null ? "" : String(itemBuyQty(item));
       nextCost[item.id] = dollarDraftFromCents(itemCostCents(item));
     });
     setQtyDrafts(nextQty);
+    setBuyDrafts(nextBuy);
     setCostDrafts(nextCost);
   };
 
@@ -158,20 +286,32 @@ function InventoryListDetail() {
     return items.filter((item) => item.status === filter);
   }, [items, filter]);
 
-  const needToBuyTotalCents = useMemo(() => {
-    return items.reduce(
-      (sum, row) => sum + (row.status === "need_to_buy" ? (itemCostCents(row) || 0) : 0),
-      0
-    );
-  }, [items]);
+  const totals = useMemo(
+    () => summarizeItems(items, { qtyDrafts, buyDrafts, costDrafts }),
+    [items, qtyDrafts, buyDrafts, costDrafts]
+  );
 
   const patchListState = (nextItems, extra = {}) => {
     setList((prev) => ({
       ...prev,
       ...extra,
       items: nextItems,
-      ...summarizeItems(nextItems),
+      ...summarizeItems(nextItems, { qtyDrafts, buyDrafts, costDrafts }),
     }));
+  };
+
+  const updateItemInList = (itemId, updater) => {
+    setList((prev) => {
+      const prevItems = prev?.items || [];
+      const nextItems = prevItems.map((row) =>
+        row.id === itemId ? updater(row) : row
+      );
+      return {
+        ...prev,
+        items: nextItems,
+        ...summarizeItems(nextItems, { qtyDrafts, buyDrafts, costDrafts }),
+      };
+    });
   };
 
   const saveName = async (e) => {
@@ -221,92 +361,167 @@ function InventoryListDetail() {
     }
   };
 
-  const cycleStatus = async (item, e) => {
-    e?.stopPropagation?.();
-    const status = nextStatus(item.status);
+  const setItemStatus = async (item, status) => {
+    if (!item?.id || item.status === status || savingFieldId === item.id) return;
     try {
+      setSavingFieldId(item.id);
       const updated = await api(`/api/inventory_items/${item.id}`, {
         method: "PATCH",
         body: { inventory_item: { status } },
       });
-      const nextItems = items.map((row) => (row.id === item.id ? { ...row, ...updated } : row));
-      patchListState(nextItems);
+      patchListState(items.map((row) => (row.id === item.id ? { ...row, ...updated } : row)));
     } catch (err) {
       console.error(err);
       alert("Could not update status");
+    } finally {
+      setSavingFieldId(null);
+    }
+  };
+
+  const patchItemField = async (item, payload, { onSuccess, onFail } = {}) => {
+    if (!item?.id || savingFieldId === item.id) return false;
+    try {
+      setSavingFieldId(item.id);
+      const updated = await api(`/api/inventory_items/${item.id}`, {
+        method: "PATCH",
+        body: { inventory_item: payload },
+      });
+      onSuccess?.(updated);
+      return true;
+    } catch (err) {
+      console.error(err);
+      alert("Could not save");
+      onFail?.();
+      return false;
+    } finally {
+      setSavingFieldId(null);
     }
   };
 
   const saveQuantity = async (item) => {
-    if (!item?.id || savingQtyId === item.id) return;
-    const raw = qtyDrafts[item.id];
-    const nextQty =
-      raw === "" || raw == null ? null : Math.max(0, parseInt(raw, 10) || 0);
+    const nextQty = parseQty(qtyDrafts[item.id]);
     const current = item.quantity == null ? null : item.quantity;
     if (nextQty === current) {
-      setQtyDrafts((prev) => ({
-        ...prev,
-        [item.id]: nextQty == null ? "" : String(nextQty),
-      }));
+      setQtyDrafts((prev) => ({ ...prev, [item.id]: nextQty == null ? "" : String(nextQty) }));
       return;
     }
-    try {
-      setSavingQtyId(item.id);
-      const updated = await api(`/api/inventory_items/${item.id}`, {
-        method: "PATCH",
-        body: { inventory_item: { quantity: nextQty } },
-      });
-      const nextItems = items.map((row) => (row.id === item.id ? { ...row, ...updated } : row));
-      patchListState(nextItems);
-      setQtyDrafts((prev) => ({
-        ...prev,
-        [item.id]: updated.quantity == null ? "" : String(updated.quantity),
-      }));
-    } catch (err) {
-      console.error(err);
-      alert("Could not update quantity");
-      setQtyDrafts((prev) => ({
-        ...prev,
-        [item.id]: item.quantity == null ? "" : String(item.quantity),
-      }));
-    } finally {
-      setSavingQtyId(null);
+    updateItemInList(item.id, (row) => ({ ...row, quantity: nextQty }));
+    await patchItemField(
+      item,
+      { quantity: nextQty },
+      {
+        onSuccess: (updated) => {
+          updateItemInList(item.id, (row) => ({
+            ...row,
+            ...updated,
+            quantity: updated.quantity == null ? nextQty : updated.quantity,
+          }));
+          setQtyDrafts((prev) => ({
+            ...prev,
+            [item.id]: (updated.quantity == null ? nextQty : updated.quantity) == null
+              ? ""
+              : String(updated.quantity == null ? nextQty : updated.quantity),
+          }));
+        },
+        onFail: () => {
+          updateItemInList(item.id, () => item);
+          setQtyDrafts((prev) => ({
+            ...prev,
+            [item.id]: item.quantity == null ? "" : String(item.quantity),
+          }));
+        },
+      }
+    );
+  };
+
+  const saveBuyQuantity = async (item) => {
+    const nextBuy = parseQty(buyDrafts[item.id]);
+    const current = itemBuyQty(item) == null ? null : itemBuyQty(item);
+    if (nextBuy === current) {
+      setBuyDrafts((prev) => ({ ...prev, [item.id]: nextBuy == null ? "" : String(nextBuy) }));
+      return;
     }
+    updateItemInList(item.id, (row) => ({
+      ...row,
+      buyQuantity: nextBuy,
+      lineTotalCents: (nextBuy || 0) * (itemCostCents(row) || 0),
+    }));
+    await patchItemField(
+      item,
+      { buy_quantity: nextBuy },
+      {
+        onSuccess: (updated) => {
+          const savedBuy = itemBuyQty(updated);
+          const buy = savedBuy == null ? nextBuy : savedBuy;
+          updateItemInList(item.id, (row) => ({
+            ...row,
+            ...updated,
+            buyQuantity: buy,
+            costCents: itemCostCents(updated) ?? itemCostCents(row),
+            lineTotalCents: (buy || 0) * (itemCostCents(updated) || itemCostCents(row) || 0),
+          }));
+          setBuyDrafts((prev) => ({
+            ...prev,
+            [item.id]: buy == null ? "" : String(buy),
+          }));
+        },
+        onFail: () => {
+          updateItemInList(item.id, () => item);
+          setBuyDrafts((prev) => ({
+            ...prev,
+            [item.id]: itemBuyQty(item) == null ? "" : String(itemBuyQty(item)),
+          }));
+        },
+      }
+    );
   };
 
   const saveCost = async (item) => {
-    if (!item?.id || savingCostId === item.id) return;
     const nextCents = centsFromDollarInput(costDrafts[item.id]);
     const current = itemCostCents(item);
     if (nextCents === current) {
-      setCostDrafts((prev) => ({
-        ...prev,
-        [item.id]: dollarDraftFromCents(nextCents),
-      }));
+      setCostDrafts((prev) => ({ ...prev, [item.id]: dollarDraftFromCents(nextCents) }));
       return;
     }
-    try {
-      setSavingCostId(item.id);
-      const updated = await api(`/api/inventory_items/${item.id}`, {
-        method: "PATCH",
-        body: { inventory_item: { cost_cents: nextCents } },
-      });
-      const nextItems = items.map((row) => (row.id === item.id ? { ...row, ...updated } : row));
-      patchListState(nextItems);
-      setCostDrafts((prev) => ({
-        ...prev,
-        [item.id]: dollarDraftFromCents(itemCostCents(updated)),
-      }));
-    } catch (err) {
-      console.error(err);
-      alert("Could not update cost");
-      setCostDrafts((prev) => ({
-        ...prev,
-        [item.id]: dollarDraftFromCents(itemCostCents(item)),
-      }));
-    } finally {
-      setSavingCostId(null);
-    }
+    updateItemInList(item.id, (row) => {
+      const buy = itemBuyQty(row) || parseQty(buyDrafts[item.id]) || 0;
+      return {
+        ...row,
+        costCents: nextCents,
+        lineTotalCents: buy * (nextCents || 0),
+      };
+    });
+    await patchItemField(
+      item,
+      { cost_cents: nextCents },
+      {
+        onSuccess: (updated) => {
+          const unit = itemCostCents(updated) ?? nextCents;
+          updateItemInList(item.id, (row) => {
+            const buyQty =
+              itemBuyQty(updated) ?? itemBuyQty(row) ?? parseQty(buyDrafts[item.id]) ?? 0;
+            return {
+              ...row,
+              ...updated,
+              costCents: unit,
+              buyQuantity: itemBuyQty(updated) ?? itemBuyQty(row),
+              lineTotalCents: (buyQty || 0) * (unit || 0),
+            };
+          });
+          setCostDrafts((prev) => ({
+            ...prev,
+            [item.id]: dollarDraftFromCents(unit),
+          }));
+        },
+        onFail: () => {
+          updateItemInList(item.id, () => item);
+          setCostDrafts((prev) => ({
+            ...prev,
+            [item.id]: dollarDraftFromCents(itemCostCents(item)),
+          }));
+        },
+      }
+    );
   };
 
   const openAdd = () => {
@@ -320,6 +535,7 @@ function InventoryListDetail() {
     setItemForm({
       name: item.name || "",
       quantity: item.quantity == null ? "" : String(item.quantity),
+      buyQuantity: itemBuyQty(item) == null ? "" : String(itemBuyQty(item)),
       notes: item.notes || "",
       status: item.status || "not_tracking",
       linkUrl: itemLinkUrl(item),
@@ -332,19 +548,17 @@ function InventoryListDetail() {
     e.preventDefault();
     const name = itemForm.name.trim();
     if (!name || savingItem) return;
-    const quantity =
-      itemForm.quantity === "" || itemForm.quantity == null
-        ? null
-        : Math.max(0, parseInt(itemForm.quantity, 10) || 0);
     const payload = {
       name,
-      quantity,
+      quantity: parseQty(itemForm.quantity),
       notes: itemForm.notes.trim() || null,
       status: itemForm.status,
       link_url: normalizeLink(itemForm.linkUrl),
-      cost_cents: budgetEnabled ? centsFromDollarInput(itemForm.costDollars) : undefined,
     };
-    if (!budgetEnabled) delete payload.cost_cents;
+    if (budgetEnabled) {
+      payload.buy_quantity = parseQty(itemForm.buyQuantity);
+      payload.cost_cents = centsFromDollarInput(itemForm.costDollars);
+    }
     try {
       setSavingItem(true);
       if (editingItem) {
@@ -356,14 +570,7 @@ function InventoryListDetail() {
           row.id === editingItem.id ? { ...row, ...updated } : row
         );
         patchListState(nextItems);
-        setQtyDrafts((prev) => ({
-          ...prev,
-          [editingItem.id]: updated.quantity == null ? "" : String(updated.quantity),
-        }));
-        setCostDrafts((prev) => ({
-          ...prev,
-          [editingItem.id]: dollarDraftFromCents(itemCostCents(updated)),
-        }));
+        applyItemDrafts(nextItems);
       } else {
         const created = await api(`/api/inventory_lists/${listId}/items`, {
           method: "POST",
@@ -371,14 +578,7 @@ function InventoryListDetail() {
         });
         const nextItems = [...items, created];
         patchListState(nextItems);
-        setQtyDrafts((prev) => ({
-          ...prev,
-          [created.id]: created.quantity == null ? "" : String(created.quantity),
-        }));
-        setCostDrafts((prev) => ({
-          ...prev,
-          [created.id]: dollarDraftFromCents(itemCostCents(created)),
-        }));
+        applyItemDrafts(nextItems);
       }
       setShowAdd(false);
       setEditingItem(null);
@@ -396,8 +596,7 @@ function InventoryListDetail() {
     try {
       setDeletingId(itemId);
       await api(`/api/inventory_items/${itemId}`, { method: "DELETE" });
-      const nextItems = items.filter((row) => row.id !== itemId);
-      patchListState(nextItems);
+      patchListState(items.filter((row) => row.id !== itemId));
       if (editingItem?.id === itemId) {
         setShowAdd(false);
         setEditingItem(null);
@@ -487,13 +686,13 @@ function InventoryListDetail() {
       </div>
 
       <div className="px-4 pt-4 space-y-3 max-w-lg mx-auto">
-        <div className="clay-chip !rounded-full p-0.5 flex gap-0.5 overflow-x-auto">
+        <div className="clay-chip !rounded-full p-0.5 flex w-full gap-0.5">
           {FILTERS.map((opt) => (
             <button
               key={opt.value}
               type="button"
               onClick={() => setFilter(opt.value)}
-              className={`relative z-[1] h-8 px-3 rounded-full text-[11px] font-semibold cursor-pointer whitespace-nowrap ${
+              className={`relative z-[1] h-8 flex-1 px-2 rounded-full text-[11px] font-semibold cursor-pointer whitespace-nowrap text-center ${
                 filter === opt.value
                   ? "clay-btn clay-btn-active !h-8 !rounded-full text-[var(--gray-900)]"
                   : "text-[var(--gray-500)]"
@@ -504,59 +703,86 @@ function InventoryListDetail() {
           ))}
         </div>
 
-        <div className="clay-chip !rounded-[18px] px-3.5 py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[13px] font-bold text-[var(--gray-900)]">Budget mode</p>
-            <p className="text-[11px] text-[var(--gray-500)] mt-0.5">
-              Show costs and shopping links
-            </p>
-          </div>
+        <div className="clay-chip !rounded-[16px] px-3 py-2 flex items-center justify-between gap-3">
+          <p className="text-[13px] font-bold text-[var(--gray-900)]">Budget mode</p>
           <button
             type="button"
             role="switch"
             aria-checked={budgetEnabled}
             disabled={togglingBudget}
             onClick={toggleBudget}
-            className={`relative h-8 w-14 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+            className={`relative h-7 w-12 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
               budgetEnabled ? "bg-[var(--mint-500)]" : "bg-[var(--gray-300)]"
             }`}
           >
             <span
-              className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${
-                budgetEnabled ? "translate-x-6" : "translate-x-0"
+              className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${
+                budgetEnabled ? "translate-x-5" : "translate-x-0"
               }`}
             />
           </button>
         </div>
 
         {budgetEnabled ? (
-          <div className="clay-card !rounded-[22px] px-4 py-3.5">
-            <div className="relative z-[1] flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold text-[var(--gray-500)]">Need to buy total</p>
-                <p className="text-[22px] font-bold text-[var(--gray-900)] tracking-tight">
-                  {dollarsFromCents(needToBuyTotalCents)}
-                </p>
+          <div className="clay-card !rounded-[22px] overflow-hidden">
+            <div
+              className="relative z-[1] px-4 py-3.5"
+              style={{
+                background:
+                  "linear-gradient(165deg, rgba(16,185,129,0.12) 0%, rgba(255,255,255,0.9) 55%, rgba(42,169,255,0.08) 100%)",
+              }}
+            >
+              <div className="flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--mint-700)]">
+                    Shopping total
+                  </p>
+                  <p className="text-[28px] font-bold tracking-tight text-[var(--gray-900)] leading-none mt-1 tabular-nums">
+                    {dollarsFromCents(totals.shoppingTotalCents ?? totals.needToBuyCostCents)}
+                  </p>
+                  <p className="text-[11px] text-[var(--gray-500)] mt-1.5">
+                    Buy × $/qty · updates as you type
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1.5 flex-shrink-0">
+                  <div className="clay-chip !rounded-[12px] px-2.5 py-1.5 text-right min-w-[72px]">
+                    <p className="text-[9px] font-bold uppercase tracking-wide text-[var(--info)]">Need</p>
+                    <p className="text-[15px] font-bold text-[var(--gray-900)] tabular-nums leading-none mt-0.5">
+                      {totals.neededQuantityTotal}
+                    </p>
+                  </div>
+                  <div className="clay-chip !rounded-[12px] px-2.5 py-1.5 text-right min-w-[72px]">
+                    <p className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)]">Buy</p>
+                    <p className="text-[15px] font-bold text-[var(--gray-900)] tabular-nums leading-none mt-0.5">
+                      {totals.buyQuantityTotal}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <p className="text-[12px] text-[var(--gray-500)] text-right">
-                {(list.needToBuyCount ?? summarizeItems(items).needToBuyCount)} item
-                {(list.needToBuyCount ?? summarizeItems(items).needToBuyCount) === 1 ? "" : "s"}
-              </p>
             </div>
           </div>
         ) : null}
 
-        <div className="clay-chip !rounded-[16px] px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-[var(--gray-600)]">
-          <span className="font-semibold text-[var(--gray-500)]">Key:</span>
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true">⚪</span> Not tracking
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true">🛍️</span> Need to buy
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span aria-hidden="true">✅</span> In stock
-          </span>
+        <div className="px-1 text-[11px] text-[var(--gray-500)] flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span>⚪ Not tracking</span>
+          <span>🛍️ Need to buy</span>
+          <span>✅ In stock</span>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <p className="text-[13px] font-bold text-[var(--gray-900)]">Items</p>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="clay-btn clay-btn-active !h-9 !rounded-full px-3.5 text-[12px] font-semibold text-[var(--gray-900)] cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <span className="relative z-[1] inline-flex items-center gap-1.5">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+              </svg>
+              Add item
+            </span>
+          </button>
         </div>
 
         {filtered.length === 0 ? (
@@ -578,112 +804,183 @@ function InventoryListDetail() {
           </div>
         ) : (
           <div className="clay-card !rounded-[22px] overflow-hidden p-0">
-            <ul className="relative z-[1] divide-y divide-[var(--gray-100)]">
-              {filtered.map((item) => {
-                const link = itemLinkUrl(item);
-                return (
-                  <li key={item.id} className="flex items-center gap-2 px-3.5 py-2.5">
+            <div className="relative z-[1]">
+              {budgetEnabled ? (
+                <>
+                  <div className="flex items-center gap-1 px-2 py-1.5 border-b border-[var(--gray-100)] bg-white/50">
                     <button
                       type="button"
-                      onClick={(e) => cycleStatus(item, e)}
-                      className="flex-shrink-0 cursor-pointer"
-                      aria-label={`Status: ${item.status}. Tap to change.`}
+                      onClick={() => setShowBudgetHelp((v) => !v)}
+                      className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[var(--gray-200)] bg-white text-[10px] font-bold text-[var(--gray-500)] cursor-pointer flex-shrink-0"
+                      aria-expanded={showBudgetHelp}
+                      aria-label="What do these columns mean?"
+                      title="What do these columns mean?"
                     >
-                      <StatusIcon status={item.status} />
+                      i
                     </button>
-                    <div className="min-w-0 flex-1 py-1">
+                    <div className="min-w-0 flex-1 text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)]">
+                      Item
+                    </div>
+                    <div className="w-9 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--info)] flex-shrink-0">
+                      Need
+                    </div>
+                    <div className="w-9 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] flex-shrink-0">
+                      Buy
+                    </div>
+                    <div className="w-10 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] flex-shrink-0">
+                      $/qty
+                    </div>
+                    <div className="w-11 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] flex-shrink-0">
+                      Total
+                    </div>
+                    <div className="w-[52px] flex-shrink-0" />
+                  </div>
+                  {showBudgetHelp ? (
+                    <div className="px-3 py-2.5 border-b border-[var(--gray-100)] bg-[var(--violet-50)]/60 text-[11px] text-[var(--gray-700)] space-y-1.5">
+                      <p>
+                        <span className="font-bold">Need</span> — how many you want for the event (ex: 10 glitter packs).
+                      </p>
+                      <p>
+                        <span className="font-bold">Buy</span> — how many you’re purchasing now (ex: 5, if you already have some).
+                      </p>
+                      <p>
+                        <span className="font-bold">$/qty</span> — price for one (unit cost).
+                      </p>
+                      <p>
+                        <span className="font-bold">Total</span> — Buy × $/qty. Shopping total adds these up for every item.
+                      </p>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+              <ul className="divide-y divide-[var(--gray-100)]">
+                {filtered.map((item) => {
+                  const link = itemLinkUrl(item);
+                  const lineTotal = liveLineTotalCents(item, buyDrafts, costDrafts);
+                  return (
+                    <li key={item.id} className="px-2 py-1.5 flex items-center gap-1 min-h-[40px]">
+                      <StatusPicker
+                        status={item.status}
+                        disabled={savingFieldId === item.id}
+                        onChange={(status) => setItemStatus(item, status)}
+                      />
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="w-full text-left cursor-pointer"
+                        className="min-w-0 flex-1 text-left cursor-pointer px-0.5"
+                        title={item.name}
                       >
-                        <span className="block text-[14px] font-semibold text-[var(--gray-900)] truncate">
+                        <span className="block text-[12px] font-semibold text-[var(--gray-900)] truncate">
                           {item.name}
                         </span>
                       </button>
+                      {!budgetEnabled ? (
+                        <InlineQtyField
+                          label="Qty"
+                          value={qtyDrafts[item.id] ?? ""}
+                          disabled={savingFieldId === item.id}
+                          onChange={(e) =>
+                            setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          onSave={() => saveQuantity(item)}
+                          ariaLabel={`Quantity for ${item.name}`}
+                          inputClassName={needQtyInputClass}
+                        />
+                      ) : (
+                        <>
+                          <div className="w-9 flex justify-center flex-shrink-0">
+                            <InlineQtyField
+                              hideLabel
+                              value={qtyDrafts[item.id] ?? ""}
+                              disabled={savingFieldId === item.id}
+                              onChange={(e) =>
+                                setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                              }
+                              onSave={() => saveQuantity(item)}
+                              ariaLabel={`Needed quantity for ${item.name}`}
+                              inputClassName={needQtyInputClass}
+                            />
+                          </div>
+                          <div className="w-9 flex justify-center flex-shrink-0">
+                            <InlineQtyField
+                              hideLabel
+                              value={buyDrafts[item.id] ?? ""}
+                              disabled={savingFieldId === item.id}
+                              onChange={(e) =>
+                                setBuyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                              }
+                              onSave={() => saveBuyQuantity(item)}
+                              ariaLabel={`Buy quantity for ${item.name}`}
+                            />
+                          </div>
+                          <div className="w-10 flex justify-center flex-shrink-0">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              value={costDrafts[item.id] ?? ""}
+                              disabled={savingFieldId === item.id}
+                              onChange={(e) =>
+                                setCostDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                              }
+                              onBlur={() => saveCost(item)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  e.currentTarget.blur();
+                                }
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                              aria-label={`Price per qty for ${item.name}`}
+                              className={costInputClass}
+                              placeholder="—"
+                            />
+                          </div>
+                          <div className="w-11 flex-shrink-0 text-center">
+                            <span className="text-[11px] font-bold text-[var(--gray-900)] tabular-nums">
+                              {lineTotal > 0 ? dollarsFromCents(lineTotal) : "—"}
+                            </span>
+                          </div>
+                        </>
+                      )}
                       {link ? (
                         <a
                           href={link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[11px] font-semibold text-[var(--info)] underline truncate inline-block max-w-full"
-                        >
-                          Open link
-                        </a>
-                      ) : null}
-                    </div>
-                    <label className="flex flex-col items-center justify-center gap-0.5 flex-shrink-0">
-                      <span className="text-[10px] font-semibold text-[var(--gray-400)] leading-none">Qty</span>
-                      <input
-                        type="number"
-                        min="0"
-                        inputMode="numeric"
-                        value={qtyDrafts[item.id] ?? ""}
-                        disabled={savingQtyId === item.id}
-                        onChange={(e) =>
-                          setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                        }
-                        onBlur={() => saveQuantity(item)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            e.currentTarget.blur();
-                          }
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        aria-label={`Quantity for ${item.name}`}
-                        className="w-14 clay-chip !rounded-[12px] px-1 py-1.5 text-[13px] font-semibold text-center outline-none box-border disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        placeholder="—"
-                      />
-                    </label>
-                    {budgetEnabled ? (
-                      <label className="flex flex-col items-center justify-center gap-0.5 flex-shrink-0">
-                        <span className="text-[10px] font-semibold text-[var(--gray-400)] leading-none">Cost</span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={costDrafts[item.id] ?? ""}
-                          disabled={savingCostId === item.id}
-                          onChange={(e) =>
-                            setCostDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          onBlur={() => saveCost(item)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              e.currentTarget.blur();
-                            }
-                          }}
                           onClick={(e) => e.stopPropagation()}
-                          aria-label={`Cost for ${item.name}`}
-                          className="w-16 clay-chip !rounded-[12px] px-1 py-1.5 text-[13px] font-semibold text-center outline-none box-border disabled:opacity-50"
-                          placeholder="$"
-                        />
-                      </label>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => removeItemById(item.id)}
-                      disabled={deletingId === item.id}
-                      className="clay-btn !h-9 !w-9 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0 cursor-pointer disabled:opacity-50"
-                      aria-label={`Remove ${item.name}`}
-                    >
-                      <span className="relative z-[1]">
-                        <svg className="w-4 h-4 text-[var(--error)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
-                        </svg>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                          className="clay-btn !h-7 !w-7 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0"
+                          aria-label={`Open link for ${item.name}`}
+                          title="Open link"
+                        >
+                          <span className="relative z-[1]">
+                            <svg className="w-3.5 h-3.5 text-[var(--info)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                            </svg>
+                          </span>
+                        </a>
+                      ) : (
+                        <div className="w-7 flex-shrink-0" />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeItemById(item.id)}
+                        disabled={deletingId === item.id}
+                        className="clay-btn !h-7 !w-7 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0 cursor-pointer disabled:opacity-50"
+                        aria-label={`Remove ${item.name}`}
+                      >
+                        <span className="relative z-[1]">
+                          <svg className="w-3.5 h-3.5 text-[var(--error)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
+                          </svg>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
         )}
-
-        <p className="text-center text-[11px] text-[var(--gray-400)] pt-2">
-          Amazon shopping coming soon
-        </p>
 
         <button
           type="button"
@@ -729,53 +1026,92 @@ function InventoryListDetail() {
 
       {showAdd ? (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 px-4 pb-6 sm:pb-0">
-          <form onSubmit={saveItem} className="clay-card !rounded-[28px] w-full max-w-md p-5 mx-auto max-h-[85vh] overflow-y-auto">
+          <form
+            onSubmit={saveItem}
+            className="clay-card !rounded-[28px] w-full max-w-md p-5 mx-auto max-h-[85vh] overflow-y-auto"
+          >
             <div className="relative z-[1] space-y-3">
               <h2 className="text-[17px] font-bold text-[var(--gray-900)]">
                 {editingItem ? "Edit item" : "Add item"}
               </h2>
-              <input
-                autoFocus
-                type="text"
-                value={itemForm.name}
-                onChange={(e) => setItemForm((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Name"
-                className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
-              />
-              <input
-                type="number"
-                min="0"
-                inputMode="numeric"
-                value={itemForm.quantity}
-                onChange={(e) => setItemForm((f) => ({ ...f, quantity: e.target.value }))}
-                placeholder="Quantity (optional)"
-                className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
-              />
-              {budgetEnabled ? (
+              <div>
+                <FieldLabel>Name</FieldLabel>
                 <input
+                  autoFocus
                   type="text"
-                  inputMode="decimal"
-                  value={itemForm.costDollars}
-                  onChange={(e) => setItemForm((f) => ({ ...f, costDollars: e.target.value }))}
-                  placeholder="Cost (optional) e.g. 12.50"
+                  value={itemForm.name}
+                  onChange={(e) => setItemForm((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="e.g. Gold Glitter"
                   className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
                 />
+              </div>
+              <div>
+                <FieldLabel hint={budgetEnabled ? "How many you want for the event" : "Optional"}>
+                  {budgetEnabled ? "Need" : "Quantity"}
+                </FieldLabel>
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="numeric"
+                  value={itemForm.quantity}
+                  onChange={(e) => setItemForm((f) => ({ ...f, quantity: e.target.value }))}
+                  placeholder={budgetEnabled ? "e.g. 10" : "Optional"}
+                  className={`w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border ${
+                    budgetEnabled ? "!bg-[var(--info-50)] text-[var(--info)] border border-[var(--info-100)]" : ""
+                  }`}
+                />
+              </div>
+              {budgetEnabled ? (
+                <>
+                  <div>
+                    <FieldLabel hint="How many you’re purchasing now">Buy</FieldLabel>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="numeric"
+                      value={itemForm.buyQuantity}
+                      onChange={(e) => setItemForm((f) => ({ ...f, buyQuantity: e.target.value }))}
+                      placeholder="e.g. 5"
+                      className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
+                    />
+                  </div>
+                  <div>
+                    <FieldLabel hint="Price for one — Total = Buy × $/qty">$/qty</FieldLabel>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={itemForm.costDollars}
+                      onChange={(e) => setItemForm((f) => ({ ...f, costDollars: e.target.value }))}
+                      placeholder="e.g. 2.50"
+                      className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
+                    />
+                  </div>
+                </>
               ) : null}
-              <input
-                type="url"
-                inputMode="url"
-                value={itemForm.linkUrl}
-                onChange={(e) => setItemForm((f) => ({ ...f, linkUrl: e.target.value }))}
-                placeholder="Link (optional)"
-                className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
-              />
-              <textarea
-                value={itemForm.notes}
-                onChange={(e) => setItemForm((f) => ({ ...f, notes: e.target.value }))}
-                placeholder="Notes (optional)"
-                rows={2}
-                className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none resize-none box-border"
-              />
+              <div>
+                <FieldLabel hint="Paste any website — https:// is added if needed">Link</FieldLabel>
+                <input
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={itemForm.linkUrl}
+                  onChange={(e) => setItemForm((f) => ({ ...f, linkUrl: e.target.value }))}
+                  placeholder="amazon.com or https://…"
+                  className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
+                />
+              </div>
+              <div>
+                <FieldLabel>Notes</FieldLabel>
+                <textarea
+                  value={itemForm.notes}
+                  onChange={(e) => setItemForm((f) => ({ ...f, notes: e.target.value }))}
+                  placeholder="Optional"
+                  rows={2}
+                  className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none resize-none box-border"
+                />
+              </div>
               <p className="text-[11px] font-semibold text-[var(--gray-500)]">Status</p>
               <div className="grid grid-cols-3 gap-2">
                 {STATUSES.map((status) => {

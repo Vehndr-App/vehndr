@@ -141,6 +141,7 @@ function InventoryHome() {
             const count = list.itemCount ?? list.item_count ?? 0;
             const budgetOn = Boolean(list.budgetEnabled ?? list.budget_enabled);
             const needCost = list.needToBuyCostCents ?? list.need_to_buy_cost_cents ?? 0;
+            const buyTotal = list.buyQuantityTotal ?? list.buy_quantity_total ?? 0;
             return (
               <Link
                 key={list.id}
@@ -153,6 +154,7 @@ function InventoryHome() {
                     <p className="text-[12px] text-[var(--gray-500)] mt-0.5">
                       {count} item{count === 1 ? "" : "s"}
                       {need > 0 ? ` · ${need} need to buy` : ""}
+                      {budgetOn && buyTotal > 0 ? ` · buy ${buyTotal}` : ""}
                       {budgetOn && needCost > 0
                         ? ` · $${(needCost / 100).toFixed(2)}`
                         : budgetOn
