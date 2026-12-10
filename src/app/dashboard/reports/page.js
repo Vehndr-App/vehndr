@@ -98,6 +98,10 @@ function rangeBounds(preset, customStart, customEnd) {
     const end = customEnd ? endOfDay(new Date(`${customEnd}T00:00:00`)) : endOfDay(now);
     return { start, end };
   }
+  if (preset === "all") {
+    // Far past → now so every loaded order is included
+    return { start: new Date(2000, 0, 1), end: endOfDay(now) };
+  }
   const end = endOfDay(now);
   const start = startOfDay(now);
   if (preset === "today") return { start, end };
@@ -121,7 +125,7 @@ function rangeBounds(preset, customStart, customEnd) {
 function chartBucket(preset, start, end) {
   const spanDays = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
   if (preset === "today") return "hour";
-  if (preset === "year" || spanDays > 120) return "month";
+  if (preset === "all" || preset === "year" || spanDays > 120) return "month";
   if (preset === "quarter" || spanDays > 45) return "week";
   return "day";
 }
@@ -169,6 +173,7 @@ const PRESETS = [
   { value: "month", label: "Month" },
   { value: "quarter", label: "Quarter" },
   { value: "year", label: "Year" },
+  { value: "all", label: "All" },
   { value: "custom", label: "Custom" },
 ];
 
@@ -183,7 +188,7 @@ export default function SalesReportPage() {
 function SalesReportInner() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [preset, setPreset] = useState("month");
+  const [preset, setPreset] = useState("all");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
   const [topMode, setTopMode] = useState("dollars"); // dollars | count
@@ -198,7 +203,16 @@ function SalesReportInner() {
           return;
         }
         const data = await api(`/api/vendors/${u.vendorId}/orders`);
-        setOrders(Array.isArray(data) ? data : []);
+        let list = data;
+        if (typeof list === "string") {
+          try {
+            list = JSON.parse(list);
+          } catch {
+            list = [];
+          }
+        }
+        if (!Array.isArray(list)) list = list?.orders || list?.data || [];
+        setOrders(Array.isArray(list) ? list : []);
       } catch (err) {
         console.error("Failed to load orders for report", err);
         setOrders([]);
@@ -345,11 +359,16 @@ function SalesReportInner() {
   }, [orders, start, end, preset, topMode]);
 
   const exportToCSV = () => {
+    if (exporting) return;
     setExporting(true);
     try {
-      const filtered = report.inRange || [];
+      // Prefer the selected range; if that filter is empty, fall back to all loaded orders
+      let filtered = report.inRange || [];
       if (filtered.length === 0) {
-        alert("No orders in that date range.");
+        filtered = orders;
+      }
+      if (!filtered.length) {
+        alert("No orders to export yet for this account.");
         return;
       }
 
@@ -388,8 +407,10 @@ function SalesReportInner() {
             .join("; ") || "";
 
         return [
-          created.toLocaleDateString("en-US"),
-          created.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+          Number.isNaN(created.getTime()) ? "" : created.toLocaleDateString("en-US"),
+          Number.isNaN(created.getTime())
+            ? ""
+            : created.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
           orderSaleType(o),
           o.customer?.name || "Guest",
           o.customer?.email || "",
@@ -410,19 +431,28 @@ function SalesReportInner() {
 
       const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const link = document.createElement("a");
       const url = URL.createObjectURL(blob);
       const rangeLabel = `${toInputDate(start)}_to_${toInputDate(end)}`;
-      link.setAttribute("href", url);
-      link.setAttribute("download", `vehndr-sales-report-${rangeLabel}.csv`);
-      link.style.visibility = "hidden";
+      const filename = `vehndr-sales-report-${rangeLabel}.csv`;
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.rel = "noopener";
+      link.style.display = "none";
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      // Fallback if the browser blocked the download attribute
+      setTimeout(() => {
+        try {
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        } catch {
+          /* ignore */
+        }
+      }, 1000);
     } catch (err) {
       console.error("Export failed:", err);
-      alert("Failed to export orders");
+      alert("Failed to export orders. Please try again.");
     } finally {
       setExporting(false);
     }
@@ -462,11 +492,11 @@ function SalesReportInner() {
           <button
             type="button"
             onClick={exportToCSV}
-            disabled={exporting || (report.inRange || []).length === 0}
-            className="clay-btn !h-10 px-3.5 !rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5 flex-shrink-0 cursor-pointer disabled:opacity-40"
+            className="clay-btn !h-10 px-3.5 !rounded-full text-[13px] font-semibold inline-flex items-center justify-center flex-shrink-0 cursor-pointer"
             aria-label="Export CSV"
+            title="Download CSV for this date range"
           >
-            <span className="relative z-[1]">{exporting ? "…" : "Export"}</span>
+            <span className="relative z-[1]">{exporting ? "Exporting…" : "Export"}</span>
           </button>
         </div>
       </div>

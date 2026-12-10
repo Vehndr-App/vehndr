@@ -1058,54 +1058,57 @@ function OrderCard({ order, onComplete, onRefund, isCompleting }) {
         onClick={() => setExpanded(!expanded)}
         className="relative z-[1] w-full p-4 text-left"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3">
           <div className="clay-chip w-12 h-12 !rounded-full flex items-center justify-center flex-shrink-0">
             <span className={`relative z-[1] font-semibold ${statusColor}`}>
               {customerName.charAt(0).toUpperCase()}
             </span>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-semibold text-[var(--gray-900)] truncate">{customerName}</p>
-              <div className="flex-shrink-0 text-right">
-                <p className="font-bold text-[var(--gray-900)]">${total.toFixed(2)}</p>
-                {tipCents > 0 && (
-                  <p className="text-[11px] font-semibold tabular-nums mt-0.5" style={{ color: "var(--mint-700)" }}>
-                    +${dollars(tipCents)} tip
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center justify-between mt-1 gap-2">
-              <p className="text-sm text-[var(--gray-500)]">
-                {items.length} item{items.length !== 1 ? "s" : ""}
-              </p>
-              <div className="flex items-center gap-1.5 flex-shrink-0 flex-wrap justify-end">
-                <span className="clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full text-[var(--gray-600)]">
-                  <span className="relative z-[1]">{saleType}</span>
-                </span>
-                <span className={`clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full ${statusColor}`}>
-                  <span className="relative z-[1]">{order.status}</span>
-                </span>
-                {refundStatus && refundStatus !== "none" && (
-                  <span className="clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full text-[var(--amber-600)]">
-                    <span className="relative z-[1]">Refunded</span>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-[var(--gray-900)] truncate">{customerName}</p>
+                <p className="text-sm text-[var(--gray-500)] mt-0.5">
+                  {items.length} item{items.length !== 1 ? "s" : ""}
+                  <span className="text-[var(--gray-300)] mx-1.5">·</span>
+                  <span className="text-xs text-[var(--gray-400)]">
+                    {date.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                   </span>
-                )}
+                </p>
+              </div>
+              <div className="flex items-start gap-1.5 flex-shrink-0">
+                <div className="text-right">
+                  <p className="font-bold text-[var(--gray-900)]">${total.toFixed(2)}</p>
+                  {tipCents > 0 && (
+                    <p className="text-[11px] font-semibold tabular-nums mt-0.5" style={{ color: "var(--mint-700)" }}>
+                      +${dollars(tipCents)} tip
+                    </p>
+                  )}
+                </div>
+                <svg
+                  className={`w-5 h-5 text-[var(--gray-400)] transition-transform flex-shrink-0 mt-0.5 ${expanded ? "rotate-180" : ""}`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
               </div>
             </div>
-            <p className="text-xs text-[var(--gray-400)] mt-1">
-              {date.toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5 mt-2 pr-1">
+              <span className="clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full text-[var(--gray-600)]">
+                <span className="relative z-[1]">{saleType}</span>
+              </span>
+              <span className={`clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full ${statusColor}`}>
+                <span className="relative z-[1]">{order.status}</span>
+              </span>
+              {refundStatus && refundStatus !== "none" && (
+                <span className="clay-chip text-[11px] font-bold px-2.5 py-0.5 !rounded-full text-[var(--amber-600)]">
+                  <span className="relative z-[1]">Refunded</span>
+                </span>
+              )}
+            </div>
           </div>
-          <svg
-            className={`w-5 h-5 text-[var(--gray-400)] transition-transform flex-shrink-0 ${expanded ? "rotate-180" : ""}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
         </div>
       </button>
 
