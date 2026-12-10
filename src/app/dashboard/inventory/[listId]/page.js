@@ -24,12 +24,13 @@ const emptyItemForm = {
 };
 
 const qtyInputClass =
-  "w-9 h-7 clay-chip !rounded-[8px] px-0.5 text-[11px] font-semibold text-center outline-none box-border disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
+  "w-8 h-7 clay-chip !rounded-[8px] px-0.5 text-[11px] font-semibold text-center outline-none box-border disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 
 const needQtyInputClass = `${qtyInputClass} !bg-[var(--info-50)] text-[var(--info)] border border-[var(--info-100)]`;
 
 const costInputClass =
-  "w-10 h-7 clay-chip !rounded-[8px] px-0.5 text-[11px] font-semibold text-center outline-none box-border disabled:opacity-50";
+  "w-9 h-7 clay-chip !rounded-[8px] px-0.5 text-[11px] font-semibold text-center outline-none box-border disabled:opacity-50";
+
 
 function FieldLabel({ children, hint }) {
   return (
@@ -148,7 +149,7 @@ function StatusIcon({ status, size = "md" }) {
 function StatusPicker({ status, onChange, disabled }) {
   return (
     <div
-      className="inline-flex items-center justify-center gap-px p-0.5 rounded-[10px] bg-white/70 border border-[var(--gray-200)] flex-shrink-0 self-center"
+      className="inline-flex items-center justify-center gap-px p-0.5 rounded-[9px] bg-white/70 border border-[var(--gray-200)] flex-shrink-0 self-center"
       role="group"
       aria-label="Item status"
     >
@@ -168,7 +169,7 @@ function StatusPicker({ status, onChange, disabled }) {
               e.stopPropagation();
               if (!selected) onChange(value);
             }}
-            className={`inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[13px] leading-none text-center cursor-pointer disabled:opacity-50 ${
+            className={`inline-flex h-6 w-6 items-center justify-center rounded-[6px] text-[12px] leading-none text-center cursor-pointer disabled:opacity-50 ${
               selected
                 ? "bg-[var(--violet-50)] ring-2 ring-[var(--violet-400)]"
                 : "opacity-45 hover:opacity-80"
@@ -242,6 +243,7 @@ function InventoryListDetail() {
   const [costDrafts, setCostDrafts] = useState({});
   const [savingFieldId, setSavingFieldId] = useState(null);
   const [showBudgetHelp, setShowBudgetHelp] = useState(false);
+  const [expandedBudgetId, setExpandedBudgetId] = useState(null);
 
   const applyItemDrafts = (items) => {
     const nextQty = {};
@@ -652,7 +654,7 @@ function InventoryListDetail() {
   return (
     <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-28">
       <div className="sticky top-0 z-10 border-b border-white/50 bg-white/70 backdrop-blur-xl px-4 pt-12 pb-3.5 safe-area-top">
-        <div className="max-w-lg mx-auto flex items-center gap-3">
+        <div className="max-w-xl mx-auto flex items-center gap-3">
           <Link
             href="/dashboard/inventory"
             className="clay-btn !h-10 !w-10 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0"
@@ -685,7 +687,7 @@ function InventoryListDetail() {
         </div>
       </div>
 
-      <div className="px-4 pt-4 space-y-3 max-w-lg mx-auto">
+      <div className="px-4 pt-4 space-y-3 max-w-xl mx-auto">
         <div className="clay-chip !rounded-full p-0.5 flex w-full gap-0.5">
           {FILTERS.map((opt) => (
             <button
@@ -821,19 +823,16 @@ function InventoryListDetail() {
                     <div className="min-w-0 flex-1 text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)]">
                       Item
                     </div>
-                    <div className="w-9 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--info)] flex-shrink-0">
-                      Need
+                    {/* Phone: only Total in the compact row. Desktop: all columns. */}
+                    <div className="hidden sm:flex items-center gap-1 flex-shrink-0 text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)]">
+                      <span className="w-8 text-center text-[var(--info)]">Need</span>
+                      <span className="w-8 text-center">Buy</span>
+                      <span className="w-9 text-center">$/qty</span>
                     </div>
-                    <div className="w-9 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] flex-shrink-0">
-                      Buy
-                    </div>
-                    <div className="w-10 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] flex-shrink-0">
-                      $/qty
-                    </div>
-                    <div className="w-11 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] flex-shrink-0">
+                    <div className="w-12 text-center text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] flex-shrink-0">
                       Total
                     </div>
-                    <div className="w-[52px] flex-shrink-0" />
+                    <div className="w-[80px] sm:w-[52px] flex-shrink-0" aria-hidden="true" />
                   </div>
                   {showBudgetHelp ? (
                     <div className="px-3 py-2.5 border-b border-[var(--gray-100)] bg-[var(--violet-50)]/60 text-[11px] text-[var(--gray-700)] space-y-1.5">
@@ -849,6 +848,9 @@ function InventoryListDetail() {
                       <p>
                         <span className="font-bold">Total</span> — Buy × $/qty. Shopping total adds these up for every item.
                       </p>
+                      <p className="text-[var(--gray-500)] sm:hidden">
+                        On your phone, tap the arrow on a row to edit Need, Buy, and $/qty.
+                      </p>
                     </div>
                   ) : null}
                 </>
@@ -857,123 +859,225 @@ function InventoryListDetail() {
                 {filtered.map((item) => {
                   const link = itemLinkUrl(item);
                   const lineTotal = liveLineTotalCents(item, buyDrafts, costDrafts);
-                  return (
-                    <li key={item.id} className="px-2 py-1.5 flex items-center gap-1 min-h-[40px]">
-                      <StatusPicker
-                        status={item.status}
-                        disabled={savingFieldId === item.id}
-                        onChange={(status) => setItemStatus(item, status)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => openEdit(item)}
-                        className="min-w-0 flex-1 text-left cursor-pointer px-0.5"
-                        title={item.name}
-                      >
-                        <span className="block text-[12px] font-semibold text-[var(--gray-900)] truncate">
-                          {item.name}
-                        </span>
-                      </button>
-                      {!budgetEnabled ? (
+                  const budgetExpanded = expandedBudgetId === item.id;
+                  const renderBudgetFields = () => (
+                    <>
+                      <div className="w-8 flex justify-center flex-shrink-0">
                         <InlineQtyField
-                          label="Qty"
+                          hideLabel
                           value={qtyDrafts[item.id] ?? ""}
                           disabled={savingFieldId === item.id}
                           onChange={(e) =>
                             setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
                           }
                           onSave={() => saveQuantity(item)}
-                          ariaLabel={`Quantity for ${item.name}`}
+                          ariaLabel={`Needed quantity for ${item.name}`}
                           inputClassName={needQtyInputClass}
                         />
+                      </div>
+                      <div className="w-8 flex justify-center flex-shrink-0">
+                        <InlineQtyField
+                          hideLabel
+                          value={buyDrafts[item.id] ?? ""}
+                          disabled={savingFieldId === item.id}
+                          onChange={(e) =>
+                            setBuyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          onSave={() => saveBuyQuantity(item)}
+                          ariaLabel={`Buy quantity for ${item.name}`}
+                        />
+                      </div>
+                      <div className="w-9 flex justify-center flex-shrink-0">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={costDrafts[item.id] ?? ""}
+                          disabled={savingFieldId === item.id}
+                          onChange={(e) =>
+                            setCostDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                          }
+                          onBlur={() => saveCost(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              e.currentTarget.blur();
+                            }
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`Price per qty for ${item.name}`}
+                          className={costInputClass}
+                          placeholder="—"
+                        />
+                      </div>
+                    </>
+                  );
+                  return (
+                    <li
+                      key={item.id}
+                      className={budgetEnabled ? "px-2 py-1.5" : "px-2 py-1.5 flex items-center gap-1 min-h-[40px]"}
+                    >
+                      {budgetEnabled ? (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-1 min-h-[40px]">
+                            <StatusPicker
+                              status={item.status}
+                              disabled={savingFieldId === item.id}
+                              onChange={(status) => setItemStatus(item, status)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => openEdit(item)}
+                              className="min-w-0 flex-1 basis-0 overflow-hidden text-left cursor-pointer px-0.5"
+                              title={item.name}
+                            >
+                              <span className="block w-full text-[12px] font-semibold text-[var(--gray-900)] truncate">
+                                {item.name}
+                              </span>
+                            </button>
+                            <div className="hidden sm:flex items-center gap-1 flex-shrink-0">
+                              {renderBudgetFields()}
+                            </div>
+                            <div className="w-12 flex-shrink-0 text-center">
+                              <span className="text-[11px] font-bold text-[var(--gray-900)] tabular-nums">
+                                {lineTotal > 0 ? dollarsFromCents(lineTotal) : "—"}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedBudgetId((prev) => (prev === item.id ? null : item.id))
+                              }
+                              className="sm:hidden inline-flex h-6 w-6 items-center justify-center rounded-full border border-[var(--gray-200)] bg-white text-[var(--gray-500)] flex-shrink-0 cursor-pointer"
+                              aria-expanded={budgetExpanded}
+                              aria-label={
+                                budgetExpanded
+                                  ? `Hide numbers for ${item.name}`
+                                  : `Edit numbers for ${item.name}`
+                              }
+                            >
+                              <svg
+                                className={`w-3.5 h-3.5 transition-transform ${budgetExpanded ? "rotate-180" : ""}`}
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </button>
+                            {link ? (
+                              <a
+                                href={link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="clay-btn !h-6 !w-6 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0"
+                                aria-label={`Open link for ${item.name}`}
+                                title="Open link"
+                              >
+                                <span className="relative z-[1]">
+                                  <svg className="w-3.5 h-3.5 text-[var(--info)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                  </svg>
+                                </span>
+                              </a>
+                            ) : (
+                              <div className="w-6 flex-shrink-0" aria-hidden="true" />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeItemById(item.id)}
+                              disabled={deletingId === item.id}
+                              className="clay-btn !h-6 !w-6 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0 cursor-pointer disabled:opacity-50"
+                              aria-label={`Remove ${item.name}`}
+                            >
+                              <span className="relative z-[1]">
+                                <svg className="w-3.5 h-3.5 text-[var(--error)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
+                                </svg>
+                              </span>
+                            </button>
+                          </div>
+                          {budgetExpanded ? (
+                            <div className="sm:hidden flex items-center justify-end gap-2 pl-[2px] pb-0.5">
+                              <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--info)] w-8 text-center">
+                                Need
+                              </span>
+                              <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] w-8 text-center">
+                                Buy
+                              </span>
+                              <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] w-9 text-center">
+                                $/qty
+                              </span>
+                            </div>
+                          ) : null}
+                          {budgetExpanded ? (
+                            <div className="sm:hidden flex items-center justify-end gap-2 pb-0.5">
+                              {renderBudgetFields()}
+                            </div>
+                          ) : null}
+                        </div>
                       ) : (
                         <>
-                          <div className="w-9 flex justify-center flex-shrink-0">
-                            <InlineQtyField
-                              hideLabel
-                              value={qtyDrafts[item.id] ?? ""}
-                              disabled={savingFieldId === item.id}
-                              onChange={(e) =>
-                                setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                              }
-                              onSave={() => saveQuantity(item)}
-                              ariaLabel={`Needed quantity for ${item.name}`}
-                              inputClassName={needQtyInputClass}
-                            />
-                          </div>
-                          <div className="w-9 flex justify-center flex-shrink-0">
-                            <InlineQtyField
-                              hideLabel
-                              value={buyDrafts[item.id] ?? ""}
-                              disabled={savingFieldId === item.id}
-                              onChange={(e) =>
-                                setBuyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                              }
-                              onSave={() => saveBuyQuantity(item)}
-                              ariaLabel={`Buy quantity for ${item.name}`}
-                            />
-                          </div>
-                          <div className="w-10 flex justify-center flex-shrink-0">
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              value={costDrafts[item.id] ?? ""}
-                              disabled={savingFieldId === item.id}
-                              onChange={(e) =>
-                                setCostDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                              }
-                              onBlur={() => saveCost(item)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  e.currentTarget.blur();
-                                }
-                              }}
-                              onClick={(e) => e.stopPropagation()}
-                              aria-label={`Price per qty for ${item.name}`}
-                              className={costInputClass}
-                              placeholder="—"
-                            />
-                          </div>
-                          <div className="w-11 flex-shrink-0 text-center">
-                            <span className="text-[11px] font-bold text-[var(--gray-900)] tabular-nums">
-                              {lineTotal > 0 ? dollarsFromCents(lineTotal) : "—"}
+                          <StatusPicker
+                            status={item.status}
+                            disabled={savingFieldId === item.id}
+                            onChange={(status) => setItemStatus(item, status)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => openEdit(item)}
+                            className="min-w-0 flex-1 basis-0 overflow-hidden text-left cursor-pointer px-0.5"
+                            title={item.name}
+                          >
+                            <span className="block w-full text-[12px] font-semibold text-[var(--gray-900)] truncate">
+                              {item.name}
                             </span>
-                          </div>
+                          </button>
+                          <InlineQtyField
+                            label="Qty"
+                            value={qtyDrafts[item.id] ?? ""}
+                            disabled={savingFieldId === item.id}
+                            onChange={(e) =>
+                              setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            onSave={() => saveQuantity(item)}
+                            ariaLabel={`Quantity for ${item.name}`}
+                            inputClassName={needQtyInputClass}
+                          />
+                          {link ? (
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="clay-btn !h-6 !w-6 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0"
+                              aria-label={`Open link for ${item.name}`}
+                              title="Open link"
+                            >
+                              <span className="relative z-[1]">
+                                <svg className="w-3.5 h-3.5 text-[var(--info)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                </svg>
+                              </span>
+                            </a>
+                          ) : (
+                            <div className="w-6 flex-shrink-0" aria-hidden="true" />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removeItemById(item.id)}
+                            disabled={deletingId === item.id}
+                            className="clay-btn !h-6 !w-6 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0 cursor-pointer disabled:opacity-50"
+                            aria-label={`Remove ${item.name}`}
+                          >
+                            <span className="relative z-[1]">
+                              <svg className="w-3.5 h-3.5 text-[var(--error)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
+                              </svg>
+                            </span>
+                          </button>
                         </>
                       )}
-                      {link ? (
-                        <a
-                          href={link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="clay-btn !h-7 !w-7 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0"
-                          aria-label={`Open link for ${item.name}`}
-                          title="Open link"
-                        >
-                          <span className="relative z-[1]">
-                            <svg className="w-3.5 h-3.5 text-[var(--info)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                            </svg>
-                          </span>
-                        </a>
-                      ) : (
-                        <div className="w-7 flex-shrink-0" />
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => removeItemById(item.id)}
-                        disabled={deletingId === item.id}
-                        className="clay-btn !h-7 !w-7 !rounded-full !p-0 inline-flex items-center justify-center flex-shrink-0 cursor-pointer disabled:opacity-50"
-                        aria-label={`Remove ${item.name}`}
-                      >
-                        <span className="relative z-[1]">
-                          <svg className="w-3.5 h-3.5 text-[var(--error)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
-                          </svg>
-                        </span>
-                      </button>
                     </li>
                   );
                 })}
