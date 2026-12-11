@@ -1,8 +1,15 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getVendorCategoryLabel, normalizeVendorCategories } from "../constants/categories";
+import {
+  getVendorCategoryLabel,
+  normalizeVendorCategories,
+  getLandingVendorTypes,
+  resolveLandingEventSlug,
+  categorySlug,
+} from "../constants/categories";
 import {
   SERVICE_AREA_NOTE,
   SERVICE_AREA_OPTIONS,
@@ -18,9 +25,12 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
   const [isDateOpen, setIsDateOpen] = useState(false);
   const [isWhereOpen, setIsWhereOpen] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(!glass); // glass hero starts collapsed
   const [selectedDate, setSelectedDate] = useState(null);
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [calendarPos, setCalendarPos] = useState({ top: 0, left: 0, width: 300 });
+  const [wherePos, setWherePos] = useState({ top: 0, left: 0, width: 280 });
+  const [filtersPos, setFiltersPos] = useState({ top: 0, left: 0, width: 340 });
+  const [portalReady, setPortalReady] = useState(false);
 
   // Initialize selected categories from URL params (supports multiple categories)
   const initialCategories = searchParams.get("category")
@@ -37,26 +47,76 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
   
   const dateRef = useRef(null);
   const whereRef = useRef(null);
+  const filtersBtnRef = useRef(null);
   const filtersRef = useRef(null);
   const searchInputRef = useRef(null);
+  const calendarPanelRef = useRef(null);
+  const wherePanelRef = useRef(null);
   const selectedArea = getServiceAreaOption(serviceArea);
+
+  const placePopover = (anchor, setPos, preferredWidth, estimatedHeight) => {
+    if (!anchor || typeof window === "undefined") return;
+    const rect = anchor.getBoundingClientRect();
+    const viewH = window.innerHeight || document.documentElement.clientHeight || 800;
+    const viewW = window.innerWidth || document.documentElement.clientWidth || 390;
+    const width = Math.min(preferredWidth, viewW - 24);
+    let left = rect.left + rect.width / 2 - width / 2;
+    left = Math.max(12, Math.min(left, viewW - width - 12));
+    let top = rect.bottom + 12;
+    if (top + estimatedHeight > viewH - 12) {
+      top = rect.top - estimatedHeight - 12;
+    }
+    top = Math.max(12, Math.min(top, viewH - estimatedHeight - 12));
+    setPos({ top, left, width });
+  };
+
+  const placeCalendar = () => placePopover(dateRef.current, setCalendarPos, 300, 390);
+  const placeWhere = () => placePopover(whereRef.current, setWherePos, 280, 320);
+  const placeFilters = () => placePopover(filtersBtnRef.current, setFiltersPos, 320, 360);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dateRef.current && !dateRef.current.contains(event.target)) {
-        setIsDateOpen(false);
-      }
-      if (whereRef.current && !whereRef.current.contains(event.target)) {
-        setIsWhereOpen(false);
-      }
-      if (filtersRef.current && !filtersRef.current.contains(event.target)) {
-        setIsFiltersOpen(false);
-      }
+      const inDate =
+        dateRef.current?.contains(event.target) ||
+        calendarPanelRef.current?.contains(event.target);
+      if (!inDate) setIsDateOpen(false);
+
+      const inWhere =
+        whereRef.current?.contains(event.target) ||
+        wherePanelRef.current?.contains(event.target);
+      if (!inWhere) setIsWhereOpen(false);
+
+      const inFilters =
+        filtersBtnRef.current?.contains(event.target) ||
+        filtersRef.current?.contains(event.target);
+      if (!inFilters) setIsFiltersOpen(false);
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!glass) return;
+    const onReposition = () => {
+      if (isDateOpen) placeCalendar();
+      if (isWhereOpen) placeWhere();
+      if (isFiltersOpen) placeFilters();
+    };
+    if (isDateOpen || isWhereOpen || isFiltersOpen) {
+      onReposition();
+      window.addEventListener("resize", onReposition);
+      window.addEventListener("scroll", onReposition, true);
+      return () => {
+        window.removeEventListener("resize", onReposition);
+        window.removeEventListener("scroll", onReposition, true);
+      };
+    }
+  }, [isDateOpen, isWhereOpen, isFiltersOpen, glass]);
 
   const applyFilters = () => {
     const params = new URLSearchParams();
@@ -105,14 +165,13 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     router.push(basePath);
   };
 
-  // Count active filters (categories array counts as 1 if not empty)
+  // Extra filters only (When/Where live in their own fields)
   const activeFilterCount =
     (filters.categories.length > 0 ? 1 : 0) +
     (filters.minPrice ? 1 : 0) +
     (filters.maxPrice ? 1 : 0) +
     (filters.rating ? 1 : 0) +
-    (filters.availability ? 1 : 0) +
-    (selectedDate ? 1 : 0);
+    (filters.availability ? 1 : 0);
 
   // Generate calendar days
   const generateCalendarDays = () => {
@@ -162,109 +221,91 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     );
   }
 
-  const shellClass = clay
-    ? "bg-white/80 backdrop-blur-xl rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 p-2"
-    : glass
-      ? "bg-white/90 rounded-[var(--radius-2xl)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/70 p-2"
-      : "bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--gray-100)] p-2";
-  const rowHover = glass
-    ? "hover:bg-black/[0.04] focus-within:bg-black/[0.04]"
-    : "hover:bg-[var(--gray-50)] focus-within:bg-[var(--gray-50)]";
-  const rowHoverBtn = glass ? "hover:bg-black/[0.04]" : "hover:bg-[var(--gray-50)]";
-  const dividerClass = glass ? "hidden sm:block w-px bg-[var(--gray-200)] my-2" : "hidden sm:block w-px bg-[var(--gray-200)] my-2";
-
-  const openExpanded = () => {
-    setIsExpanded(true);
-    // Focus search after the expanded UI mounts
-    setTimeout(() => searchInputRef.current?.focus(), 50);
-  };
-
-  // Collapsed pill over video — tap to open full search
-  if (glass && !isExpanded) {
-    const summary =
-      searchQuery ||
-      (serviceArea ? selectedArea.label : null) ||
-      (selectedDate
-        ? selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-        : null) ||
-      (activeFilterCount > 0 ? `${activeFilterCount} filter${activeFilterCount > 1 ? "s" : ""}` : null);
-
-    return (
-      <button
-        type="button"
-        onClick={openExpanded}
-        className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-full text-left transition-colors ${
-          clay
-            ? "bg-white/80 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 hover:bg-white/90"
-            : "bg-white/90 shadow-[0_16px_40px_rgba(0,0,0,0.3)] border border-white/70 hover:bg-white"
-        }`}
-        aria-expanded="false"
-        aria-label="Open search"
-      >
-        {clay ? (
-          <div className="w-10 h-10 rounded-full clay-icon-btn clay-icon-btn-primary clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-            <span>🔍</span>
-          </div>
-        ) : (
-          <div className="w-10 h-10 rounded-full bg-[var(--coral-100)] flex items-center justify-center flex-shrink-0">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--coral-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"/>
-              <path d="m21 21-4.35-4.35"/>
-            </svg>
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <div className={`text-sm font-semibold truncate ${clay ? "text-[var(--gray-950)]" : "text-[var(--gray-900)]"}`}>
-            {summary || "Search vendors"}
-          </div>
-          <div className={`text-xs truncate ${clay ? "text-[var(--gray-700)]" : "text-[var(--gray-500)]"}`}>
-            {summary ? "Tap to edit search" : "TX & AZ · date · filters"}
-          </div>
-        </div>
-      </button>
+  const shellClass = clay && glass
+    ? "clay-search-liquid clay-search-liquid--fields p-1.5 sm:p-2"
+    : clay
+      ? "bg-white/80 backdrop-blur-xl rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 p-2"
+      : glass
+        ? "bg-white/90 rounded-[var(--radius-2xl)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/70 p-2"
+        : "bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--gray-100)] p-2";
+  const liquidHero = clay && glass;
+  // Same vendor types as Browse by type (for the current event tab)
+  const landingEventSlug = resolveLandingEventSlug(
+    eventType || searchParams.get("event_type") || "all"
+  );
+  const landingVendorTypes = getLandingVendorTypes(landingEventSlug);
+  // Same vendor types as “Browse by type” for the current event tab
+  const filterCategoryOptions = liquidHero ? landingVendorTypes : null;
+  const isCategorySelected = (value) =>
+    filters.categories.some(
+      (c) => categorySlug(c) === categorySlug(value) || c === value
     );
-  }
+  const toggleCategory = (value) => {
+    const selected = isCategorySelected(value);
+    const valueSlug = categorySlug(value);
+    const newCategories = selected
+      ? filters.categories.filter(
+          (c) => categorySlug(c) !== valueSlug && c !== value
+        )
+      : [...filters.categories, valueSlug || value];
+    setFilters({ ...filters, categories: newCategories });
+  };
+  const labelClass = liquidHero ? "text-xs font-medium text-white/70" : "text-xs font-medium text-[var(--gray-500)]";
+  const valueClass = liquidHero
+    ? "text-sm font-semibold text-white truncate drop-shadow-sm"
+    : "text-sm font-semibold text-[var(--gray-900)] truncate";
+  const rowHover = liquidHero
+    ? "hover:bg-white/10 focus-within:bg-white/10"
+    : glass
+      ? "hover:bg-black/[0.04] focus-within:bg-black/[0.04]"
+      : "hover:bg-[var(--gray-50)] focus-within:bg-[var(--gray-50)]";
+  const rowHoverBtn = liquidHero
+    ? "hover:bg-white/10"
+    : glass
+      ? "hover:bg-black/[0.04]"
+      : "hover:bg-[var(--gray-50)]";
+  const dividerClass = liquidHero
+    ? "w-px self-stretch bg-white/25 my-2 flex-shrink-0"
+    : "hidden sm:block w-px bg-[var(--gray-200)] my-2";
+  const fieldPad = liquidHero
+    ? "px-2.5 sm:px-4 py-2 sm:py-3"
+    : "px-4 py-3";
+  const fieldRound = liquidHero ? "rounded-xl" : "rounded-[var(--radius-xl)]";
 
   return (
     <>
-      {/* Main Search Bar - Airbnb Style */}
+      {/* Landing / browse search: Search · When · Where · Filters — one row */}
       <div className={shellClass}>
-        {glass && (
-          <div className="flex items-center justify-end px-2 pt-1 pb-0">
-            <button
-              type="button"
-              onClick={() => {
-                setIsExpanded(false);
-                setIsDateOpen(false);
-              }}
-              className="text-xs font-medium text-[var(--gray-500)] hover:text-[var(--gray-800)] px-2 py-1 rounded-full hover:bg-black/[0.04]"
-            >
-              Close
-            </button>
-          </div>
-        )}
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-row items-center gap-0 min-w-0 overflow-visible">
           
           {/* Search Input */}
-          <div className="flex-[2] relative">
+          <div className="flex-[1.6] sm:flex-[2] relative min-w-0">
             <label 
               htmlFor="vendor-search"
-              className={`flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHover} focus-within:ring-2 focus-within:ring-[var(--violet-500)]/20 transition-colors cursor-text`}
+              className={`flex items-center gap-2 sm:gap-3 ${fieldPad} ${fieldRound} ${rowHover} focus-within:ring-2 focus-within:ring-white/30 transition-colors cursor-text`}
             >
-              {clay ? (
-                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
+              <div
+                className={`hidden sm:flex w-10 h-10 rounded-full items-center justify-center flex-shrink-0 ${
+                  liquidHero ? "" : clay ? "clay-icon-btn clay-emoji-icon" : "bg-[var(--coral-100)]"
+                }`}
+                aria-hidden="true"
+              >
+                {liquidHero ? (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.95)" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="m21 21-4.35-4.35"/>
+                  </svg>
+                ) : clay ? (
                   <span>🔍</span>
-                </div>
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-[var(--coral-100)] flex items-center justify-center flex-shrink-0">
+                ) : (
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--coral-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="11" cy="11" r="8"/>
                     <path d="m21 21-4.35-4.35"/>
                   </svg>
-                </div>
-              )}
+                )}
+              </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-medium text-[var(--gray-500)]">Search</div>
+                <div className={labelClass}>Search</div>
                 <input
                   id="vendor-search"
                   ref={searchInputRef}
@@ -278,123 +319,40 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
-                  placeholder="Vendors, products, services..."
-                  className="w-full text-sm font-semibold text-[var(--gray-900)] placeholder:text-[var(--gray-400)] placeholder:font-normal bg-transparent border-none outline-none appearance-none"
-                  style={{ fontSize: '16px' }} /* Prevents iOS zoom on focus */
+                  placeholder="Vendors..."
+                  className={`w-full text-sm font-semibold placeholder:font-normal bg-transparent border-none outline-none appearance-none truncate ${
+                    liquidHero
+                      ? "text-white placeholder:text-white/55 drop-shadow-sm"
+                      : "text-[var(--gray-900)] placeholder:text-[var(--gray-400)]"
+                  }`}
+                  style={{ fontSize: '16px' }}
                 />
               </div>
             </label>
           </div>
 
           {/* Divider */}
-          <div className={dividerClass} />
+          <div className={dividerClass} aria-hidden="true" />
 
-          {/* Where / city */}
-          <div ref={whereRef} className="relative flex-1 min-w-[7.5rem]">
+          {/* Date Picker — When */}
+          <div ref={dateRef} className="relative flex-1 min-w-0 max-w-[5.5rem] sm:max-w-none">
             <button
               type="button"
               onClick={() => {
-                setIsWhereOpen(!isWhereOpen);
-                setIsDateOpen(false);
+                const next = !isDateOpen;
+                setIsDateOpen(next);
                 setIsFiltersOpen(false);
+                setIsWhereOpen(false);
+                if (next) {
+                  placeCalendar();
+                  requestAnimationFrame(() => placeCalendar());
+                }
               }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors text-left`}
-              aria-expanded={isWhereOpen}
-              aria-haspopup="listbox"
+              className={`w-full flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors text-left`}
             >
-              {clay ? (
-                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                  <span>📍</span>
-                </div>
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                    <circle cx="12" cy="10" r="3"/>
-                  </svg>
-                </div>
-              )}
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-[var(--gray-500)]">Where</div>
-                <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
-                  {serviceArea ? selectedArea.label : "TX & AZ"}
-                </div>
-              </div>
-            </button>
-
-            {isWhereOpen && (
-              <div className="absolute bottom-full sm:bottom-auto sm:top-full left-0 mb-2 sm:mb-0 sm:mt-2 w-[260px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] z-[9999] overflow-hidden">
-                <div className="px-3 py-2.5 bg-[var(--violet-50)] border-b border-[var(--violet-100)]">
-                  <p className="text-[11px] font-semibold text-[var(--violet-700)] leading-snug">
-                    {SERVICE_AREA_NOTE}
-                  </p>
-                </div>
-                <div className="max-h-64 overflow-y-auto py-1" role="listbox">
-                  {SERVICE_AREA_OPTIONS.map((opt, index) => {
-                    const prev = SERVICE_AREA_OPTIONS[index - 1];
-                    const showStateLabel =
-                      opt.kind === "state" ||
-                      (opt.kind === "city" && prev?.state !== opt.state && prev?.kind !== "state");
-                    const stateTitle =
-                      opt.state === "tx" ? "Texas" : opt.state === "az" ? "Arizona" : null;
-
-                    return (
-                      <div key={opt.value || "all"}>
-                        {opt.kind === "all" ? null : showStateLabel && stateTitle && opt.kind === "state" ? (
-                          <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-[var(--gray-400)]">
-                            {stateTitle}
-                          </div>
-                        ) : null}
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={serviceArea === opt.value}
-                          onClick={() => {
-                            setServiceArea(opt.value);
-                            setIsWhereOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                            serviceArea === opt.value
-                              ? "bg-[var(--violet-50)] text-[var(--violet-700)] font-semibold"
-                              : "text-[var(--gray-800)] hover:bg-[var(--gray-50)]"
-                          } ${opt.kind === "city" ? "pl-5" : ""}`}
-                        >
-                          {opt.label}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Divider */}
-          <div className={dividerClass} />
-
-          {/* Date Picker */}
-          <div ref={dateRef} className="relative flex-1">
-            <button
-              onClick={() => { setIsDateOpen(!isDateOpen); setIsFiltersOpen(false); setIsWhereOpen(false); }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors text-left`}
-            >
-              {clay ? (
-                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                  <span>📅</span>
-                </div>
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                    <line x1="16" y1="2" x2="16" y2="6"/>
-                    <line x1="8" y1="2" x2="8" y2="6"/>
-                    <line x1="3" y1="10" x2="21" y2="10"/>
-                  </svg>
-                </div>
-              )}
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-[var(--gray-500)]">When</div>
-                <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
+              <div className="min-w-0 flex-1">
+                <div className={labelClass}>When</div>
+                <div className={valueClass}>
                   {selectedDate 
                     ? selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                     : "Any date"
@@ -403,25 +361,48 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
               </div>
             </button>
 
-            {/* Calendar Dropdown - Opens upward on mobile */}
-            {isDateOpen && (
-              <div className="absolute bottom-full sm:bottom-auto sm:top-full left-0 sm:left-auto sm:right-0 mb-2 sm:mb-0 sm:mt-2 w-[300px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] p-4 z-[9999]">
+            {/* Calendar — portaled + fixed on landing so nothing can clip it */}
+            {isDateOpen && (() => {
+              const panel = (
+              <div
+                ref={calendarPanelRef}
+                style={
+                  liquidHero
+                    ? {
+                        position: "fixed",
+                        top: calendarPos.top,
+                        left: calendarPos.left,
+                        width: calendarPos.width || 300,
+                        zIndex: 9999,
+                      }
+                    : undefined
+                }
+                className={
+                  liquidHero
+                    ? "clay-calendar-glass p-4"
+                    : "absolute bottom-full sm:bottom-auto sm:top-full left-0 sm:left-auto sm:right-0 mb-2 sm:mb-0 sm:mt-2 w-[300px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] p-4 z-[9999]"
+                }
+              >
                 {/* Month Navigation */}
-                <div className="flex items-center justify-between mb-4">
-                  <button 
+                <div className="flex items-center justify-between mb-3">
+                  <button
+                    type="button"
                     onClick={() => navigateMonth(-1)}
-                    className="w-8 h-8 rounded-full hover:bg-[var(--gray-100)] flex items-center justify-center"
+                    className={liquidHero ? "clay-calendar-nav" : "w-8 h-8 rounded-full hover:bg-[var(--gray-100)] flex items-center justify-center"}
+                    aria-label="Previous month"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <polyline points="15 18 9 12 15 6"/>
                     </svg>
                   </button>
-                  <span className="font-semibold text-[var(--gray-900)]">
+                  <span className={`font-semibold ${liquidHero ? "text-[var(--gray-900)] tracking-tight" : "text-[var(--gray-900)]"}`}>
                     {monthNames[currentMonth.getMonth()]} {currentMonth.getFullYear()}
                   </span>
-                  <button 
+                  <button
+                    type="button"
                     onClick={() => navigateMonth(1)}
-                    className="w-8 h-8 rounded-full hover:bg-[var(--gray-100)] flex items-center justify-center"
+                    className={liquidHero ? "clay-calendar-nav" : "w-8 h-8 rounded-full hover:bg-[var(--gray-100)] flex items-center justify-center"}
+                    aria-label="Next month"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <polyline points="9 18 15 12 9 6"/>
@@ -430,16 +411,16 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                 </div>
 
                 {/* Day Headers */}
-                <div className="grid grid-cols-7 gap-1 mb-2">
+                <div className="grid grid-cols-7 gap-1 mb-1">
                   {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(day => (
-                    <div key={day} className="text-center text-xs font-medium text-[var(--gray-400)] py-1">
+                    <div key={day} className={`text-center text-[11px] font-semibold py-1 ${liquidHero ? "text-[var(--gray-700)]" : "text-[var(--gray-400)]"}`}>
                       {day}
                     </div>
                   ))}
                 </div>
 
                 {/* Calendar Days */}
-                <div className="grid grid-cols-7 gap-1">
+                <div className="grid grid-cols-7 gap-1 place-items-center">
                   {days.map((day, index) => {
                     if (!day) return <div key={`empty-${index}`} />;
                     
@@ -451,20 +432,25 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                     return (
                       <button
                         key={day.toISOString()}
+                        type="button"
                         onClick={() => {
                           setSelectedDate(day);
                           setIsDateOpen(false);
                         }}
                         disabled={isPast}
-                        className={`w-9 h-9 rounded-full text-sm font-medium transition-all ${
-                          isSelected
-                            ? "bg-[var(--violet-600)] text-white"
-                            : isToday
-                            ? "bg-[var(--violet-100)] text-[var(--violet-700)]"
-                            : isPast
-                            ? "text-[var(--gray-300)] cursor-not-allowed"
-                            : "hover:bg-[var(--gray-100)] text-[var(--gray-700)]"
-                        }`}
+                        className={
+                          liquidHero
+                            ? `clay-calendar-day ${isSelected ? "is-selected" : ""} ${isToday ? "is-today" : ""} ${!isSelected && !isToday && !isPast ? "text-[var(--gray-800)]" : ""}`
+                            : `w-9 h-9 rounded-full text-sm font-medium transition-all ${
+                                isSelected
+                                  ? "bg-[var(--violet-600)] text-white"
+                                  : isToday
+                                  ? "bg-[var(--violet-100)] text-[var(--violet-700)]"
+                                  : isPast
+                                  ? "text-[var(--gray-300)] cursor-not-allowed"
+                                  : "hover:bg-[var(--gray-100)] text-[var(--gray-700)]"
+                              }`
+                        }
                       >
                         {day.getDate()}
                       </button>
@@ -473,79 +459,194 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                 </div>
 
                 {/* Quick Options */}
-                <div className="mt-4 pt-4 border-t border-[var(--gray-100)] flex flex-wrap gap-2">
+                <div className={`mt-3 pt-3 flex flex-wrap gap-2 ${liquidHero ? "border-t border-black/5" : "border-t border-[var(--gray-100)]"}`}>
                   <button
+                    type="button"
                     onClick={() => { setSelectedDate(new Date()); setIsDateOpen(false); }}
-                    className="px-3 py-1.5 text-xs font-medium rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] transition-colors"
+                    className={liquidHero ? "clay-calendar-chip" : "px-3 py-1.5 text-xs font-medium rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] transition-colors"}
                   >
                     Today
                   </button>
                   <button
+                    type="button"
                     onClick={() => { 
                       const tomorrow = new Date();
                       tomorrow.setDate(tomorrow.getDate() + 1);
                       setSelectedDate(tomorrow); 
                       setIsDateOpen(false); 
                     }}
-                    className="px-3 py-1.5 text-xs font-medium rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] transition-colors"
+                    className={liquidHero ? "clay-calendar-chip" : "px-3 py-1.5 text-xs font-medium rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] transition-colors"}
                   >
                     Tomorrow
                   </button>
                   <button
+                    type="button"
                     onClick={() => { 
                       const weekend = new Date();
                       weekend.setDate(weekend.getDate() + (6 - weekend.getDay()));
                       setSelectedDate(weekend); 
                       setIsDateOpen(false); 
                     }}
-                    className="px-3 py-1.5 text-xs font-medium rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] transition-colors"
+                    className={liquidHero ? "clay-calendar-chip" : "px-3 py-1.5 text-xs font-medium rounded-full bg-[var(--gray-100)] hover:bg-[var(--gray-200)] transition-colors"}
                   >
                     This Weekend
                   </button>
                   {selectedDate && (
                     <button
+                      type="button"
                       onClick={() => { setSelectedDate(null); setIsDateOpen(false); }}
-                      className="px-3 py-1.5 text-xs font-medium rounded-full text-[var(--error)] hover:bg-red-50 transition-colors"
+                      className={liquidHero ? "clay-calendar-chip is-clear" : "px-3 py-1.5 text-xs font-medium rounded-full text-[var(--error)] hover:bg-red-50 transition-colors"}
                     >
                       Clear
                     </button>
                   )}
                 </div>
               </div>
-            )}
+              );
+              if (liquidHero && portalReady && typeof document !== "undefined") {
+                return createPortal(panel, document.body);
+              }
+              return panel;
+            })()}
           </div>
 
           {/* Divider */}
-          <div className={dividerClass} />
+          <div className={dividerClass} aria-hidden="true" />
 
-          {/* Filters Button */}
-          <div className="flex-1">
+          {/* Where / city */}
+          <div ref={whereRef} className="relative flex-1 min-w-0 max-w-[5.25rem] sm:max-w-none">
             <button
-              onClick={() => { setIsFiltersOpen(true); setIsDateOpen(false); setIsWhereOpen(false); }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors text-left`}
+              type="button"
+              onClick={() => {
+                const next = !isWhereOpen;
+                setIsWhereOpen(next);
+                setIsDateOpen(false);
+                setIsFiltersOpen(false);
+                if (next) {
+                  placeWhere();
+                  requestAnimationFrame(() => placeWhere());
+                }
+              }}
+              className={`w-full flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors text-left`}
+              aria-expanded={isWhereOpen}
+              aria-haspopup="listbox"
             >
-              {clay ? (
-                <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                  <span>✨</span>
+              <div className="min-w-0 flex-1">
+                <div className={labelClass}>Where</div>
+                <div className={valueClass}>
+                  {serviceArea ? selectedArea.label : "TX & AZ"}
                 </div>
-              ) : (
-                <div className="w-10 h-10 rounded-full bg-[var(--magenta-100)] flex items-center justify-center flex-shrink-0">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--magenta-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
-                  </svg>
+              </div>
+            </button>
+
+            {isWhereOpen && (() => {
+              const panel = (
+                <div
+                  ref={wherePanelRef}
+                  style={
+                    liquidHero
+                      ? {
+                          position: "fixed",
+                          top: wherePos.top,
+                          left: wherePos.left,
+                          width: wherePos.width || 280,
+                          zIndex: 9999,
+                        }
+                      : undefined
+                  }
+                  className={
+                    liquidHero
+                      ? "clay-calendar-glass p-2 overflow-hidden"
+                      : "absolute bottom-full sm:bottom-auto sm:top-full left-0 mb-2 sm:mb-0 sm:mt-2 w-[260px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] z-[9999] overflow-hidden"
+                  }
+                >
+                  <div className={`px-3 py-2 mb-1 ${liquidHero ? "" : "bg-[var(--violet-50)] border-b border-[var(--violet-100)]"}`}>
+                    <p className={`text-[11px] font-semibold leading-snug ${liquidHero ? "text-[var(--gray-700)]" : "text-[var(--violet-700)]"}`}>
+                      {SERVICE_AREA_NOTE}
+                    </p>
+                  </div>
+                  <div className={`${liquidHero ? "clay-popover-scroll px-1 pb-1" : "max-h-56 overflow-y-auto px-1 pb-1"}`} role="listbox">
+                    {SERVICE_AREA_OPTIONS.map((opt, index) => {
+                      const prev = SERVICE_AREA_OPTIONS[index - 1];
+                      const showStateLabel =
+                        opt.kind === "state" ||
+                        (opt.kind === "city" && prev?.state !== opt.state && prev?.kind !== "state");
+                      const stateTitle =
+                        opt.state === "tx" ? "Texas" : opt.state === "az" ? "Arizona" : null;
+
+                      return (
+                        <div key={opt.value || "all"}>
+                          {opt.kind === "all" ? null : showStateLabel && stateTitle && opt.kind === "state" ? (
+                            <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-[var(--gray-500)]">
+                              {stateTitle}
+                            </div>
+                          ) : null}
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={serviceArea === opt.value}
+                            onClick={() => {
+                              setServiceArea(opt.value);
+                              setIsWhereOpen(false);
+                            }}
+                            className={
+                              liquidHero
+                                ? `clay-popover-option ${serviceArea === opt.value ? "is-active" : ""} ${opt.kind === "city" ? "pl-5" : ""}`
+                                : `w-full text-left px-3 py-2 text-sm transition-colors ${
+                                    serviceArea === opt.value
+                                      ? "bg-[var(--violet-50)] text-[var(--violet-700)] font-semibold"
+                                      : "text-[var(--gray-800)] hover:bg-[var(--gray-50)]"
+                                  } ${opt.kind === "city" ? "pl-5" : ""}`
+                            }
+                          >
+                            {opt.label}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
-              <div className="min-w-0">
-                <div className="text-xs font-medium text-[var(--gray-500)]">Filters</div>
-                <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
+              );
+              if (liquidHero && portalReady && typeof document !== "undefined") {
+                return createPortal(panel, document.body);
+              }
+              return panel;
+            })()}
+          </div>
+
+          {/* Divider */}
+          <div className={dividerClass} aria-hidden="true" />
+
+          {/* Filters Button — opens more options */}
+          <div ref={filtersBtnRef} className="relative flex-1 min-w-0 max-w-[4.75rem] sm:max-w-none">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isFiltersOpen;
+                setIsFiltersOpen(next);
+                setIsDateOpen(false);
+                setIsWhereOpen(false);
+                if (next) {
+                  placeFilters();
+                  requestAnimationFrame(() => placeFilters());
+                }
+              }}
+              className={`w-full flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors text-left`}
+              aria-expanded={isFiltersOpen}
+            >
+              <div className="min-w-0 flex-1">
+                <div className={labelClass}>Filters</div>
+                <div className={valueClass}>
                   {activeFilterCount > 0 
                     ? `${activeFilterCount} active`
-                    : "All"
+                    : "More"
                   }
                 </div>
               </div>
               {activeFilterCount > 0 && (
-                <span className="ml-auto w-5 h-5 rounded-full bg-[var(--violet-600)] text-white text-xs font-bold flex items-center justify-center">
+                <span className={`ml-auto w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 ${
+                  liquidHero ? "bg-white/30" : "bg-[var(--violet-600)]"
+                }`}>
                   {activeFilterCount}
                 </span>
               )}
@@ -556,15 +657,22 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
           <button
             type="button"
             onClick={applyFilters}
-            className={`items-center justify-center gap-2 px-6 py-3 font-semibold transition-all sm:px-8 ${
+            className={`items-center justify-center gap-2 ml-1 px-4 py-2.5 sm:px-7 sm:py-3 font-semibold transition-all flex-shrink-0 ${
               glass ? "hidden sm:flex" : "flex"
             } ${
-              clay
-                ? "clay-search-submit rounded-full"
-                : "bg-gradient-primary text-white rounded-[var(--radius-xl)] hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
+              liquidHero
+                ? "rounded-xl bg-white/20 text-white border border-white/35 hover:bg-white/30 backdrop-blur-md"
+                : clay
+                  ? "clay-search-submit rounded-full"
+                  : "bg-gradient-primary text-white rounded-[var(--radius-xl)] hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
             }`}
           >
-            {clay ? (
+            {liquidHero ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.35-4.35"/>
+              </svg>
+            ) : clay ? (
               <span aria-hidden="true">🔍</span>
             ) : (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -580,21 +688,147 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
         {SERVICE_AREA_NOTE}
       </p>
 
-      {/* Filters Modal/Drawer */}
-      {isFiltersOpen && (
+      {/* Filters — compact glass popover on landing; full drawer elsewhere */}
+      {isFiltersOpen && liquidHero && portalReady && typeof document !== "undefined" && createPortal(
         <>
-          {/* Backdrop */}
-          <div 
+          <div
+            className="fixed inset-0 z-[9998] bg-black/35 backdrop-blur-[3px]"
+            onClick={() => setIsFiltersOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            ref={filtersRef}
+            style={{
+              position: "fixed",
+              top: filtersPos.top,
+              left: filtersPos.left,
+              width: filtersPos.width || 340,
+              zIndex: 9999,
+            }}
+            className="clay-calendar-glass clay-filters-glass"
+          >
+            <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
+              <h2 className="text-sm font-semibold text-[var(--gray-900)]">More filters</h2>
+              <button
+                type="button"
+                onClick={() => setIsFiltersOpen(false)}
+                className="clay-calendar-nav"
+                aria-label="Close filters"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="18" y1="6" x2="6" y2="18"/>
+                  <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              </button>
+            </div>
+
+            <div className="clay-filters-scroll space-y-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--gray-600)] mb-1.5">
+                  Vendor type
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <FilterChip
+                    glass
+                    label="All"
+                    active={filters.categories.length === 0}
+                    onClick={() => setFilters({ ...filters, categories: [] })}
+                  />
+                  {filterCategoryOptions.map((type) => (
+                    <FilterChip
+                      key={type.slug}
+                      glass
+                      label={type.label}
+                      active={isCategorySelected(type.slug)}
+                      onClick={() => toggleCategory(type.slug)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--gray-600)] mb-1.5">
+                  Price
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <FilterChip
+                    glass
+                    label="Any"
+                    active={!filters.minPrice && !filters.maxPrice}
+                    onClick={() => setFilters({ ...filters, minPrice: "", maxPrice: "" })}
+                  />
+                  <FilterChip
+                    glass
+                    label="Under $25"
+                    active={filters.maxPrice === "25" && !filters.minPrice}
+                    onClick={() => setFilters({ ...filters, minPrice: "", maxPrice: "25" })}
+                  />
+                  <FilterChip
+                    glass
+                    label="$25–$50"
+                    active={filters.minPrice === "25" && filters.maxPrice === "50"}
+                    onClick={() => setFilters({ ...filters, minPrice: "25", maxPrice: "50" })}
+                  />
+                  <FilterChip
+                    glass
+                    label="$50–$100"
+                    active={filters.minPrice === "50" && filters.maxPrice === "100"}
+                    onClick={() => setFilters({ ...filters, minPrice: "50", maxPrice: "100" })}
+                  />
+                  <FilterChip
+                    glass
+                    label="$100+"
+                    active={filters.minPrice === "100" && !filters.maxPrice}
+                    onClick={() => setFilters({ ...filters, minPrice: "100", maxPrice: "" })}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--gray-600)] mb-1.5">
+                  Rating
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <FilterChip glass label="Any" active={!filters.rating} onClick={() => setFilters({ ...filters, rating: "" })} />
+                  <FilterChip glass label="4.5+" active={filters.rating === "4.5"} onClick={() => setFilters({ ...filters, rating: "4.5" })} />
+                  <FilterChip glass label="4+" active={filters.rating === "4"} onClick={() => setFilters({ ...filters, rating: "4" })} />
+                  <FilterChip glass label="3.5+" active={filters.rating === "3.5"} onClick={() => setFilters({ ...filters, rating: "3.5" })} />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-2 px-3 py-3 border-t border-black/5">
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="flex-1 h-10 rounded-full text-sm font-semibold text-[var(--gray-700)] bg-white/50 border border-white/70 hover:bg-white/80 transition-colors"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={applyFilters}
+                className="flex-1 h-10 rounded-full text-sm font-semibold text-white transition-all"
+                style={{ background: "linear-gradient(135deg, #ff5a7a 0%, #ff9a5a 55%, #ffd56a 100%)" }}
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </>,
+        document.body
+      )}
+
+      {isFiltersOpen && !liquidHero && (
+        <>
+          <div
             className="fixed inset-0 bg-black/50 z-[100]"
             onClick={() => setIsFiltersOpen(false)}
           />
-          
-          {/* Filters Panel */}
-          <div 
+          <div
             ref={filtersRef}
             className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[var(--radius-3xl)] z-[101] max-h-[85vh] overflow-y-auto animate-slide-up"
           >
-            {/* Handle */}
             <div className="sticky top-0 bg-white pt-3 pb-2 px-6 border-b border-[var(--gray-100)] z-10">
               <div className="w-10 h-1 bg-[var(--gray-300)] rounded-full mx-auto mb-3" />
               <div className="flex items-center justify-between">
@@ -612,76 +846,28 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
             </div>
 
             <div className="p-6 space-y-6">
-              {/* Category */}
               <div>
-                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-2">
-                  Category
-                </label>
-                <p className="text-xs text-[var(--gray-500)] mb-3">
-                  Select one or more categories
-                </p>
+                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-2">Category</label>
                 <div className="flex flex-wrap gap-2">
                   <FilterChip
                     label="All"
                     active={filters.categories.length === 0}
                     onClick={() => setFilters({ ...filters, categories: [] })}
                   />
-                  {categories.map(cat => (
+                  {categories.map((cat) => (
                     <FilterChip
                       key={cat}
                       label={getVendorCategoryLabel(cat)}
-                      active={filters.categories.includes(cat)}
-                      onClick={() => {
-                        const isSelected = filters.categories.includes(cat);
-                        const newCategories = isSelected
-                          ? filters.categories.filter(c => c !== cat)
-                          : [...filters.categories, cat];
-                        setFilters({ ...filters, categories: newCategories });
-                      }}
+                      active={isCategorySelected(cat)}
+                      onClick={() => toggleCategory(cat)}
                     />
                   ))}
                 </div>
-                {filters.categories.length > 0 && (
-                  <p className="text-xs text-[var(--violet-600)] font-medium mt-2">
-                    {filters.categories.length} {filters.categories.length === 1 ? 'category' : 'categories'} selected
-                  </p>
-                )}
               </div>
 
-              {/* Price Range */}
               <div>
-                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">
-                  Price Range
-                </label>
-                <div className="flex items-center gap-3">
-                  <div className="flex-1">
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-400)]">$</span>
-                      <input
-                        type="number"
-                        placeholder="Min"
-                        value={filters.minPrice}
-                        onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
-                        className="w-full h-12 pl-8 pr-4 rounded-[var(--radius-lg)] border border-[var(--gray-200)] focus:border-[var(--violet-500)] focus:ring-2 focus:ring-[var(--violet-500)]/20 outline-none transition-all"
-                      />
-                    </div>
-                  </div>
-                  <span className="text-[var(--gray-400)]">—</span>
-                  <div className="flex-1">
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-400)]">$</span>
-                      <input
-                        type="number"
-                        placeholder="Max"
-                        value={filters.maxPrice}
-                        onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
-                        className="w-full h-12 pl-8 pr-4 rounded-[var(--radius-lg)] border border-[var(--gray-200)] focus:border-[var(--violet-500)] focus:ring-2 focus:ring-[var(--violet-500)]/20 outline-none transition-all"
-                      />
-                    </div>
-                  </div>
-                </div>
-                {/* Quick Price Options */}
-                <div className="flex flex-wrap gap-2 mt-3">
+                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">Price Range</label>
+                <div className="flex flex-wrap gap-2">
                   <PriceChip label="Under $25" onClick={() => setFilters({ ...filters, minPrice: "", maxPrice: "25" })} />
                   <PriceChip label="$25-$50" onClick={() => setFilters({ ...filters, minPrice: "25", maxPrice: "50" })} />
                   <PriceChip label="$50-$100" onClick={() => setFilters({ ...filters, minPrice: "50", maxPrice: "100" })} />
@@ -689,46 +875,17 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                 </div>
               </div>
 
-              {/* Rating */}
               <div>
-                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">
-                  Minimum Rating
-                </label>
+                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">Minimum Rating</label>
                 <div className="flex flex-wrap gap-2">
                   <FilterChip label="Any" active={!filters.rating} onClick={() => setFilters({ ...filters, rating: "" })} />
-                  <FilterChip 
-                    label={<span className="flex items-center gap-1">4.5+ <StarIcon /></span>} 
-                    active={filters.rating === "4.5"} 
-                    onClick={() => setFilters({ ...filters, rating: "4.5" })} 
-                  />
-                  <FilterChip 
-                    label={<span className="flex items-center gap-1">4.0+ <StarIcon /></span>} 
-                    active={filters.rating === "4"} 
-                    onClick={() => setFilters({ ...filters, rating: "4" })} 
-                  />
-                  <FilterChip 
-                    label={<span className="flex items-center gap-1">3.5+ <StarIcon /></span>} 
-                    active={filters.rating === "3.5"} 
-                    onClick={() => setFilters({ ...filters, rating: "3.5" })} 
-                  />
-                </div>
-              </div>
-
-              {/* Availability */}
-              <div>
-                <label className="block text-sm font-semibold text-[var(--gray-900)] mb-3">
-                  Availability
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <FilterChip label="All" active={!filters.availability} onClick={() => setFilters({ ...filters, availability: "" })} />
-                  <FilterChip label="Open Now" active={filters.availability === "open"} onClick={() => setFilters({ ...filters, availability: "open" })} />
-                  <FilterChip label="Takes Pre-orders" active={filters.availability === "preorder"} onClick={() => setFilters({ ...filters, availability: "preorder" })} />
-                  <FilterChip label="Instant Booking" active={filters.availability === "instant"} onClick={() => setFilters({ ...filters, availability: "instant" })} />
+                  <FilterChip label="4.5+" active={filters.rating === "4.5"} onClick={() => setFilters({ ...filters, rating: "4.5" })} />
+                  <FilterChip label="4.0+" active={filters.rating === "4"} onClick={() => setFilters({ ...filters, rating: "4" })} />
+                  <FilterChip label="3.5+" active={filters.rating === "3.5"} onClick={() => setFilters({ ...filters, rating: "3.5" })} />
                 </div>
               </div>
             </div>
 
-            {/* Footer Actions */}
             <div className="sticky bottom-0 bg-white border-t border-[var(--gray-100)] p-4 flex gap-3 safe-area-bottom">
               <button
                 onClick={clearFilters}
@@ -750,9 +907,21 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
   );
 }
 
-function FilterChip({ label, active, onClick }) {
+function FilterChip({ label, active, onClick, glass = false }) {
+  if (glass) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`clay-calendar-chip ${active ? "is-active" : ""}`}
+      >
+        {label}
+      </button>
+    );
+  }
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
         active

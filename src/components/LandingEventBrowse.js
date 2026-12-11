@@ -83,14 +83,18 @@ function HeroVideo({ media }) {
         <img
           src={media.imageSrc}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full object-cover${
+            media.slug === "all" ? " landing-hero-video--all" : ""
+          }`}
         />
       ) : null}
       {media.videoSrc ? (
         <video
           ref={videoRef}
           src={media.videoSrc}
-          className="absolute inset-0 w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full object-cover${
+            media.slug === "all" ? " landing-hero-video--all" : ""
+          }`}
           autoPlay
           muted
           loop
@@ -194,7 +198,7 @@ export function LandingEventHeroToggles({ activeEventSlug, clayPreview = false }
         I&apos;m planning a…
       </p>
       <div
-        className="flex gap-2.5 overflow-x-auto scrollbar-hide -mx-1 px-1 pb-2"
+        className="flex gap-2.5 overflow-x-auto scrollbar-hide -mx-1 px-1 py-1.5"
         role="tablist"
         aria-label="Event types"
       >
@@ -210,10 +214,10 @@ export function LandingEventHeroToggles({ activeEventSlug, clayPreview = false }
               className={`flex-shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold transition-all duration-200 whitespace-nowrap px-3.5 py-2 rounded-full ${
                 clayPreview
                   ? selected
-                    ? "bg-white text-[var(--gray-900)] shadow-md scale-[1.02]"
-                    : "bg-white/20 text-white border border-white/30 hover:bg-white/30"
+                    ? "clay-event-pill-holo"
+                    : "clay-event-pill-frost"
                   : selected
-                    ? "bg-white text-[var(--gray-900)] shadow-lg scale-[1.02]"
+                    ? "bg-white text-[var(--gray-900)] shadow-lg"
                     : "bg-white/15 text-white/90 border border-white/25 hover:bg-white/25"
               }`}
             >

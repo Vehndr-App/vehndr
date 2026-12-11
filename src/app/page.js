@@ -172,11 +172,11 @@ export default async function Home({ searchParams }) {
       <UserTypePopup />
 
       {/* Hero: crossfading videos for vendor event types; shared video for Events mode */}
-      <section className="relative min-h-[78svh] sm:min-h-[70vh] flex items-center clay-hero-underlap">
+      <section className="relative min-h-[78svh] sm:min-h-[70vh] flex items-start clay-hero-underlap">
         {mode === "vendors" ? (
           <Suspense fallback={null}>
             <LandingEventNavProvider eventSlug={landingEventSlug}>
-              <div className="relative z-10 w-full mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16">
+              <div className="relative z-10 w-full mx-auto max-w-3xl px-4 sm:px-6 pt-2 sm:pt-3 pb-10 sm:pb-14">
                 <HomeToggle
                   categories={allCategories}
                   initialMode={mode}
@@ -196,7 +196,7 @@ export default async function Home({ searchParams }) {
                 overlayOpacity={0.5}
               />
             </div>
-            <div className="relative z-10 w-full mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-16">
+            <div className="relative z-10 w-full mx-auto max-w-3xl px-4 sm:px-6 pt-2 sm:pt-3 pb-10 sm:pb-14">
               <Suspense fallback={null}>
                 <HomeToggle
                   categories={allCategories}

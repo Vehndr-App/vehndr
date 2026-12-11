@@ -655,6 +655,23 @@ body {
   animation: scale-in var(--duration-slow) var(--ease-spring);
 }
 
+/* All-tab hero: bias crop to mid/upper so faces stay in frame on desktop */
+.landing-hero-video--all {
+  object-position: center 40%;
+}
+
+@media (min-width: 768px) {
+  .landing-hero-video--all {
+    object-position: center 35%;
+  }
+}
+
+@media (min-width: 1280px) {
+  .landing-hero-video--all {
+    object-position: center 30%;
+  }
+}
+
 /* Soft Ken Burns for landing event hero photos (not used on All video) */
 @keyframes landing-ken-burns-a {
   0%   { transform: scale(1.05) translate(0%, 0%); }
@@ -694,8 +711,19 @@ body {
   animation: landing-panel-fade 320ms ease-out;
 }
 
+/* Hero copy only — fade in place (no vertical slide) so the search bar stays put */
+@keyframes landing-hero-copy-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.landing-hero-copy-fade {
+  animation: landing-hero-copy-fade 220ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .landing-panel-fade {
+  .landing-panel-fade,
+  .landing-hero-copy-fade {
     animation: none;
   }
 }
@@ -870,6 +898,217 @@ html[data-clay-hero] .clay-hero-underlap {
       #fff8eb 100%
     ) !important;
   box-shadow: var(--clay-shadow-hover) !important;
+}
+
+/* Vendors / Events — liquid glass track + glossy logo-candy knob */
+.clay-home-experiment .clay-mode-toggle {
+  position: relative;
+  isolation: isolate;
+  padding: 5px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.12) 38%,
+      rgba(180, 210, 255, 0.1) 72%,
+      rgba(255, 255, 255, 0.18) 100%
+    );
+  backdrop-filter: blur(28px) saturate(1.7) brightness(1.08);
+  -webkit-backdrop-filter: blur(28px) saturate(1.7) brightness(1.08);
+  box-shadow:
+    0 12px 36px rgba(20, 30, 60, 0.28),
+    0 2px 8px rgba(20, 30, 60, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2),
+    inset 1px 0 0 rgba(255, 255, 255, 0.35),
+    inset -1px 0 0 rgba(255, 255, 255, 0.15);
+}
+
+.clay-home-experiment .clay-mode-toggle::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  /* Wet glass rim + soft well */
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.38) 0%,
+      rgba(255, 255, 255, 0.06) 28%,
+      rgba(255, 255, 255, 0) 55%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 8px 18px rgba(255, 255, 255, 0.12),
+    inset 0 -10px 22px rgba(40, 60, 100, 0.14);
+}
+
+.clay-home-experiment .clay-mode-toggle > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 7.25rem;
+}
+
+/* Sliding liquid-glass candy knob */
+.clay-home-experiment .clay-mode-toggle::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 6px);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background:
+    /* Specular sheet — liquid highlight */
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.28) 28%,
+      rgba(255, 255, 255, 0.04) 52%,
+      rgba(255, 255, 255, 0) 70%
+    ),
+    /* Soft side refraction */
+    radial-gradient(
+      120% 90% at 12% 30%,
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(255, 255, 255, 0) 45%
+    ),
+    radial-gradient(
+      90% 80% at 18% 22%,
+      rgba(255, 75, 177, 0.88) 0%,
+      rgba(255, 75, 177, 0) 55%
+    ),
+    radial-gradient(
+      85% 75% at 88% 18%,
+      rgba(42, 169, 255, 0.9) 0%,
+      rgba(42, 169, 255, 0) 52%
+    ),
+    radial-gradient(
+      95% 85% at 78% 88%,
+      rgba(255, 194, 75, 0.92) 0%,
+      rgba(251, 146, 60, 0.82) 35%,
+      rgba(255, 194, 75, 0) 62%
+    ),
+    radial-gradient(
+      70% 70% at 48% 48%,
+      rgba(139, 108, 247, 0.9) 0%,
+      rgba(139, 108, 247, 0.5) 45%,
+      rgba(139, 108, 247, 0) 70%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(255, 75, 177, 0.92) 0%,
+      rgba(42, 169, 255, 0.92) 32%,
+      rgba(139, 108, 247, 0.92) 58%,
+      rgba(255, 194, 75, 0.95) 100%
+    );
+  box-shadow:
+    0 10px 24px rgba(255, 75, 177, 0.22),
+    0 4px 14px rgba(42, 169, 255, 0.2),
+    0 1px 3px rgba(20, 20, 40, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -4px 12px rgba(60, 30, 90, 0.22),
+    inset 0 0 20px rgba(255, 255, 255, 0.18);
+  transform: translateX(0);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clay-home-experiment .clay-mode-toggle:has(.clay-mode-toggle-active:last-child)::after {
+  transform: translateX(calc(100% + 2px));
+}
+
+.clay-home-experiment .clay-mode-toggle-idle {
+  position: relative;
+  z-index: 2;
+  color: rgba(255, 255, 255, 0.78) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.clay-home-experiment .clay-mode-toggle-idle:hover {
+  color: rgba(255, 255, 255, 0.95) !important;
+  background: transparent !important;
+}
+
+.clay-home-experiment .clay-mode-toggle-active {
+  position: relative;
+  z-index: 2;
+  color: #ffffff !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  text-shadow: 0 1px 2px rgba(40, 20, 60, 0.28);
+}
+
+/* Event categories — frosted glass idle / frosted white + holo rim selected */
+.clay-event-pill-frost,
+.clay-event-pill-holo {
+  backdrop-filter: blur(18px) saturate(1.65);
+  -webkit-backdrop-filter: blur(18px) saturate(1.65);
+}
+
+.clay-event-pill-frost {
+  color: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.1) 48%,
+      rgba(255, 255, 255, 0.16) 100%
+    ) !important;
+  box-shadow:
+    0 4px 14px rgba(20, 30, 50, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.clay-event-pill-frost:hover {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(255, 255, 255, 0.14) 48%,
+      rgba(255, 255, 255, 0.22) 100%
+    ) !important;
+  border-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.clay-event-pill-holo {
+  color: #1c1917 !important;
+  border: 2.5px solid transparent !important;
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(255, 255, 255, 0.78) 55%,
+      rgba(255, 255, 255, 0.86) 100%
+    ) padding-box,
+    conic-gradient(
+      from 210deg,
+      #ff5a7a 0%,
+      #ffd56a 22%,
+      #7ee8ff 48%,
+      #c084fc 72%,
+      #ff5a7a 100%
+    ) border-box !important;
+  box-shadow:
+    0 2px 8px rgba(20, 30, 50, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  text-shadow: none;
 }
 
 .clay-home-experiment .clay-chip {
@@ -1124,6 +1363,287 @@ html[data-clay-hero] .clay-hero-underlap {
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Hero search — liquid glass pill with iridescent rim (ref look) */
+.clay-home-experiment .clay-search-liquid {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.1) 45%,
+      rgba(255, 255, 255, 0.16) 100%
+    ) !important;
+  backdrop-filter: blur(26px) saturate(1.75) brightness(1.06);
+  -webkit-backdrop-filter: blur(26px) saturate(1.75) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 10px 28px rgba(255, 90, 130, 0.22),
+    0 14px 36px rgba(80, 190, 255, 0.2),
+    0 8px 24px rgba(170, 90, 255, 0.16),
+    0 4px 12px rgba(20, 30, 50, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Multi-field landing bar — rectangle (try vs pill) */
+.clay-home-experiment .clay-search-liquid.clay-search-liquid--fields {
+  border-radius: 18px !important;
+}
+
+/* Calendar / dropdown glass panel — matches liquid search aesthetic
+   (also unscoped so portaled calendars keep the look) */
+.clay-calendar-glass,
+.clay-home-experiment .clay-calendar-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(255, 255, 255, 0.72) 42%,
+      rgba(255, 245, 248, 0.78) 100%
+    ) !important;
+  backdrop-filter: blur(36px) saturate(1.9) brightness(1.06);
+  -webkit-backdrop-filter: blur(36px) saturate(1.9) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    0 22px 48px rgba(20, 30, 50, 0.38),
+    0 10px 24px rgba(255, 90, 130, 0.14),
+    0 8px 20px rgba(80, 190, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3) !important;
+  color: rgba(20, 24, 36, 0.92);
+}
+
+.clay-calendar-glass::before,
+.clay-home-experiment .clay-calendar-glass::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 210deg,
+    #ff5a7a 0%,
+    #ffd56a 22%,
+    #7ee8ff 48%,
+    #c084fc 72%,
+    #ff5a7a 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.85;
+  z-index: 0;
+}
+
+.clay-calendar-glass > *,
+.clay-home-experiment .clay-calendar-glass > * {
+  position: relative;
+  z-index: 1;
+}
+
+.clay-calendar-nav,
+.clay-home-experiment .clay-calendar-nav {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gray-700);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.clay-calendar-nav:hover,
+.clay-home-experiment .clay-calendar-nav:hover {
+  background: rgba(255, 255, 255, 0.9);
+  transform: scale(1.04);
+}
+
+.clay-calendar-day,
+.clay-home-experiment .clay-calendar-day {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: transform 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.clay-calendar-day:hover:not(:disabled):not(.is-selected),
+.clay-home-experiment .clay-calendar-day:hover:not(:disabled):not(.is-selected) {
+  background: rgba(255, 90, 130, 0.12);
+  color: var(--gray-900);
+}
+
+.clay-calendar-day.is-today:not(.is-selected),
+.clay-home-experiment .clay-calendar-day.is-today:not(.is-selected) {
+  background: rgba(126, 232, 255, 0.28);
+  color: #0f4c5c;
+}
+
+.clay-calendar-day.is-selected,
+.clay-home-experiment .clay-calendar-day.is-selected {
+  background: linear-gradient(135deg, #ff5a7a 0%, #ff9a5a 55%, #ffd56a 100%);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(255, 90, 130, 0.35);
+}
+
+.clay-calendar-day:disabled,
+.clay-home-experiment .clay-calendar-day:disabled {
+  color: rgba(148, 163, 184, 0.55);
+  cursor: not-allowed;
+}
+
+.clay-calendar-chip,
+.clay-home-experiment .clay-calendar-chip {
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gray-800);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.clay-calendar-chip:hover,
+.clay-home-experiment .clay-calendar-chip:hover {
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateY(-1px);
+}
+
+.clay-calendar-chip.is-clear,
+.clay-home-experiment .clay-calendar-chip.is-clear {
+  color: #e11d48;
+  background: rgba(255, 241, 242, 0.7);
+  border-color: rgba(255, 180, 190, 0.55);
+}
+
+.clay-calendar-chip.is-active,
+.clay-home-experiment .clay-calendar-chip.is-active {
+  background: linear-gradient(135deg, #ff5a7a 0%, #ff9a5a 55%, #ffd56a 100%);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(255, 90, 130, 0.28);
+}
+
+.clay-popover-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--gray-800);
+  border-radius: 12px;
+  transition: background 140ms ease;
+}
+
+.clay-popover-option:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.clay-popover-option.is-active {
+  background: rgba(255, 90, 130, 0.14);
+  color: #9f1239;
+  font-weight: 700;
+}
+
+.clay-filters-glass {
+  max-height: min(42vh, 320px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+}
+
+.clay-filters-glass .clay-filters-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 0.4rem 0.75rem 0.65rem;
+  flex: 1;
+  min-height: 0;
+}
+
+.clay-filters-glass .clay-calendar-chip {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.7rem;
+}
+
+.clay-popover-scroll {
+  max-height: min(42vh, 280px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.clay-home-experiment .clay-search-liquid::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from 210deg,
+    #ff5a7a 0%,
+    #ffd56a 22%,
+    #7ee8ff 48%,
+    #c084fc 72%,
+    #ff5a7a 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.9;
+  z-index: 0;
+}
+
+.clay-home-experiment .clay-search-liquid::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.08) 35%,
+    rgba(255, 255, 255, 0) 65%
+  );
+}
+
+.clay-home-experiment .clay-search-liquid > * {
+  position: relative;
+  z-index: 1;
+}
+
+.clay-home-experiment .clay-search-liquid:hover {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.14) 45%,
+      rgba(255, 255, 255, 0.2) 100%
+    ) !important;
 }
 
 /* Hero event chips: horizontal scroll again */

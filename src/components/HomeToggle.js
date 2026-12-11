@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import SearchFilters from "./SearchFilters";
@@ -10,7 +11,7 @@ import {
 } from "./LandingEventBrowse";
 import {
   DEFAULT_LANDING_EVENT_SLUG,
-  EVENT_TYPES,
+  LANDING_EVENT_BROWSE,
   getLandingEventBrowse,
 } from "../constants/categories";
 import {
@@ -83,28 +84,28 @@ export default function HomeToggle({
   };
 
   return (
-    <div className="flex flex-col items-center gap-5 sm:gap-6">
+    <div className="flex flex-col items-center gap-3 sm:gap-3.5">
       {/* Mode toggle floats over video */}
       <div
-        className={`inline-flex rounded-full p-1 border ${
+        className={`inline-flex rounded-full ${
           clayPreview
-            ? "clay-card bg-white/80 border-white/80"
-            : "bg-black/30 backdrop-blur-md border-white/20 shadow-lg"
+            ? "clay-mode-toggle"
+            : "p-1.5 border bg-black/30 backdrop-blur-md border-white/20 shadow-lg"
         }`}
       >
         <button
           onClick={() => handleModeChange("vendors")}
-          className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all ${
+          className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 ${
             clayPreview
               ? mode === "vendors"
-                ? "clay-btn clay-btn-active"
-                : "text-[var(--gray-700)] hover:bg-white/50"
+                ? "clay-mode-toggle-active"
+                : "clay-mode-toggle-idle"
               : mode === "vendors"
                 ? "bg-white text-[var(--gray-900)] shadow-lg"
                 : "text-white/85 hover:text-white hover:bg-white/10"
           }`}
         >
-          <span className="flex items-center gap-2">
+          <span className="relative z-[1] flex items-center gap-2">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
               <polyline points="9 22 9 12 15 12 15 22"/>
@@ -115,17 +116,17 @@ export default function HomeToggle({
         {canSeeEvents && (
           <button
             onClick={() => handleModeChange("events")}
-            className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all ${
+            className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 ${
               clayPreview
                 ? mode === "events"
-                  ? "clay-btn clay-btn-active"
-                  : "text-[var(--gray-700)] hover:bg-white/50"
+                  ? "clay-mode-toggle-active"
+                  : "clay-mode-toggle-idle"
                 : mode === "events"
                   ? "bg-white text-[var(--gray-900)] shadow-lg"
                   : "text-white/85 hover:text-white hover:bg-white/10"
             }`}
           >
-            <span className="flex items-center gap-2">
+            <span className="relative z-[1] flex items-center gap-2">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                 <line x1="16" y1="2" x2="16" y2="6"/>
@@ -138,56 +139,86 @@ export default function HomeToggle({
         )}
       </div>
 
-      {/* Title floats over video */}
-      <div className="text-center max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 text-white/90 text-xs font-medium mb-4">
-          <span className="w-1.5 h-1.5 rounded-full bg-[var(--mint-500)] animate-pulse" />
-          {mode === "vendors"
-            ? (() => {
-                const label = formatTrustedVendorCount(vendorCount);
-                return label ? `${label} trusted vendors` : "Trusted local vendors";
-              })()
-            : "Live at 50+ events"}
+      {/* Title floats over video — fixed-height slots so event switches don't jump */}
+      <div className="text-center max-w-2xl mx-auto w-full">
+        <div className="h-8 flex items-center justify-center mb-7 sm:mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 text-white/90 text-xs font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--mint-500)] animate-pulse" />
+            {mode === "vendors"
+              ? (() => {
+                  const label = formatTrustedVendorCount(vendorCount);
+                  return label ? `${label} trusted vendors` : "Trusted local vendors";
+                })()
+              : "Live at 50+ events"}
+          </div>
         </div>
 
-        <h1
-          key={mode === "vendors" ? landingEvent.slug : "events"}
-          className="font-display text-3xl sm:text-4xl md:text-5xl text-white tracking-tight mb-3 drop-shadow-md landing-panel-fade"
-        >
-          {mode === "vendors"
-            ? landingEvent.tagline
-            : "Discover amazing events"}
-        </h1>
+        <div className="min-h-[5.5rem] sm:min-h-[4.75rem] md:min-h-[5.75rem] flex items-center justify-center mb-3 px-1">
+          <h1
+            key={mode === "vendors" ? landingEvent.slug : "events"}
+            className="font-display text-3xl sm:text-4xl md:text-5xl text-white tracking-tight drop-shadow-md landing-hero-copy-fade"
+          >
+            {mode === "vendors"
+              ? landingEvent.tagline
+              : "Discover amazing events"}
+          </h1>
+        </div>
 
-        <p
-          key={`sub-${mode === "vendors" ? landingEvent.slug : "events"}`}
-          className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm landing-panel-fade"
-        >
-          {mode === "vendors"
-            ? landingEvent.slug === "all"
-              ? "Makers, creatives & event vendors — all in one place."
-              : "Pick your event type, then choose the vendors you need."
-            : "Find events near you, RSVP, and connect with event organizers and vendors."}
-        </p>
+        <div className="min-h-[2.75rem] sm:min-h-[3rem] flex items-center justify-center">
+          <p
+            key={`sub-${mode === "vendors" ? landingEvent.slug : "events"}`}
+            className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm landing-hero-copy-fade"
+          >
+            {mode === "vendors"
+              ? landingEvent.slug === "all"
+                ? "Makers, creatives & event vendors — all in one place."
+                : "Pick your event type, then choose the vendors you need."
+              : "Find events near you, RSVP, and connect with event organizers and vendors."}
+          </p>
+        </div>
       </div>
 
-      {mode === "vendors" && (
-        <LandingEventHeroToggles
-          activeEventSlug={activeEventSlug}
-          clayPreview={clayPreview}
-        />
-      )}
+      {/* Keep event chips slot even when empty so search doesn't jump on mode change */}
+      <div className="w-full max-w-3xl mx-auto min-h-[4.75rem]">
+        {mode === "vendors" && (
+          <LandingEventHeroToggles
+            activeEventSlug={activeEventSlug}
+            clayPreview={clayPreview}
+          />
+        )}
+      </div>
 
       {/* Search card floats over video */}
       <div className="w-full max-w-5xl mx-auto">
         {mode === "vendors" ? (
-          <SearchFilters categories={categories} glass clay={clayPreview} />
+          <SearchFilters
+            categories={categories}
+            glass
+            clay={clayPreview}
+            eventType={activeEventSlug}
+          />
         ) : (
           <EventSearchFilters glass clay={clayPreview} />
         )}
       </div>
     </div>
   );
+}
+
+function placeEventPopover(anchor, setPos, preferredWidth, estimatedHeight) {
+  if (!anchor || typeof window === "undefined") return;
+  const rect = anchor.getBoundingClientRect();
+  const viewH = window.innerHeight || 800;
+  const viewW = window.innerWidth || 390;
+  const width = Math.min(preferredWidth, viewW - 24);
+  let left = rect.left + rect.width / 2 - width / 2;
+  left = Math.max(12, Math.min(left, viewW - width - 12));
+  let top = rect.bottom + 12;
+  if (top + estimatedHeight > viewH - 12) {
+    top = rect.top - estimatedHeight - 12;
+  }
+  top = Math.max(12, Math.min(top, viewH - estimatedHeight - 12));
+  setPos({ top, left, width });
 }
 
 function EventSearchFilters({ glass = false, clay = false }) {
@@ -197,94 +228,252 @@ function EventSearchFilters({ glass = false, clay = false }) {
   const [date, setDate] = useState("");
   const [serviceArea, setServiceArea] = useState("");
   const [isWhereOpen, setIsWhereOpen] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(!glass);
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const [wherePos, setWherePos] = useState({ top: 0, left: 0, width: 280 });
+  const [filtersPos, setFiltersPos] = useState({ top: 0, left: 0, width: 280 });
+  const [portalReady, setPortalReady] = useState(false);
+  const whereRef = useRef(null);
+  const wherePanelRef = useRef(null);
+  const filtersBtnRef = useRef(null);
+  const filtersPanelRef = useRef(null);
   const selectedArea = getServiceAreaOption(serviceArea);
 
   const handleSearch = () => {
     const params = new URLSearchParams();
     params.set("mode", "events");
     if (search) params.set("search", search);
-    if (eventType) params.set("event_type", eventType);
+    if (eventType && eventType !== "all") params.set("event_type", eventType);
     if (date) params.set("date", date);
     if (serviceArea) params.set("location", serviceArea);
     router.push(`/?${params.toString()}`);
   };
 
-  const eventTypes = [{ slug: "", label: "All Events" }, ...EVENT_TYPES];
-  const shellClass = clay
-    ? "bg-white/80 backdrop-blur-xl rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 p-2"
+  // Same event tabs as the landing page (not the longer full EVENT_TYPES list)
+  const eventTypes = LANDING_EVENT_BROWSE;
+  const liquidHero = clay && glass;
+  const shellClass = liquidHero
+    ? "clay-search-liquid clay-search-liquid--fields p-1.5 sm:p-2"
+    : clay
+      ? "bg-white/80 backdrop-blur-xl rounded-[28px] shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 p-2"
+      : glass
+        ? "bg-white/90 rounded-[var(--radius-2xl)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/70 p-2"
+        : "bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--gray-100)] p-2";
+  const labelClass = liquidHero ? "text-xs font-medium text-white/70" : "text-xs font-medium text-[var(--gray-500)]";
+  const valueClass = liquidHero
+    ? "text-sm font-semibold text-white truncate drop-shadow-sm"
+    : "text-sm font-semibold text-[var(--gray-900)] truncate";
+  const rowHover = liquidHero
+    ? "hover:bg-white/10 focus-within:bg-white/10"
     : glass
-      ? "bg-white/90 rounded-[var(--radius-2xl)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/70 p-2"
-      : "bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--gray-100)] p-2";
-  const rowHover = glass
-    ? "hover:bg-black/[0.04] focus-within:bg-black/[0.04]"
-    : "hover:bg-[var(--gray-50)] focus-within:bg-[var(--gray-50)]";
-  const rowHoverBtn = glass ? "hover:bg-black/[0.04]" : "hover:bg-[var(--gray-50)]";
-  const dividerClass = glass ? "hidden sm:block w-px bg-[var(--gray-200)] my-2" : "hidden sm:block w-px bg-[var(--gray-200)] my-2";
+      ? "hover:bg-black/[0.04] focus-within:bg-black/[0.04]"
+      : "hover:bg-[var(--gray-50)] focus-within:bg-[var(--gray-50)]";
+  const rowHoverBtn = liquidHero
+    ? "hover:bg-white/10"
+    : glass
+      ? "hover:bg-black/[0.04]"
+      : "hover:bg-[var(--gray-50)]";
+  const dividerClass = liquidHero
+    ? "w-px self-stretch bg-white/25 my-2 flex-shrink-0"
+    : "hidden sm:block w-px bg-[var(--gray-200)] my-2";
+  const fieldPad = liquidHero ? "px-2.5 sm:px-4 py-2 sm:py-3" : "px-4 py-3";
+  const fieldRound = liquidHero ? "rounded-xl" : "rounded-[var(--radius-xl)]";
+  const selectedTypeLabel =
+    eventTypes.find((t) => t.slug === eventType)?.label || "More";
 
-  if (glass && !isExpanded) {
-    const summary =
-      search ||
-      (serviceArea ? selectedArea.label : null) ||
-      (eventType ? "Filtered" : null) ||
-      (date || null);
-    return (
-      <button
-        type="button"
-        onClick={() => setIsExpanded(true)}
-        className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-full text-left transition-colors ${
-          clay
-            ? "bg-white/80 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.22)] border border-white/80 hover:bg-white/90"
-            : "bg-white/90 shadow-[0_16px_40px_rgba(0,0,0,0.3)] border border-white/70 hover:bg-white"
-        }`}
-        aria-expanded="false"
-        aria-label="Open search"
-      >
-        {clay ? (
-          <div className="w-10 h-10 rounded-full clay-icon-btn clay-icon-btn-primary clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-            <span>🔍</span>
-          </div>
-        ) : (
-          <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8"/>
-              <path d="m21 21-4.35-4.35"/>
-            </svg>
-          </div>
-        )}
-        <div className="flex-1 min-w-0">
-          <div className={`text-sm font-semibold truncate ${clay ? "text-[var(--gray-950)]" : "text-[var(--gray-900)]"}`}>
-            {summary || "Search events"}
-          </div>
-          <div className={`text-xs truncate ${clay ? "text-[var(--gray-700)]" : "text-[var(--gray-500)]"}`}>
-            {summary ? "Tap to edit search" : "TX & AZ · type · date"}
-          </div>
-        </div>
-      </button>
-    );
-  }
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
+    const onOutside = (event) => {
+      const inWhere =
+        whereRef.current?.contains(event.target) ||
+        wherePanelRef.current?.contains(event.target);
+      if (!inWhere) setIsWhereOpen(false);
+      const inFilters =
+        filtersBtnRef.current?.contains(event.target) ||
+        filtersPanelRef.current?.contains(event.target);
+      if (!inFilters) setIsFiltersOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!liquidHero) return;
+    const reposition = () => {
+      if (isWhereOpen) placeEventPopover(whereRef.current, setWherePos, 280, 320);
+      if (isFiltersOpen) placeEventPopover(filtersBtnRef.current, setFiltersPos, 280, 320);
+    };
+    if (isWhereOpen || isFiltersOpen) {
+      reposition();
+      window.addEventListener("resize", reposition);
+      window.addEventListener("scroll", reposition, true);
+      return () => {
+        window.removeEventListener("resize", reposition);
+        window.removeEventListener("scroll", reposition, true);
+      };
+    }
+  }, [isWhereOpen, isFiltersOpen, liquidHero]);
+
+  const openWhere = () => {
+    const next = !isWhereOpen;
+    setIsWhereOpen(next);
+    setIsFiltersOpen(false);
+    if (next) {
+      placeEventPopover(whereRef.current, setWherePos, 280, 320);
+      requestAnimationFrame(() =>
+        placeEventPopover(whereRef.current, setWherePos, 280, 320)
+      );
+    }
+  };
+
+  const openFilters = () => {
+    const next = !isFiltersOpen;
+    setIsFiltersOpen(next);
+    setIsWhereOpen(false);
+    if (next) {
+      placeEventPopover(filtersBtnRef.current, setFiltersPos, 280, 320);
+      requestAnimationFrame(() =>
+        placeEventPopover(filtersBtnRef.current, setFiltersPos, 280, 320)
+      );
+    }
+  };
+
+  const wherePanel = isWhereOpen ? (
+    <div
+      ref={wherePanelRef}
+      style={
+        liquidHero
+          ? {
+              position: "fixed",
+              top: wherePos.top,
+              left: wherePos.left,
+              width: wherePos.width || 280,
+              zIndex: 9999,
+            }
+          : undefined
+      }
+      className={
+        liquidHero
+          ? "clay-calendar-glass p-2 overflow-hidden"
+          : "absolute bottom-full sm:bottom-auto sm:top-full left-0 mb-2 sm:mb-0 sm:mt-2 w-[260px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] z-[9999] overflow-hidden"
+      }
+    >
+      <div className={`px-3 py-2 mb-1 ${liquidHero ? "" : "bg-[var(--violet-50)] border-b border-[var(--violet-100)]"}`}>
+        <p className={`text-[11px] font-semibold leading-snug ${liquidHero ? "text-[var(--gray-700)]" : "text-[var(--violet-700)]"}`}>
+          {SERVICE_AREA_NOTE}
+        </p>
+      </div>
+      <div className={`${liquidHero ? "clay-popover-scroll px-1 pb-1" : "max-h-64 overflow-y-auto py-1"}`} role="listbox">
+        {SERVICE_AREA_OPTIONS.map((opt, index) => {
+          const prev = SERVICE_AREA_OPTIONS[index - 1];
+          const showStateLabel =
+            opt.kind === "state" ||
+            (opt.kind === "city" && prev?.state !== opt.state && prev?.kind !== "state");
+          const stateTitle =
+            opt.state === "tx" ? "Texas" : opt.state === "az" ? "Arizona" : null;
+          return (
+            <div key={opt.value || "all"}>
+              {opt.kind === "all" ? null : showStateLabel && stateTitle && opt.kind === "state" ? (
+                <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wide text-[var(--gray-500)]">
+                  {stateTitle}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                role="option"
+                aria-selected={serviceArea === opt.value}
+                onClick={() => {
+                  setServiceArea(opt.value);
+                  setIsWhereOpen(false);
+                }}
+                className={
+                  liquidHero
+                    ? `clay-popover-option ${serviceArea === opt.value ? "is-active" : ""} ${opt.kind === "city" ? "pl-5" : ""}`
+                    : `w-full text-left px-3 py-2 text-sm transition-colors ${
+                        serviceArea === opt.value
+                          ? "bg-[var(--violet-50)] text-[var(--violet-700)] font-semibold"
+                          : "text-[var(--gray-800)] hover:bg-[var(--gray-50)]"
+                      } ${opt.kind === "city" ? "pl-5" : ""}`
+                }
+              >
+                {opt.label}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  ) : null;
+
+  const filtersPanel = isFiltersOpen ? (
+    <div
+      ref={filtersPanelRef}
+      style={
+        liquidHero
+          ? {
+              position: "fixed",
+              top: filtersPos.top,
+              left: filtersPos.left,
+              width: filtersPos.width || 280,
+              zIndex: 9999,
+            }
+          : undefined
+      }
+      className={
+        liquidHero
+          ? "clay-calendar-glass clay-filters-glass"
+          : "absolute bottom-full sm:bottom-auto sm:top-full right-0 mb-2 sm:mb-0 sm:mt-2 w-[240px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] z-[9999] overflow-hidden"
+      }
+    >
+      <div className={`px-3 py-2 ${liquidHero ? "" : "border-b border-[var(--gray-100)]"}`}>
+        <p className="text-xs font-semibold text-[var(--gray-700)]">Event type</p>
+      </div>
+      <div className={liquidHero ? "clay-filters-scroll !pt-0" : "max-h-64 overflow-y-auto py-1"}>
+        {eventTypes.map((type) => (
+          <button
+            key={type.slug || "all"}
+            type="button"
+            onClick={() => {
+              setEventType(type.slug === "all" ? "" : type.slug);
+              setIsFiltersOpen(false);
+            }}
+            className={
+              liquidHero
+                ? `clay-popover-option ${
+                    (eventType || "all") === type.slug ? "is-active" : ""
+                  }`
+                : `w-full text-left px-3 py-2 text-sm transition-colors ${
+                    (eventType || "all") === type.slug
+                      ? "bg-[var(--violet-50)] text-[var(--violet-700)] font-semibold"
+                      : "text-[var(--gray-800)] hover:bg-[var(--gray-50)]"
+                  }`
+            }
+          >
+            {type.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   return (
     <div className={shellClass}>
-      {glass && (
-        <div className="flex items-center justify-end px-2 pt-1 pb-0">
-          <button
-            type="button"
-            onClick={() => setIsExpanded(false)}
-            className="text-xs font-medium text-[var(--gray-500)] hover:text-[var(--gray-800)] px-2 py-1 rounded-full hover:bg-black/[0.04]"
+      <div className="flex flex-row items-center gap-0 min-w-0 overflow-visible">
+        <div className="flex-[1.6] sm:flex-[2] relative min-w-0">
+          <label
+            htmlFor="event-search"
+            className={`flex items-center gap-2 sm:gap-3 ${fieldPad} ${fieldRound} ${rowHover} focus-within:ring-2 focus-within:ring-white/30 transition-colors cursor-text`}
           >
-            Close
-          </button>
-        </div>
-      )}
-      <div className="flex flex-col sm:flex-row gap-2">
-        {/* Search Input */}
-        <div className="flex-[2] relative">
-          <label 
-            htmlFor="event-search" 
-            className={`flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHover} focus-within:ring-2 focus-within:ring-[var(--violet-500)]/20 transition-colors cursor-text`}
-          >
-            {clay ? (
+            {liquidHero ? (
+              <div className="hidden sm:flex w-10 h-10 rounded-full items-center justify-center flex-shrink-0" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.95)" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8"/>
+                  <path d="m21 21-4.35-4.35"/>
+                </svg>
+              </div>
+            ) : clay ? (
               <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
                 <span>🔍</span>
               </div>
@@ -297,16 +486,20 @@ function EventSearchFilters({ glass = false, clay = false }) {
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-medium text-[var(--gray-500)]">Search</div>
+              <div className={labelClass}>Search</div>
               <input
                 id="event-search"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                placeholder="Event name or location..."
-                className="w-full text-sm font-semibold text-[var(--gray-900)] placeholder:text-[var(--gray-400)] placeholder:font-normal bg-transparent border-none outline-none"
-                style={{ fontSize: '16px' }}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                placeholder="Events..."
+                className={`w-full text-sm font-semibold placeholder:font-normal bg-transparent border-none outline-none truncate ${
+                  liquidHero
+                    ? "text-white placeholder:text-white/55 drop-shadow-sm"
+                    : "text-[var(--gray-900)] placeholder:text-[var(--gray-400)]"
+                }`}
+                style={{ fontSize: "16px" }}
                 inputMode="search"
                 enterKeyHint="search"
               />
@@ -314,145 +507,89 @@ function EventSearchFilters({ glass = false, clay = false }) {
           </label>
         </div>
 
-        {/* Divider */}
-        <div className={dividerClass} />
+        <div className={dividerClass} aria-hidden="true" />
 
-        {/* Where */}
-        <div className="relative flex-1 min-w-[7.5rem]">
-          <button
-            type="button"
-            onClick={() => setIsWhereOpen(!isWhereOpen)}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors text-left`}
-          >
-            {clay ? (
-              <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                <span>📍</span>
-              </div>
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                  <circle cx="12" cy="10" r="3"/>
-                </svg>
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="text-xs font-medium text-[var(--gray-500)]">Where</div>
-              <div className="text-sm font-semibold text-[var(--gray-900)] truncate">
-                {serviceArea ? selectedArea.label : "TX & AZ"}
-              </div>
-            </div>
-          </button>
-          {isWhereOpen && (
-            <div className="absolute bottom-full sm:bottom-auto sm:top-full left-0 mb-2 sm:mb-0 sm:mt-2 w-[260px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] z-[9999] overflow-hidden">
-              <div className="px-3 py-2.5 bg-[var(--violet-50)] border-b border-[var(--violet-100)]">
-                <p className="text-[11px] font-semibold text-[var(--violet-700)] leading-snug">
-                  {SERVICE_AREA_NOTE}
-                </p>
-              </div>
-              <div className="max-h-64 overflow-y-auto py-1">
-                {SERVICE_AREA_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value || "all"}
-                    type="button"
-                    onClick={() => {
-                      setServiceArea(opt.value);
-                      setIsWhereOpen(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                      serviceArea === opt.value
-                        ? "bg-[var(--violet-50)] text-[var(--violet-700)] font-semibold"
-                        : "text-[var(--gray-800)] hover:bg-[var(--gray-50)]"
-                    } ${opt.kind === "city" ? "pl-5" : ""}`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Divider */}
-        <div className={dividerClass} />
-
-        {/* Event Type */}
-        <div className="flex-1">
-          <div className={`flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors`}>
-            {clay ? (
-              <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                <span>🎉</span>
-              </div>
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-[var(--coral-100)] flex items-center justify-center flex-shrink-0">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--coral-600)" strokeWidth="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                </svg>
-              </div>
-            )}
+        <div className="flex-1 min-w-0 max-w-[5.5rem] sm:max-w-none">
+          <div className={`flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors`}>
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-medium text-[var(--gray-500)]">Event Type</div>
-              <select
-                value={eventType}
-                onChange={(e) => setEventType(e.target.value)}
-                className="w-full text-sm font-semibold text-[var(--gray-900)] bg-transparent border-none outline-none cursor-pointer"
-                style={{ fontSize: '16px' }}
-              >
-                {eventTypes.map(type => (
-                  <option key={type.slug} value={type.slug}>{type.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className={dividerClass} />
-
-        {/* Date */}
-        <div className="flex-1">
-          <div className={`flex items-center gap-3 px-4 py-3 rounded-[var(--radius-xl)] ${rowHoverBtn} transition-colors`}>
-            {clay ? (
-              <div className="w-10 h-10 rounded-full clay-icon-btn clay-emoji-icon flex items-center justify-center flex-shrink-0" aria-hidden="true">
-                <span>📅</span>
-              </div>
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-[var(--magenta-100)] flex items-center justify-center flex-shrink-0">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--magenta-600)" strokeWidth="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6"/>
-                  <line x1="8" y1="2" x2="8" y2="6"/>
-                  <line x1="3" y1="10" x2="21" y2="10"/>
-                </svg>
-              </div>
-            )}
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-medium text-[var(--gray-500)]">When</div>
+              <div className={labelClass}>When</div>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                min={new Date().toISOString().split('T')[0]}
-                className="w-full text-sm font-semibold text-[var(--gray-900)] bg-transparent border-none outline-none cursor-pointer"
-                style={{ fontSize: '16px' }}
+                min={new Date().toISOString().split("T")[0]}
+                className={`w-full text-sm font-semibold bg-transparent border-none outline-none cursor-pointer ${
+                  liquidHero ? "text-white scheme-dark" : "text-[var(--gray-900)]"
+                }`}
+                style={{ fontSize: "16px" }}
               />
             </div>
           </div>
         </div>
 
-        {/* Search CTA — hide on mobile hero (keyboard Search key); keep on desktop */}
+        <div className={dividerClass} aria-hidden="true" />
+
+        <div ref={whereRef} className="relative flex-1 min-w-0 max-w-[5.25rem] sm:max-w-none">
+          <button
+            type="button"
+            onClick={openWhere}
+            className={`w-full flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors text-left`}
+            aria-expanded={isWhereOpen}
+          >
+            <div className="min-w-0 flex-1">
+              <div className={labelClass}>Where</div>
+              <div className={valueClass}>
+                {serviceArea ? selectedArea.label : "TX & AZ"}
+              </div>
+            </div>
+          </button>
+          {wherePanel &&
+            (liquidHero && portalReady && typeof document !== "undefined"
+              ? createPortal(wherePanel, document.body)
+              : wherePanel)}
+        </div>
+
+        <div className={dividerClass} aria-hidden="true" />
+
+        <div ref={filtersBtnRef} className="relative flex-1 min-w-0 max-w-[4.75rem] sm:max-w-none">
+          <button
+            type="button"
+            onClick={openFilters}
+            className={`w-full flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors text-left`}
+            aria-expanded={isFiltersOpen}
+          >
+            <div className="min-w-0 flex-1">
+              <div className={labelClass}>Filters</div>
+              <div className={valueClass}>
+                {eventType ? selectedTypeLabel : "More"}
+              </div>
+            </div>
+          </button>
+          {filtersPanel &&
+            (liquidHero && portalReady && typeof document !== "undefined"
+              ? createPortal(filtersPanel, document.body)
+              : filtersPanel)}
+        </div>
+
         <button
           type="button"
           onClick={handleSearch}
-          className={`items-center justify-center gap-2 px-6 py-3 font-semibold transition-all sm:px-8 ${
+          className={`items-center justify-center gap-2 ml-1 px-4 py-2.5 sm:px-7 sm:py-3 font-semibold transition-all flex-shrink-0 ${
             glass ? "hidden sm:flex" : "flex"
           } ${
-            clay
-              ? "clay-search-submit rounded-full"
-              : "bg-gradient-primary text-white rounded-[var(--radius-xl)] hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
+            liquidHero
+              ? "rounded-xl bg-white/20 text-white border border-white/35 hover:bg-white/30 backdrop-blur-md"
+              : clay
+                ? "clay-search-submit rounded-full"
+                : "bg-gradient-primary text-white rounded-[var(--radius-xl)] hover:shadow-lg hover:shadow-[var(--violet-500)]/25"
           }`}
         >
-          {clay ? (
+          {liquidHero ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+          ) : clay ? (
             <span aria-hidden="true">🔍</span>
           ) : (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
