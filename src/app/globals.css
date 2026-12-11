@@ -1164,6 +1164,30 @@ html[data-clay-hero] .clay-hero-underlap {
   background-image: none;
 }
 
+/* Footer sits above the fixed disco layer + white text on All */
+body:has(.clay-disco-float--all) footer {
+  position: relative;
+  z-index: 2;
+  border-top-color: rgba(255, 255, 255, 0.12) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 10, 0) 0%,
+    rgba(10, 10, 10, 0.72) 28%,
+    rgba(10, 10, 10, 0.9) 100%
+  );
+}
+
+body:has(.clay-disco-float--all) footer,
+body:has(.clay-disco-float--all) footer div,
+body:has(.clay-disco-float--all) footer span,
+body:has(.clay-disco-float--all) footer a {
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+body:has(.clay-disco-float--all) footer a:hover {
+  color: #ffffff !important;
+}
+
 /* All tab only: black + floating disco balls */
 .clay-home-experiment .clay-disco-float--all .clay-disco-float-bg {
   background-color: #0a0a0a;
