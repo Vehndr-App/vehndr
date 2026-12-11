@@ -1135,6 +1135,235 @@ html[data-clay-hero] .clay-hero-underlap {
   z-index: 0;
 }
 
+/* Browse-by-type strip — soft frost so fixed disco shows through */
+.clay-home-experiment .clay-browse-glass-panel {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.58) 0%,
+      rgba(255, 255, 255, 0.42) 100%
+    ) !important;
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  border-bottom-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* Disco balls stay fixed to the screen; page content scrolls over them */
+.clay-home-experiment .clay-disco-float {
+  position: relative;
+  background: transparent;
+}
+
+.clay-home-experiment .clay-disco-float-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Other events: plain white until custom art is ready */
+  background-color: #ffffff;
+  background-image: none;
+}
+
+/* All tab only: black + floating disco balls */
+.clay-home-experiment .clay-disco-float--all .clay-disco-float-bg {
+  background-color: #0a0a0a;
+  background-image:
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2"),
+    url("/landing/disco-ball.png?v=alpha2");
+  background-repeat: no-repeat;
+  background-size:
+    150px,
+    92px,
+    180px,
+    110px,
+    74px,
+    160px,
+    88px,
+    130px,
+    70px,
+    120px;
+  background-position:
+    6% 10%,
+    78% 6%,
+    28% 28%,
+    88% 32%,
+    12% 48%,
+    62% 52%,
+    40% 68%,
+    84% 72%,
+    18% 86%,
+    55% 90%;
+  opacity: 0.85;
+}
+
+/* Keep hero video above the fixed disco layer */
+.clay-home-experiment .clay-hero-underlap {
+  z-index: 2;
+}
+
+.clay-home-experiment .clay-disco-float > *:not(.clay-disco-float-bg) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Keep browse sticky (don't let relative stacking above create a gap) */
+.clay-home-experiment .clay-disco-float > .clay-browse-glass-panel {
+  position: sticky;
+  top: 3.5rem;
+}
+
+/* Light text only on black (All) */
+.clay-home-experiment .clay-disco-float--all section.animate-slide-up > div:first-child h3 {
+  color: rgba(255, 255, 255, 0.96) !important;
+}
+
+.clay-home-experiment .clay-disco-float--all section.animate-slide-up > div:first-child a {
+  color: rgba(186, 210, 255, 0.95) !important;
+}
+
+.clay-home-experiment .clay-disco-float--all section.animate-slide-up > div:first-child a:hover {
+  color: #ffffff !important;
+}
+
+.clay-home-experiment .clay-disco-float--all > div.pt-2 h2 {
+  color: rgba(255, 255, 255, 0.96) !important;
+}
+
+.clay-home-experiment .clay-disco-float--all > div.pt-2 > div.mx-auto > div > p {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.clay-home-experiment .clay-disco-float--all > div.pt-2 > div.mx-auto a {
+  color: rgba(186, 210, 255, 0.95) !important;
+}
+
+/* Polaroid vendor cards — one white frame, photo + caption, no gap */
+.clay-home-experiment .clay-disco-float .clay-disco-polaroid {
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 7px 7px 10px;
+  box-shadow:
+    0 1px 2px rgba(40, 50, 80, 0.06),
+    0 8px 20px rgba(40, 50, 80, 0.1);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.clay-home-experiment .clay-disco-float .group:hover .clay-disco-polaroid {
+  transform: translateY(-2px) rotate(-0.4deg);
+  box-shadow:
+    0 2px 4px rgba(40, 50, 80, 0.08),
+    0 12px 28px rgba(40, 50, 80, 0.14);
+}
+
+.clay-home-experiment .clay-disco-float .clay-disco-polaroid-photo {
+  border-radius: 2px;
+}
+
+.clay-home-experiment .clay-disco-float .clay-disco-polaroid-caption {
+  padding: 0.55rem 0.2rem 0.15rem;
+}
+
+
+.clay-home-experiment .clay-chip-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.7) !important;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.18) 40%,
+      rgba(255, 255, 255, 0.32) 100%
+    ) !important;
+  backdrop-filter: blur(28px) saturate(1.9);
+  -webkit-backdrop-filter: blur(28px) saturate(1.9);
+  box-shadow:
+    0 10px 22px rgba(40, 50, 80, 0.12),
+    0 2px 4px rgba(40, 50, 80, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(120, 140, 180, 0.12) !important;
+}
+
+.clay-home-experiment .clay-chip-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      130% 100% at 28% 12%,
+      rgba(255, 255, 255, 0.7) 0%,
+      transparent 52%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--clay-chip-tint, #e8f4ff) 55%, transparent) 0%,
+      color-mix(in srgb, var(--clay-chip-tint, #e8f4ff) 18%, transparent) 100%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.clay-home-experiment .clay-chip-glass::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 12%;
+  right: 12%;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.clay-home-experiment .clay-chip-glass:hover {
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(255, 255, 255, 0.28) 40%,
+      rgba(255, 255, 255, 0.42) 100%
+    ) !important;
+}
+
+.clay-home-experiment a[aria-pressed="true"] .clay-chip-glass {
+  border: 2.5px solid transparent !important;
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(255, 255, 255, 0.7) 55%,
+      rgba(255, 255, 255, 0.8) 100%
+    ) padding-box,
+    conic-gradient(
+      from 210deg,
+      #ff5a7a 0%,
+      #ffd56a 22%,
+      #7ee8ff 48%,
+      #c084fc 72%,
+      #ff5a7a 100%
+    ) border-box !important;
+  box-shadow:
+    0 2px 8px rgba(20, 30, 50, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  transform: scale(1.04);
+}
+
 /* Clay text fields (sign-in / forms) */
 .clay-home-experiment .input {
   background: #ffffff;

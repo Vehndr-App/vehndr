@@ -242,7 +242,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
     <section
       className={`sticky top-14 z-40 border-b border-[var(--gray-100)] landing-panel-fade backdrop-blur-xl ${
         clayPreview
-          ? "bg-[linear-gradient(180deg,rgba(240,249,255,0.96)_0%,rgba(246,243,255,0.96)_45%,rgba(255,253,248,0.96)_100%)]"
+          ? "clay-browse-glass-panel"
           : "bg-white/95"
       }`}
       key={event.slug}
@@ -292,14 +292,14 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
                 <span
                   className={`relative w-10 h-10 sm:w-[64px] sm:h-[64px] rounded-[12px] sm:rounded-[20px] flex items-center justify-center text-[1.05rem] sm:text-[1.5rem] transition-all duration-200 ${
                     clayPreview
-                      ? `clay-chip ${selected ? "scale-[1.04] ring-2 ring-[var(--violet-400)] ring-offset-1" : ""}`
+                      ? "clay-chip-glass"
                       : selected
                         ? "ring-2 ring-[var(--gray-900)] ring-offset-1 shadow-md scale-[1.02]"
                         : "shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5"
                   }`}
                   style={
                     clayPreview
-                      ? { background: `linear-gradient(165deg, #ffffff 0%, ${type.color || "var(--violet-50)"} 100%)` }
+                      ? { ["--clay-chip-tint"]: type.color || "var(--violet-50)" }
                       : { backgroundColor: type.color || "var(--gray-100)" }
                   }
                 >

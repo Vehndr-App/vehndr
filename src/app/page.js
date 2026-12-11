@@ -211,17 +211,6 @@ export default async function Home({ searchParams }) {
         )}
       </section>
 
-      {/* Vendor-type chips for the selected event */}
-      {mode === "vendors" && (
-        <Suspense fallback={null}>
-          <LandingVendorTypeChips
-            activeEventSlug={landingEventSlug}
-            activeCategory={category}
-            clayPreview
-          />
-        </Suspense>
-      )}
-
       {/* Event Quick Actions */}
       {mode === "events" && (
         <section className="bg-white border-b border-[var(--gray-100)]">
@@ -235,9 +224,25 @@ export default async function Home({ searchParams }) {
         </section>
       )}
 
+      {/* Vendors body — All keeps black disco; other events use white for now */}
+      {mode === "vendors" && (
+      <div
+        className={`clay-disco-float${isAllLanding ? " clay-disco-float--all" : " clay-disco-float--light"}`}
+        data-landing-event={landingEventSlug}
+      >
+        <div className="clay-disco-float-bg" aria-hidden="true" />
+      {/* Vendor-type chips for the selected event */}
+        <Suspense fallback={null}>
+          <LandingVendorTypeChips
+            activeEventSlug={landingEventSlug}
+            activeCategory={category}
+            clayPreview
+          />
+        </Suspense>
+
       {/* Active Filters Display - Vendors */}
-      {mode === "vendors" && (search || category || minPrice || maxPrice) && (
-        <section className="bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
+      {(search || category || minPrice || maxPrice) && (
+        <section className="bg-white/70 border-b border-white/60 backdrop-blur-md">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm text-[var(--gray-500)]">Active filters:</span>
@@ -271,34 +276,7 @@ export default async function Home({ searchParams }) {
         </section>
       )}
 
-      {/* Active Filters Display - Events */}
-      {mode === "events" && (search || eventType || eventDate) && (
-        <section className="bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm text-[var(--gray-500)]">Active filters:</span>
-              {search && (
-                <FilterBadge label={`"${search}"`} href="/?mode=events" />
-              )}
-              {eventType && (
-                <FilterBadge label={EVENT_TYPE_DISPLAY[normalizeEventType(eventType)] || eventType} href="/?mode=events" />
-              )}
-              {eventDate && (
-                <FilterBadge label={eventDate} href="/?mode=events" />
-              )}
-              <Link 
-                href="/?mode=events" 
-                className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] ml-2"
-              >
-                Clear all
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* Main Content - Vendors */}
-      {mode === "vendors" && (
         <div className="pt-2 sm:pt-4 pb-6">
           {/* Keep a compact results row only when searching/filtering — saves phone space otherwise */}
           {(search || category || !isAllLanding) && (
@@ -366,6 +344,33 @@ export default async function Home({ searchParams }) {
             )}
           </div>
         </div>
+      </div>
+      )}
+
+      {/* Active Filters Display - Events */}
+      {mode === "events" && (search || eventType || eventDate) && (
+        <section className="bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm text-[var(--gray-500)]">Active filters:</span>
+              {search && (
+                <FilterBadge label={`"${search}"`} href="/?mode=events" />
+              )}
+              {eventType && (
+                <FilterBadge label={EVENT_TYPE_DISPLAY[normalizeEventType(eventType)] || eventType} href="/?mode=events" />
+              )}
+              {eventDate && (
+                <FilterBadge label={eventDate} href="/?mode=events" />
+              )}
+              <Link
+                href="/?mode=events"
+                className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] ml-2"
+              >
+                Clear all
+              </Link>
+            </div>
+          </div>
+        </section>
       )}
 
       {/* Main Content - Events */}
@@ -504,9 +509,8 @@ function VendorCard({ vendor, index }) {
       className="group block min-w-0"
       style={{ animationDelay: `${index * 50}ms` }}
     >
-      <div className="h-full">
-        {/* Square photo like Airbnb so more rows fit on a phone */}
-        <div className="relative aspect-square rounded-xl sm:rounded-2xl overflow-hidden mb-1.5 sm:mb-2 bg-[var(--gray-100)]">
+      <div className="clay-disco-polaroid h-full">
+        <div className="clay-disco-polaroid-photo relative aspect-square overflow-hidden bg-[var(--gray-100)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={hasImage ? vendor.heroImage : placeholderImage}
@@ -536,7 +540,7 @@ function VendorCard({ vendor, index }) {
           </div>
         </div>
 
-        <div>
+        <div className="clay-disco-polaroid-caption">
           <h4 className="font-semibold text-[13px] sm:text-sm text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors">
             {vendor.name}
           </h4>
