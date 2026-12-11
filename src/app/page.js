@@ -176,7 +176,7 @@ export default async function Home({ searchParams }) {
         {mode === "vendors" ? (
           <Suspense fallback={null}>
             <LandingEventNavProvider eventSlug={landingEventSlug}>
-              <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-1 sm:pt-3 pb-6 sm:pb-14">
+              <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-4 sm:pt-6 pb-6 sm:pb-14">
                 <HomeToggle
                   categories={allCategories}
                   initialMode={mode}
@@ -196,7 +196,7 @@ export default async function Home({ searchParams }) {
                 overlayOpacity={0.5}
               />
             </div>
-            <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-1 sm:pt-3 pb-6 sm:pb-14">
+            <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-4 sm:pt-6 pb-6 sm:pb-14">
               <Suspense fallback={null}>
                 <HomeToggle
                   categories={allCategories}
