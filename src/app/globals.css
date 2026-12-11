@@ -1392,7 +1392,18 @@ html[data-clay-hero] .clay-hero-underlap {
 
 /* Multi-field landing bar — rectangle (try vs pill) */
 .clay-home-experiment .clay-search-liquid.clay-search-liquid--fields {
-  border-radius: 18px !important;
+  border-radius: 16px !important;
+}
+
+@media (min-width: 640px) {
+  .clay-home-experiment .clay-search-liquid.clay-search-liquid--fields {
+    border-radius: 18px !important;
+  }
+}
+
+/* Keep one-line search fields from overflowing on narrow phones */
+.clay-home-experiment .clay-search-liquid.clay-search-liquid--fields > div {
+  min-width: 0;
 }
 
 /* Calendar / dropdown glass panel — matches liquid search aesthetic

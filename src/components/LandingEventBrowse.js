@@ -198,9 +198,10 @@ export function LandingEventHeroToggles({ activeEventSlug, clayPreview = false }
         I&apos;m planning a…
       </p>
       <div
-        className="flex gap-2.5 overflow-x-auto scrollbar-hide -mx-1 px-1 py-1.5"
+        className="flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 sm:-mx-1 sm:px-1 py-1.5 scroll-smooth"
         role="tablist"
         aria-label="Event types"
+        style={{ WebkitOverflowScrolling: "touch" }}
       >
         {LANDING_EVENT_BROWSE.map((event) => {
           const selected = event.slug === active;
@@ -211,7 +212,7 @@ export function LandingEventHeroToggles({ activeEventSlug, clayPreview = false }
               role="tab"
               aria-selected={selected}
               onClick={() => selectEvent(event.slug)}
-              className={`flex-shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold transition-all duration-200 whitespace-nowrap px-3.5 py-2 rounded-full ${
+              className={`flex-shrink-0 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full ${
                 clayPreview
                   ? selected
                     ? "clay-event-pill-holo"
@@ -246,7 +247,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
       }`}
       key={event.slug}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-2.5 pb-2 sm:pt-3 sm:pb-3">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-2.5 pb-3 sm:pt-3 sm:pb-3">
         <div className="flex items-center justify-between gap-3 mb-2">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--gray-400)]">

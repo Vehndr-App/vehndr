@@ -250,9 +250,11 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
       : [...filters.categories, valueSlug || value];
     setFilters({ ...filters, categories: newCategories });
   };
-  const labelClass = liquidHero ? "text-xs font-medium text-white/70" : "text-xs font-medium text-[var(--gray-500)]";
+  const labelClass = liquidHero
+    ? "text-[10px] sm:text-xs font-medium text-white/70 leading-none"
+    : "text-xs font-medium text-[var(--gray-500)]";
   const valueClass = liquidHero
-    ? "text-sm font-semibold text-white truncate drop-shadow-sm"
+    ? "text-[13px] sm:text-sm font-semibold text-white truncate drop-shadow-sm leading-tight"
     : "text-sm font-semibold text-[var(--gray-900)] truncate";
   const rowHover = liquidHero
     ? "hover:bg-white/10 focus-within:bg-white/10"
@@ -265,24 +267,29 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
       ? "hover:bg-black/[0.04]"
       : "hover:bg-[var(--gray-50)]";
   const dividerClass = liquidHero
-    ? "w-px self-stretch bg-white/25 my-2 flex-shrink-0"
+    ? "w-px self-stretch bg-white/25 my-1.5 sm:my-2 flex-shrink-0"
     : "hidden sm:block w-px bg-[var(--gray-200)] my-2";
   const fieldPad = liquidHero
-    ? "px-2.5 sm:px-4 py-2 sm:py-3"
+    ? "px-2 sm:px-4 py-1.5 sm:py-3"
     : "px-4 py-3";
   const fieldRound = liquidHero ? "rounded-xl" : "rounded-[var(--radius-xl)]";
+  // Short labels on small screens so the one-line bar stays readable
+  const whenLabel = selectedDate
+    ? selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    : "Any";
+  const whereLabel = serviceArea ? selectedArea.label : "TX·AZ";
 
   return (
     <>
-      {/* Landing / browse search: Search · When · Where · Filters — one row */}
+      {/* Landing search: Search · When · Where · Filters — one row (mobile-friendly sizing) */}
       <div className={shellClass}>
         <div className="flex flex-row items-center gap-0 min-w-0 overflow-visible">
           
           {/* Search Input */}
-          <div className="flex-[1.6] sm:flex-[2] relative min-w-0">
+          <div className="flex-[1.35] sm:flex-[2] relative min-w-0">
             <label 
               htmlFor="vendor-search"
-              className={`flex items-center gap-2 sm:gap-3 ${fieldPad} ${fieldRound} ${rowHover} focus-within:ring-2 focus-within:ring-white/30 transition-colors cursor-text`}
+              className={`flex items-center gap-1.5 sm:gap-3 ${fieldPad} ${fieldRound} ${rowHover} focus-within:ring-2 focus-within:ring-white/30 transition-colors cursor-text`}
             >
               <div
                 className={`hidden sm:flex w-10 h-10 rounded-full items-center justify-center flex-shrink-0 ${
@@ -331,11 +338,10 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
             </label>
           </div>
 
-          {/* Divider */}
           <div className={dividerClass} aria-hidden="true" />
 
           {/* Date Picker — When */}
-          <div ref={dateRef} className="relative flex-1 min-w-0 max-w-[5.5rem] sm:max-w-none">
+          <div ref={dateRef} className="relative flex-[0.85] sm:flex-1 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -353,10 +359,12 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
               <div className="min-w-0 flex-1">
                 <div className={labelClass}>When</div>
                 <div className={valueClass}>
-                  {selectedDate 
-                    ? selectedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                    : "Any date"
-                  }
+                  <span className="sm:hidden">{whenLabel}</span>
+                  <span className="hidden sm:inline">
+                    {selectedDate
+                      ? selectedDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                      : "Any date"}
+                  </span>
                 </div>
               </div>
             </button>
@@ -510,11 +518,10 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
             })()}
           </div>
 
-          {/* Divider */}
           <div className={dividerClass} aria-hidden="true" />
 
           {/* Where / city */}
-          <div ref={whereRef} className="relative flex-1 min-w-0 max-w-[5.25rem] sm:max-w-none">
+          <div ref={whereRef} className="relative flex-[0.9] sm:flex-1 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -534,7 +541,10 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
               <div className="min-w-0 flex-1">
                 <div className={labelClass}>Where</div>
                 <div className={valueClass}>
-                  {serviceArea ? selectedArea.label : "TX & AZ"}
+                  <span className="sm:hidden">{whereLabel}</span>
+                  <span className="hidden sm:inline">
+                    {serviceArea ? selectedArea.label : "TX & AZ"}
+                  </span>
                 </div>
               </div>
             </button>
@@ -614,11 +624,10 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
             })()}
           </div>
 
-          {/* Divider */}
           <div className={dividerClass} aria-hidden="true" />
 
           {/* Filters Button — opens more options */}
-          <div ref={filtersBtnRef} className="relative flex-1 min-w-0 max-w-[4.75rem] sm:max-w-none">
+          <div ref={filtersBtnRef} className="relative flex-[0.8] sm:flex-1 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -638,13 +647,13 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
                 <div className={labelClass}>Filters</div>
                 <div className={valueClass}>
                   {activeFilterCount > 0 
-                    ? `${activeFilterCount} active`
+                    ? `${activeFilterCount}`
                     : "More"
                   }
                 </div>
               </div>
               {activeFilterCount > 0 && (
-                <span className={`ml-auto w-5 h-5 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 ${
+                <span className={`ml-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full text-white text-[10px] sm:text-xs font-bold flex items-center justify-center flex-shrink-0 ${
                   liquidHero ? "bg-white/30" : "bg-[var(--violet-600)]"
                 }`}>
                   {activeFilterCount}

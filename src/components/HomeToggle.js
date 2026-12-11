@@ -141,7 +141,7 @@ export default function HomeToggle({
 
       {/* Title floats over video — fixed-height slots so event switches don't jump */}
       <div className="text-center max-w-2xl mx-auto w-full">
-        <div className="h-8 flex items-center justify-center mb-7 sm:mb-8">
+        <div className="h-7 sm:h-8 flex items-center justify-center mb-4 sm:mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 text-white/90 text-xs font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--mint-500)] animate-pulse" />
             {mode === "vendors"
@@ -153,10 +153,10 @@ export default function HomeToggle({
           </div>
         </div>
 
-        <div className="min-h-[5.5rem] sm:min-h-[4.75rem] md:min-h-[5.75rem] flex items-center justify-center mb-3 px-1">
+        <div className="min-h-0 sm:min-h-[4.75rem] md:min-h-[5.75rem] flex items-center justify-center mb-2 sm:mb-3 px-1">
           <h1
             key={mode === "vendors" ? landingEvent.slug : "events"}
-            className="font-display text-3xl sm:text-4xl md:text-5xl text-white tracking-tight drop-shadow-md landing-hero-copy-fade"
+            className="font-display text-[1.7rem] leading-tight sm:text-4xl md:text-5xl text-white tracking-tight drop-shadow-md landing-hero-copy-fade"
           >
             {mode === "vendors"
               ? landingEvent.tagline
@@ -164,10 +164,10 @@ export default function HomeToggle({
           </h1>
         </div>
 
-        <div className="min-h-[2.75rem] sm:min-h-[3rem] flex items-center justify-center">
+        <div className="min-h-0 sm:min-h-[3rem] flex items-center justify-center">
           <p
             key={`sub-${mode === "vendors" ? landingEvent.slug : "events"}`}
-            className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm landing-hero-copy-fade"
+            className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm landing-hero-copy-fade px-1"
           >
             {mode === "vendors"
               ? landingEvent.slug === "all"
@@ -179,7 +179,7 @@ export default function HomeToggle({
       </div>
 
       {/* Keep event chips slot even when empty so search doesn't jump on mode change */}
-      <div className="w-full max-w-3xl mx-auto min-h-[4.75rem]">
+      <div className="w-full max-w-3xl mx-auto min-h-[3.75rem] sm:min-h-[4.75rem]">
         {mode === "vendors" && (
           <LandingEventHeroToggles
             activeEventSlug={activeEventSlug}
@@ -258,9 +258,11 @@ function EventSearchFilters({ glass = false, clay = false }) {
       : glass
         ? "bg-white/90 rounded-[var(--radius-2xl)] shadow-[0_20px_50px_rgba(0,0,0,0.35)] border border-white/70 p-2"
         : "bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] border border-[var(--gray-100)] p-2";
-  const labelClass = liquidHero ? "text-xs font-medium text-white/70" : "text-xs font-medium text-[var(--gray-500)]";
+  const labelClass = liquidHero
+    ? "text-[10px] sm:text-xs font-medium text-white/70 leading-none"
+    : "text-xs font-medium text-[var(--gray-500)]";
   const valueClass = liquidHero
-    ? "text-sm font-semibold text-white truncate drop-shadow-sm"
+    ? "text-[13px] sm:text-sm font-semibold text-white truncate drop-shadow-sm leading-tight"
     : "text-sm font-semibold text-[var(--gray-900)] truncate";
   const rowHover = liquidHero
     ? "hover:bg-white/10 focus-within:bg-white/10"
@@ -273,9 +275,9 @@ function EventSearchFilters({ glass = false, clay = false }) {
       ? "hover:bg-black/[0.04]"
       : "hover:bg-[var(--gray-50)]";
   const dividerClass = liquidHero
-    ? "w-px self-stretch bg-white/25 my-2 flex-shrink-0"
+    ? "w-px self-stretch bg-white/25 my-1.5 sm:my-2 flex-shrink-0"
     : "hidden sm:block w-px bg-[var(--gray-200)] my-2";
-  const fieldPad = liquidHero ? "px-2.5 sm:px-4 py-2 sm:py-3" : "px-4 py-3";
+  const fieldPad = liquidHero ? "px-2 sm:px-4 py-1.5 sm:py-3" : "px-4 py-3";
   const fieldRound = liquidHero ? "rounded-xl" : "rounded-[var(--radius-xl)]";
   const selectedTypeLabel =
     eventTypes.find((t) => t.slug === eventType)?.label || "More";
@@ -461,10 +463,10 @@ function EventSearchFilters({ glass = false, clay = false }) {
   return (
     <div className={shellClass}>
       <div className="flex flex-row items-center gap-0 min-w-0 overflow-visible">
-        <div className="flex-[1.6] sm:flex-[2] relative min-w-0">
+        <div className="flex-[1.35] sm:flex-[2] relative min-w-0">
           <label
             htmlFor="event-search"
-            className={`flex items-center gap-2 sm:gap-3 ${fieldPad} ${fieldRound} ${rowHover} focus-within:ring-2 focus-within:ring-white/30 transition-colors cursor-text`}
+            className={`flex items-center gap-1.5 sm:gap-3 ${fieldPad} ${fieldRound} ${rowHover} focus-within:ring-2 focus-within:ring-white/30 transition-colors cursor-text`}
           >
             {liquidHero ? (
               <div className="hidden sm:flex w-10 h-10 rounded-full items-center justify-center flex-shrink-0" aria-hidden="true">
@@ -509,7 +511,7 @@ function EventSearchFilters({ glass = false, clay = false }) {
 
         <div className={dividerClass} aria-hidden="true" />
 
-        <div className="flex-1 min-w-0 max-w-[5.5rem] sm:max-w-none">
+        <div className="flex-[0.85] sm:flex-1 min-w-0">
           <div className={`flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors`}>
             <div className="flex-1 min-w-0">
               <div className={labelClass}>When</div>
@@ -518,7 +520,7 @@ function EventSearchFilters({ glass = false, clay = false }) {
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 min={new Date().toISOString().split("T")[0]}
-                className={`w-full text-sm font-semibold bg-transparent border-none outline-none cursor-pointer ${
+                className={`w-full text-[13px] sm:text-sm font-semibold bg-transparent border-none outline-none cursor-pointer ${
                   liquidHero ? "text-white scheme-dark" : "text-[var(--gray-900)]"
                 }`}
                 style={{ fontSize: "16px" }}
@@ -529,7 +531,7 @@ function EventSearchFilters({ glass = false, clay = false }) {
 
         <div className={dividerClass} aria-hidden="true" />
 
-        <div ref={whereRef} className="relative flex-1 min-w-0 max-w-[5.25rem] sm:max-w-none">
+        <div ref={whereRef} className="relative flex-[0.9] sm:flex-1 min-w-0">
           <button
             type="button"
             onClick={openWhere}
@@ -539,7 +541,8 @@ function EventSearchFilters({ glass = false, clay = false }) {
             <div className="min-w-0 flex-1">
               <div className={labelClass}>Where</div>
               <div className={valueClass}>
-                {serviceArea ? selectedArea.label : "TX & AZ"}
+                <span className="sm:hidden">{serviceArea ? selectedArea.label : "TX·AZ"}</span>
+                <span className="hidden sm:inline">{serviceArea ? selectedArea.label : "TX & AZ"}</span>
               </div>
             </div>
           </button>
@@ -551,7 +554,7 @@ function EventSearchFilters({ glass = false, clay = false }) {
 
         <div className={dividerClass} aria-hidden="true" />
 
-        <div ref={filtersBtnRef} className="relative flex-1 min-w-0 max-w-[4.75rem] sm:max-w-none">
+        <div ref={filtersBtnRef} className="relative flex-[0.8] sm:flex-1 min-w-0">
           <button
             type="button"
             onClick={openFilters}
