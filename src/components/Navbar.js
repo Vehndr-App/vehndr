@@ -214,20 +214,12 @@ export default function Navbar() {
               ) : (
                 <div className="p-4 border-b border-[var(--gray-100)] bg-[linear-gradient(165deg,#ffffff_0%,#e0f2fe_45%,#ffe3f2_100%)]">
                   <p className="text-sm text-[var(--gray-600)] mb-3">Sign in to access all features</p>
-                  <div className="flex gap-2">
-                    <Link 
-                      href="/login" 
-                      className="clay-btn flex-1 !h-11 flex items-center justify-center text-sm font-semibold !rounded-[14px]"
-                    >
-                      <span className="relative z-[1]">Sign In</span>
-                    </Link>
-                    <Link 
-                      href="/register" 
-                      className="clay-search-submit flex-1 !h-11 flex items-center justify-center text-sm font-semibold !rounded-[14px] !px-0"
-                    >
-                      <span className="relative z-[1]">Sign Up</span>
-                    </Link>
-                  </div>
+                  <Link
+                    href="/login"
+                    className="clay-btn w-full !h-11 flex items-center justify-center text-sm font-semibold !rounded-[14px]"
+                  >
+                    <span className="relative z-[1]">Login</span>
+                  </Link>
                 </div>
               )}
 
@@ -266,6 +258,38 @@ export default function Navbar() {
                       active={pathname === '/support'}
                     >
                       Support
+                    </MenuLink>
+                  </>
+                ) : !user ? (
+                  <>
+                    <MenuLink
+                      href="/"
+                      emoji="🔎"
+                      active={pathname === '/'}
+                    >
+                      Explore
+                    </MenuLink>
+                    <MenuLink
+                      href="/cart"
+                      emoji="🛒"
+                      active={pathname === '/cart'}
+                      badge={totalItems > 0 ? totalItems : null}
+                    >
+                      Cart
+                    </MenuLink>
+                    <MenuLink
+                      href="/favorites"
+                      emoji="❤️"
+                      active={pathname === '/favorites'}
+                    >
+                      Saved
+                    </MenuLink>
+                    <MenuLink
+                      href="/login"
+                      emoji="👤"
+                      active={pathname === '/login'}
+                    >
+                      Login
                     </MenuLink>
                   </>
                 ) : (

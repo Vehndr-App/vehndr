@@ -49,7 +49,7 @@ export default function ClientShell({ children }) {
           <main
             id="main-content"
             tabIndex={-1}
-            className={isMessages ? "" : "min-h-screen pb-20"}
+            className={isMessages ? "" : "min-h-screen pb-16"}
           >
             {children}
           </main>

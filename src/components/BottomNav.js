@@ -90,14 +90,24 @@ export default function BottomNav() {
         { id: 'profile', href: '/profile', label: 'Profile', icon: ProfileIcon },
       ];
     }
+
+    // Not signed in — keep the landing experience simple
+    if (!user) {
+      return [
+        { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
+        { id: 'cart', href: '/cart', label: 'Cart', icon: CartIcon, badge: totalItems > 0 ? totalItems : null },
+        { id: 'favorites', href: '/favorites', label: 'Saved', icon: FavoritesIcon, badge: favoritesCount > 0 ? favoritesCount : null },
+        { id: 'login', href: '/login', label: 'Login', icon: ProfileIcon },
+      ];
+    }
     
-    // Default: customer/attendee
+    // Signed-in customer/attendee
     return [
       { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
       { id: 'buyer-dashboard', href: '/buyer-dashboard', label: 'Dashboard', icon: BuyerDashboardIcon },
       { id: 'cart', href: '/cart', label: 'Cart', icon: CartIcon, badge: totalItems > 0 ? totalItems : null },
       { id: 'favorites', href: '/favorites', label: 'Saved', icon: FavoritesIcon, badge: favoritesCount > 0 ? favoritesCount : null },
-      { id: 'profile', href: user ? '/profile' : '/login', label: user ? 'Profile' : 'Login', icon: ProfileIcon },
+      { id: 'profile', href: '/profile', label: 'Profile', icon: ProfileIcon },
     ];
   };
 
@@ -140,48 +150,46 @@ export default function BottomNav() {
     (pathname === "/" ? navItems[0]?.id : null);
 
   return (
-    <>
-      <nav
-        className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[var(--gray-200)] safe-area-bottom"
-        aria-label="Primary"
-      >
-        <div className="flex items-center justify-around h-16 max-w-lg mx-auto">
-          {navItems.map((item) => {
-            const isActive = item.id === activeId;
-            const Icon = item.icon;
-            
-            return (
-              <Link
-                key={item.id || item.href}
-                href={item.href}
-                aria-current={isActive ? "page" : undefined}
-                aria-label={item.badge ? `${item.label}, ${item.badge} new` : item.label}
-                className={`flex flex-col items-center justify-center gap-1 px-3 py-2 min-w-[64px] transition-colors relative focus-visible:outline-offset-[-2px] ${
-                  isActive 
-                    ? 'text-[var(--violet-600)]' 
-                    : 'text-black hover:text-black'
-                }`}
-              >
-                <div className="relative">
-                  <Icon filled={isActive} />
-                  {item.badge && (
-                    <span className="absolute -top-1 -right-2 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-[var(--coral-500)] text-white text-[10px] font-bold px-1">
-                      {item.badge > 9 ? '9+' : item.badge}
-                    </span>
-                  )}
-                </div>
-                <span className={`text-[10px] font-medium ${isActive ? 'font-semibold' : ''}`}>
-                  {item.label}
+    <nav
+      className="fixed bottom-0 left-0 right-0 z-40 flex items-end justify-around pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      aria-label="Primary"
+      style={{
+        // Exact Partiful fade: clear at top → 80% white mid → solid white at bottom (no blur, no rounded corners)
+        background:
+          "linear-gradient(rgba(0,0,0,0) 0%, rgba(255,255,255,0.8) 60%, rgb(255,255,255) 100%)",
+      }}
+    >
+      {navItems.map((item) => {
+        const isActive = item.id === activeId;
+        const Icon = item.icon;
+
+        return (
+          <Link
+            key={item.id || item.href}
+            href={item.href}
+            aria-current={isActive ? "page" : undefined}
+            aria-label={item.badge ? `${item.label}, ${item.badge} new` : item.label}
+            className={`flex h-12 flex-1 flex-col items-center justify-center gap-0.5 transition-colors relative focus-visible:outline-offset-[-2px] ${
+              isActive
+                ? "text-[var(--violet-600)]"
+                : "text-black hover:text-black"
+            }`}
+          >
+            <div className="relative">
+              <Icon filled={isActive} />
+              {item.badge && (
+                <span className="absolute -top-1 -right-2 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-[var(--coral-500)] text-white text-[10px] font-bold px-1">
+                  {item.badge > 9 ? "9+" : item.badge}
                 </span>
-                {isActive && (
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-[var(--violet-600)] rounded-full" />
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-    </>
+              )}
+            </div>
+            <span className={`text-[9px] font-medium leading-none ${isActive ? "font-semibold" : ""}`}>
+              {item.label}
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
