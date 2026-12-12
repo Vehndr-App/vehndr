@@ -2044,6 +2044,25 @@ body:has(.clay-disco-float--all) footer a:hover {
   padding: 0.05rem 0.5rem 0.05rem 0.05rem;
 }
 
+/* Match hero centering */
+.clay-home-experiment .clay-scroll-row--chips-center {
+  justify-content: safe center;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+/* Desktop website: wrap + center under the hero (no left-heavy scroll row) */
+@media (min-width: 640px) {
+  .clay-home-experiment .clay-scroll-row--chips-center {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+    row-gap: 0.65rem;
+    column-gap: 0.85rem;
+    padding: 0.15rem 0.25rem 0.35rem;
+  }
+}
+
 .clay-home-experiment .clay-scroll-row::-webkit-scrollbar {
   display: none;
 }

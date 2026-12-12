@@ -248,12 +248,20 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
       key={event.slug}
     >
       <div
-        className={`mx-auto max-w-6xl px-4 sm:px-6 ${
-          clayPreview ? "pt-1.5 pb-2 sm:pt-2 sm:pb-2" : "pt-2.5 pb-3 sm:pt-3 sm:pb-3"
+        className={`mx-auto px-4 sm:px-6 ${
+          clayPreview
+            ? "max-w-5xl pt-1.5 pb-2 sm:pt-2 sm:pb-2"
+            : "max-w-6xl pt-2.5 pb-3 sm:pt-3 sm:pb-3"
         }`}
       >
-        <div className={`flex items-center justify-between gap-3 ${clayPreview ? "mb-1" : "mb-2"}`}>
-          <div className="min-w-0">
+        <div
+          className={`flex items-center gap-3 ${
+            clayPreview
+              ? "mb-1 flex-col text-center justify-center"
+              : "mb-2 justify-between"
+          }`}
+        >
+          <div className={`min-w-0 ${clayPreview ? "w-full" : ""}`}>
             <p
               className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${
                 clayPreview ? "clay-browse-eyebrow" : "text-[var(--gray-400)]"
@@ -289,7 +297,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
         <div
           className={
             clayPreview
-              ? "clay-scroll-row clay-scroll-row--chips gap-1.5 sm:gap-2"
+              ? "clay-scroll-row clay-scroll-row--chips clay-scroll-row--chips-center gap-1.5 sm:gap-2"
               : "scroll-horizontal scrollbar-hide gap-2.5 sm:gap-3 pb-0.5"
           }
         >
