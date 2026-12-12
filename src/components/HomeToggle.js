@@ -84,64 +84,63 @@ export default function HomeToggle({
   };
 
   return (
-    <div className="flex flex-col items-center gap-3 sm:gap-3.5">
-      {/* Mode toggle floats over video */}
-      <div
-        className={`inline-flex rounded-full ${
-          clayPreview
-            ? "clay-mode-toggle"
-            : "p-1.5 border bg-black/30 backdrop-blur-md border-white/20 shadow-lg"
-        }`}
-      >
-        <button
-          onClick={() => handleModeChange("vendors")}
-          className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 ${
+    <div className="flex flex-col items-center flex-1 w-full min-h-0 gap-3 sm:gap-3.5">
+      {/* Top: mode + trust badge stay near the nav */}
+      <div className="flex flex-col items-center gap-2.5 sm:gap-3 w-full">
+        <div
+          className={`inline-flex rounded-full ${
             clayPreview
-              ? mode === "vendors"
-                ? "clay-mode-toggle-active"
-                : "clay-mode-toggle-idle"
-              : mode === "vendors"
-                ? "bg-white text-[var(--gray-900)] shadow-lg"
-                : "text-white/85 hover:text-white hover:bg-white/10"
+              ? "clay-mode-toggle"
+              : "p-1.5 border bg-black/30 backdrop-blur-md border-white/20 shadow-lg"
           }`}
         >
-          <span className="relative z-[1] flex items-center gap-2">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-              <polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-            Vendors
-          </span>
-        </button>
-        {canSeeEvents && (
           <button
-            onClick={() => handleModeChange("events")}
+            onClick={() => handleModeChange("vendors")}
             className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 ${
               clayPreview
-                ? mode === "events"
+                ? mode === "vendors"
                   ? "clay-mode-toggle-active"
                   : "clay-mode-toggle-idle"
-                : mode === "events"
+                : mode === "vendors"
                   ? "bg-white text-[var(--gray-900)] shadow-lg"
                   : "text-white/85 hover:text-white hover:bg-white/10"
             }`}
           >
             <span className="relative z-[1] flex items-center gap-2">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
               </svg>
-              Events
+              Vendors
             </span>
           </button>
-        )}
-      </div>
+          {canSeeEvents && (
+            <button
+              onClick={() => handleModeChange("events")}
+              className={`px-6 py-2.5 rounded-full text-sm font-semibold transition-all duration-300 ${
+                clayPreview
+                  ? mode === "events"
+                    ? "clay-mode-toggle-active"
+                    : "clay-mode-toggle-idle"
+                  : mode === "events"
+                    ? "bg-white text-[var(--gray-900)] shadow-lg"
+                    : "text-white/85 hover:text-white hover:bg-white/10"
+              }`}
+            >
+              <span className="relative z-[1] flex items-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                Events
+              </span>
+            </button>
+          )}
+        </div>
 
-      {/* Title floats over video — fixed-height slots so event switches don't jump */}
-      <div className="text-center max-w-2xl mx-auto w-full">
-        <div className="h-7 sm:h-8 flex items-center justify-center mb-4 sm:mb-8">
+        <div className="h-7 sm:h-8 flex items-center justify-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 text-white/90 text-xs font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--mint-500)] animate-pulse" />
             {mode === "vendors"
@@ -152,54 +151,60 @@ export default function HomeToggle({
               : "Live at 50+ events"}
           </div>
         </div>
-
-        <div className="min-h-0 sm:min-h-[4.75rem] md:min-h-[5.75rem] flex items-center justify-center mb-2 sm:mb-3 px-1">
-          <h1
-            key={mode === "vendors" ? landingEvent.slug : "events"}
-            className="font-display text-[1.7rem] leading-tight sm:text-4xl md:text-5xl text-white tracking-tight drop-shadow-md landing-hero-copy-fade"
-          >
-            {mode === "vendors"
-              ? landingEvent.tagline
-              : "Discover amazing events"}
-          </h1>
-        </div>
-
-        <div className="min-h-0 sm:min-h-[3rem] flex items-center justify-center">
-          <p
-            key={`sub-${mode === "vendors" ? landingEvent.slug : "events"}`}
-            className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm landing-hero-copy-fade px-1"
-          >
-            {mode === "vendors"
-              ? landingEvent.slug === "all"
-                ? "Makers, creatives & event vendors — all in one place."
-                : "Pick your event type, then choose the vendors you need."
-              : "Find events near you, RSVP, and connect with event organizers and vendors."}
-          </p>
-        </div>
       </div>
 
-      {/* Keep event chips slot even when empty so search doesn't jump on mode change */}
-      <div className="w-full max-w-3xl mx-auto min-h-[3.75rem] sm:min-h-[4.75rem]">
-        {mode === "vendors" && (
-          <LandingEventHeroToggles
-            activeEventSlug={activeEventSlug}
-            clayPreview={clayPreview}
-          />
-        )}
-      </div>
+      {/*
+        Lower cluster sits near Browse by type so the empty video band
+        becomes breathing room under the trust badge instead.
+      */}
+      <div className="mt-auto flex flex-col items-center gap-3 sm:gap-3.5 w-full pt-5 sm:pt-8">
+        <div className="text-center max-w-2xl mx-auto w-full">
+          <div className="min-h-0 sm:min-h-[4.75rem] md:min-h-[5.75rem] flex items-center justify-center mb-2 sm:mb-3 px-1">
+            <h1
+              key={mode === "vendors" ? landingEvent.slug : "events"}
+              className="font-display text-[1.7rem] leading-tight sm:text-4xl md:text-5xl text-white tracking-tight drop-shadow-md landing-hero-copy-fade"
+            >
+              {mode === "vendors"
+                ? landingEvent.tagline
+                : "Discover amazing events"}
+            </h1>
+          </div>
 
-      {/* Search card floats over video */}
-      <div className="w-full max-w-5xl mx-auto">
-        {mode === "vendors" ? (
-          <SearchFilters
-            categories={categories}
-            glass
-            clay={clayPreview}
-            eventType={activeEventSlug}
-          />
-        ) : (
-          <EventSearchFilters glass clay={clayPreview} />
-        )}
+          <div className="min-h-0 sm:min-h-[3rem] flex items-center justify-center">
+            <p
+              key={`sub-${mode === "vendors" ? landingEvent.slug : "events"}`}
+              className="text-white/85 text-sm sm:text-base max-w-lg mx-auto drop-shadow-sm landing-hero-copy-fade px-1"
+            >
+              {mode === "vendors"
+                ? landingEvent.slug === "all"
+                  ? "Makers, creatives & event vendors — all in one place."
+                  : "Pick your event type, then choose the vendors you need."
+                : "Find events near you, RSVP, and connect with event organizers and vendors."}
+            </p>
+          </div>
+        </div>
+
+        <div className="w-full max-w-3xl mx-auto min-h-[3.75rem] sm:min-h-[4.75rem]">
+          {mode === "vendors" && (
+            <LandingEventHeroToggles
+              activeEventSlug={activeEventSlug}
+              clayPreview={clayPreview}
+            />
+          )}
+        </div>
+
+        <div className="w-full max-w-5xl mx-auto">
+          {mode === "vendors" ? (
+            <SearchFilters
+              categories={categories}
+              glass
+              clay={clayPreview}
+              eventType={activeEventSlug}
+            />
+          ) : (
+            <EventSearchFilters glass clay={clayPreview} />
+          )}
+        </div>
       </div>
     </div>
   );

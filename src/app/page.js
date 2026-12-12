@@ -173,7 +173,7 @@ export default async function Home({ searchParams }) {
 
       {/* Hero: vendors fold fills the first screen; Events keeps prior height */}
       <section
-        className={`relative flex items-start clay-hero-underlap ${
+        className={`relative flex flex-col clay-hero-underlap ${
           mode === "vendors"
             ? "clay-hero-fold"
             : "min-h-0 sm:min-h-[70vh]"
@@ -182,7 +182,7 @@ export default async function Home({ searchParams }) {
         {mode === "vendors" ? (
           <Suspense fallback={null}>
             <LandingEventNavProvider eventSlug={landingEventSlug}>
-              <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-4 sm:pt-6 pb-4 sm:pb-10">
+              <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-6 sm:pt-8 pb-6 sm:pb-8 flex-1 flex flex-col min-h-0">
                 <HomeToggle
                   categories={allCategories}
                   initialMode={mode}
@@ -202,7 +202,7 @@ export default async function Home({ searchParams }) {
                 overlayOpacity={0.5}
               />
             </div>
-            <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-4 sm:pt-6 pb-6 sm:pb-14">
+            <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-4 sm:pt-6 pb-6 sm:pb-14 flex-1 flex flex-col min-h-0">
               <Suspense fallback={null}>
                 <HomeToggle
                   categories={allCategories}

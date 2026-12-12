@@ -1178,6 +1178,18 @@ html[data-clay-hero] .clay-hero-underlap {
   backdrop-filter: blur(16px) saturate(1.25);
   -webkit-backdrop-filter: blur(16px) saturate(1.25);
   border-bottom: 1px solid rgba(255, 255, 255, 0.45) !important;
+  /* Keep the strip stable while scrolling (esp. iOS + fixed disco) */
+  transform: translateZ(0);
+  overflow: hidden;
+}
+
+/* Phone: more opaque strip, less blur thrash over the disco layer */
+@media (max-width: 639px) {
+  .clay-home-experiment .clay-browse-frost {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 /* Readable titles on the frost strip (dark text) */
@@ -2044,19 +2056,25 @@ body:has(.clay-disco-float--all) footer a:hover {
   padding: 0.05rem 0.5rem 0.05rem 0.05rem;
 }
 
-/* Match hero centering */
+/*
+  Mobile: keep chips left-aligned for a stable horizontal scroll.
+  (justify-content: safe center + overflow scroll jumps around on iOS.)
+  Desktop: wrap + center under the hero.
+*/
 .clay-home-experiment .clay-scroll-row--chips-center {
-  justify-content: safe center;
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
+  justify-content: flex-start;
+  padding-left: 0.75rem;
+  padding-right: 1.25rem;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
-/* Desktop website: wrap + center under the hero (no left-heavy scroll row) */
 @media (min-width: 640px) {
   .clay-home-experiment .clay-scroll-row--chips-center {
     flex-wrap: wrap;
     justify-content: center;
     overflow-x: visible;
+    scroll-snap-type: none;
     row-gap: 0.65rem;
     column-gap: 0.85rem;
     padding: 0.15rem 0.25rem 0.35rem;

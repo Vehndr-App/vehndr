@@ -240,11 +240,11 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
 
   return (
     <section
-      className={`landing-panel-fade ${
+      className={
         clayPreview
           ? "clay-browse-frost"
-          : "sticky top-14 z-40 border-b border-[var(--gray-100)] bg-white/95 backdrop-blur-xl"
-      }`}
+          : "landing-panel-fade sticky top-14 z-40 border-b border-[var(--gray-100)] bg-white/95 backdrop-blur-xl"
+      }
       key={event.slug}
     >
       <div
@@ -315,7 +315,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
                 aria-pressed={selected}
                 className={`group flex flex-col items-center snap-start focus-visible:outline-offset-2 ${
                   clayPreview
-                    ? "gap-0.5 min-w-[44px] sm:min-w-[52px]"
+                    ? "gap-0.5 min-w-[44px] sm:min-w-[52px] shrink-0"
                     : "gap-1 min-w-[52px] sm:min-w-[72px]"
                 }`}
               >
