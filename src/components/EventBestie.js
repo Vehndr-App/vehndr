@@ -73,7 +73,7 @@ export default function EventBestie() {
     setMascotSettled(readMascotSettled());
   }, []);
 
-  // Hide bubble when running as native app (iOS/Android via Capacitor)
+  // Detect Capacitor so chat can use full-screen + keyboard-safe layout on native
   useEffect(() => {
     setIsNativePlatform(Capacitor.isNativePlatform());
   }, []);
@@ -245,10 +245,11 @@ export default function EventBestie() {
     return recs;
   };
 
-  // On native (iOS/Android) we hide the launcher but still show the panel when opened (e.g. from support page)
+  // Wait until we know web vs native (avoids a flash of wrong chat layout)
   if (isNativePlatform === null) return null;
 
-  const showLauncher = !isNativePlatform;
+  // Show the floating mascot on website and in the phone app
+  const showLauncher = true;
   const mascotMood = isLoading ? "thinking" : isOpen ? "responding" : "idle";
 
   function settleMascot() {

@@ -66,7 +66,7 @@ export default function VehndrMascotLauncher({
 
   return (
     <div
-      className={`fixed bottom-[3.85rem] sm:bottom-16 right-3 sm:right-4 z-[60] flex flex-col items-end gap-1 ${className}`}
+      className={`fixed bottom-[calc(3.85rem+env(safe-area-inset-bottom,0px))] sm:bottom-16 right-3 sm:right-4 z-[60] flex flex-col items-end gap-1 ${className}`}
     >
       {showBubble && (
         <div
