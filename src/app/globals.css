@@ -1508,6 +1508,52 @@ body:has(.clay-disco-float[data-landing-event="festivals"]) footer a:hover {
   color: #ffffff !important;
 }
 
+/* Birthdays: white field + airy brand-color balloon scatter (still) */
+.clay-home-experiment .clay-disco-float[data-landing-event="birthday-parties"] .clay-disco-float-bg {
+  background-color: #ffffff;
+  background-image:
+    url("/landing/birthdays-balloon-pink.png"),
+    url("/landing/birthdays-balloon-purple.png"),
+    url("/landing/birthdays-balloon-blue.png"),
+    url("/landing/birthdays-balloon-gold.png"),
+    url("/landing/birthdays-balloon-pink.png"),
+    url("/landing/birthdays-balloon-blue.png"),
+    url("/landing/birthdays-balloon-purple.png"),
+    url("/landing/birthdays-balloon-gold.png"),
+    url("/landing/birthdays-balloon-pink.png"),
+    url("/landing/birthdays-balloon-purple.png"),
+    url("/landing/birthdays-balloon-blue.png"),
+    url("/landing/birthdays-balloon-gold.png");
+  background-repeat: no-repeat;
+  background-size:
+    48px,
+    36px,
+    42px,
+    32px,
+    40px,
+    28px,
+    44px,
+    34px,
+    30px,
+    38px,
+    26px,
+    36px;
+  background-position:
+    6% 8%,
+    48% 4%,
+    82% 12%,
+    22% 28%,
+    68% 32%,
+    92% 48%,
+    10% 52%,
+    40% 58%,
+    78% 68%,
+    28% 82%,
+    58% 88%,
+    88% 78%;
+  opacity: 0.9;
+}
+
 /* Keep hero video above the disco section */
 .clay-home-experiment .clay-hero-underlap {
   position: relative;
