@@ -9,6 +9,9 @@ import {
   LandingEventNavProvider,
   LandingVendorTypeChips,
 } from "../components/LandingEventBrowse";
+import CategoryFilterLink, {
+  RestoreCategoryScrollAnchor,
+} from "../components/CategoryFilterLink";
 import ClayHomeChrome from "../components/ClayHomeChrome";
 import UserTypePopup from "../components/UserTypePopup";
 import VendorRatingBadge from "../components/VendorRatingBadge";
@@ -30,6 +33,16 @@ import {
 } from "../constants/categories";
 import { getStorefrontPath } from "../utils/storefrontLinks";
 import { vendorMatchesServiceArea } from "../constants/serviceAreas";
+
+/** Shareable home browse URL (stays on disco/glass landing). */
+function buildHomeVendorsHref({ eventSlug, categorySlugValue, search }) {
+  const params = new URLSearchParams();
+  params.set("mode", "vendors");
+  params.set("event_type", eventSlug || DEFAULT_LANDING_EVENT_SLUG);
+  if (categorySlugValue) params.set("category", categorySlugValue);
+  if (search) params.set("search", search);
+  return `/?${params.toString()}`;
+}
 
 // Fetch events function
 async function listEvents(params = {}) {
@@ -294,32 +307,57 @@ export default async function Home({ searchParams }) {
                     {vendors.length} vendor{vendors.length !== 1 ? "s" : ""} {search ? "found" : "available"}
                   </p>
                 </div>
-                <Link
-                  href={`/vendors?event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
-                  className="text-xs sm:text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] flex-shrink-0"
-                >
-                  View all →
-                </Link>
               </div>
             </div>
           )}
 
-          {/* Vendors grouped only by locked vendor types for this event */}
-          <div key={search || landingEventSlug} className="space-y-5 sm:space-y-8">
+          <RestoreCategoryScrollAnchor watchKey={category || search || "all"} />
+
+          {/* Vendors grouped only by locked vendor types for this event.
+              Keep the same list key when only category changes so the page
+              doesn’t jump/remount — filter expands in place. */}
+          <div key={search || landingEventSlug || "browse"} className="space-y-5 sm:space-y-8">
             {landingSections.length > 0 ? (
-              landingSections.map((section) => (
-                <CategorySection
-                  key={section.slug}
-                  category={section.label}
-                  vendors={section.vendors}
-                  eventTypeSlug={search || isAllLanding ? null : landingEventSlug}
-                  moreHref={
-                    search
-                      ? `/vendors?search=${encodeURIComponent(search)}`
-                      : undefined
-                  }
-                />
-              ))
+              landingSections.map((section) => {
+                // Keyword search is already a flat results list — expand in place, no category hop.
+                if (search) {
+                  return (
+                    <CategorySection
+                      key={section.slug}
+                      category={section.label}
+                      categoryKey={section.slug}
+                      vendors={section.vendors}
+                      expanded
+                    />
+                  );
+                }
+
+                const isExpanded = Boolean(
+                  categoryFilters.length > 0 &&
+                    categoryFilters.some(
+                      (filter) =>
+                        categorySlug(filter) === section.slug ||
+                        normalizeVendorCategory(filter) === section.label
+                    )
+                );
+
+                return (
+                  <CategorySection
+                    key={section.slug}
+                    category={section.label}
+                    categoryKey={section.slug}
+                    vendors={section.vendors}
+                    expanded={isExpanded}
+                    filterHref={buildHomeVendorsHref({
+                      eventSlug: landingEventSlug,
+                      categorySlugValue: section.slug,
+                    })}
+                    clearHref={buildHomeVendorsHref({
+                      eventSlug: landingEventSlug,
+                    })}
+                  />
+                );
+              })
             ) : (
               <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <EmptyState
@@ -455,33 +493,70 @@ function FilterBadge({ label, href }) {
   );
 }
 
-function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefProp }) {
-  const moreHref =
-    moreHrefProp ||
-    (eventTypeSlug
-      ? `/vendors?event_type=${encodeURIComponent(eventTypeSlug)}&category=${encodeURIComponent(category)}`
-      : `/vendors?category=${encodeURIComponent(category)}`);
-  // Keep the row swipeable — show a generous preview, “View all” for the rest
-  const previewVendors = vendors.slice(0, 12);
+function CategorySection({
+  category,
+  categoryKey,
+  vendors,
+  expanded = false,
+  filterHref,
+  clearHref,
+}) {
+  // Collapsed: swipeable preview. Expanded (filtered): full grid on home.
+  const previewVendors = expanded ? vendors : vendors.slice(0, 12);
+  const countLabel = `${vendors.length} vendor${vendors.length !== 1 ? "s" : ""}`;
+  const canFilter = Boolean(filterHref);
+  const sectionId = categoryKey ? `landing-cat-${categoryKey}` : undefined;
 
   return (
-    <section className="mx-auto max-w-6xl">
-      <div className="flex items-center justify-between mb-2 px-4 sm:px-6">
-        <h3 className="text-sm sm:text-base font-semibold text-[var(--gray-900)]">
-          {category}
-        </h3>
-        <Link
-          href={moreHref}
-          className="flex items-center gap-1 text-xs sm:text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
-        >
-          {vendors.length} vendors
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="9 18 15 12 9 6"/>
-          </svg>
-        </Link>
+    <section id={sectionId} className="mx-auto max-w-6xl">
+      <div className="flex items-center justify-between gap-3 mb-2 px-4 sm:px-6">
+        {expanded || !canFilter ? (
+          <h3 className="text-sm sm:text-base font-semibold text-[var(--gray-900)]">
+            {category}
+          </h3>
+        ) : (
+          <CategoryFilterLink
+            href={filterHref}
+            sectionId={sectionId}
+            className="text-sm sm:text-base font-semibold text-[var(--gray-900)] hover:text-[var(--violet-600)] transition-colors"
+          >
+            {category}
+          </CategoryFilterLink>
+        )}
+        {expanded ? (
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <span className="text-xs sm:text-sm text-[var(--gray-500)]">{countLabel}</span>
+            {clearHref ? (
+              <CategoryFilterLink
+                href={clearHref}
+                sectionId={sectionId}
+                className="text-xs sm:text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+              >
+                Show all types
+              </CategoryFilterLink>
+            ) : null}
+          </div>
+        ) : canFilter ? (
+          <CategoryFilterLink
+            href={filterHref}
+            sectionId={sectionId}
+            className="flex items-center gap-1 text-xs sm:text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+          >
+            {countLabel}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </CategoryFilterLink>
+        ) : (
+          <span className="text-xs sm:text-sm text-[var(--gray-500)]">{countLabel}</span>
+        )}
       </div>
       <div
-        className="clay-scroll-row scrollbar-hide gap-2.5 sm:gap-4 px-4 sm:px-6"
+        className={
+          expanded
+            ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-4 px-4 sm:px-6"
+            : "clay-scroll-row scrollbar-hide gap-2.5 sm:gap-4 px-4 sm:px-6"
+        }
         role="list"
         aria-label={`${category} vendors`}
       >
@@ -489,7 +564,11 @@ function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefP
           <div
             key={vendor.id}
             role="listitem"
-            className="w-[42vw] max-w-[180px] sm:w-[160px] md:w-[180px] flex-shrink-0 snap-start"
+            className={
+              expanded
+                ? "min-w-0"
+                : "w-[42vw] max-w-[180px] sm:w-[160px] md:w-[180px] flex-shrink-0 snap-start"
+            }
           >
             <VendorCard vendor={vendor} index={index} />
           </div>
