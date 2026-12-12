@@ -1461,37 +1461,10 @@ body:has(.clay-disco-float--all) footer a:hover {
   will-change: transform;
 }
 
-/* Hover / selected — temporary logo candy colors (blue → purple → pink → gold) */
-.clay-home-experiment .clay-chip-glass:hover,
+/* Selected chip — candy ring only while the URL filter is actually on */
+.clay-home-experiment a[data-selected="true"] .clay-chip-glass,
 .clay-home-experiment a[aria-pressed="true"] .clay-chip-glass {
   border: 2px solid transparent !important;
-  background:
-    linear-gradient(
-      165deg,
-      rgba(255, 255, 255, 0.42) 0%,
-      rgba(255, 255, 255, 0.14) 45%,
-      rgba(255, 255, 255, 0.22) 100%
-    ) padding-box,
-    conic-gradient(
-      from 200deg,
-      #2AA9FF 0%,
-      #8B6CF7 28%,
-      #FF4BB1 58%,
-      #FFC24B 82%,
-      #2AA9FF 100%
-    ) border-box !important;
-  box-shadow:
-    0 10px 24px rgba(42, 169, 255, 0.28),
-    0 6px 16px rgba(255, 75, 177, 0.2),
-    0 4px 12px rgba(255, 194, 75, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
-}
-
-.clay-home-experiment .clay-chip-glass:hover {
-  transform: scale(1.14);
-}
-
-.clay-home-experiment a[aria-pressed="true"] .clay-chip-glass {
   transform: scale(1.03);
   background:
     linear-gradient(
@@ -1508,10 +1481,44 @@ body:has(.clay-disco-float--all) footer a:hover {
       #FFC24B 82%,
       #2AA9FF 100%
     ) border-box !important;
+  box-shadow:
+    0 10px 24px rgba(42, 169, 255, 0.28),
+    0 6px 16px rgba(255, 75, 177, 0.2),
+    0 4px 12px rgba(255, 194, 75, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
 }
 
-.clay-home-experiment a[aria-pressed="true"] .clay-chip-glass:hover {
-  transform: scale(1.14);
+/* Real mouse hover only — phones were keeping :hover stuck after tap-to-clear */
+@media (hover: hover) and (pointer: fine) {
+  .clay-home-experiment .clay-chip-glass:hover {
+    border: 2px solid transparent !important;
+    transform: scale(1.14);
+    background:
+      linear-gradient(
+        165deg,
+        rgba(255, 255, 255, 0.42) 0%,
+        rgba(255, 255, 255, 0.14) 45%,
+        rgba(255, 255, 255, 0.22) 100%
+      ) padding-box,
+      conic-gradient(
+        from 200deg,
+        #2AA9FF 0%,
+        #8B6CF7 28%,
+        #FF4BB1 58%,
+        #FFC24B 82%,
+        #2AA9FF 100%
+      ) border-box !important;
+    box-shadow:
+      0 10px 24px rgba(42, 169, 255, 0.28),
+      0 6px 16px rgba(255, 75, 177, 0.2),
+      0 4px 12px rgba(255, 194, 75, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  }
+
+  .clay-home-experiment a[data-selected="true"] .clay-chip-glass:hover,
+  .clay-home-experiment a[aria-pressed="true"] .clay-chip-glass:hover {
+    transform: scale(1.14);
+  }
 }
 
 /* Clay text fields (sign-in / forms) */

@@ -236,7 +236,16 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
   const searchParams = useSearchParams();
   const event = getLandingEventBrowse(activeEventSlug);
   const vendorTypes = getLandingVendorTypes(event.slug);
-  const activeCatSlug = activeCategory ? categorySlug(activeCategory) : "";
+  // Prefer the live URL so highlight clears as soon as tap-to-clear updates it
+  const categoryFromUrl = searchParams.get("category") || activeCategory || "";
+  const activeCatSlug = categoryFromUrl ? categorySlug(categoryFromUrl) : "";
+
+  const clearChipHover = () => {
+    // Drop sticky :hover / focus after tap-to-clear on touch devices
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  };
 
   return (
     <section
@@ -284,6 +293,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
             <Link
               href={buildVendorsHref({ eventSlug: event.slug, searchParams })}
               scroll={false}
+              onClick={clearChipHover}
               className="text-xs sm:text-sm font-medium flex-shrink-0 underline-offset-2 hover:underline text-[var(--gray-600)] hover:text-[var(--gray-900)]"
             >
               Show all
@@ -310,6 +320,8 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
                 })}
                 scroll={false}
                 aria-pressed={selected}
+                data-selected={selected ? "true" : "false"}
+                onClick={clearChipHover}
                 className={`group flex flex-col items-center snap-start focus-visible:outline-offset-2 ${
                   clayPreview
                     ? "gap-0.5 min-w-[44px] sm:min-w-[52px] shrink-0"
