@@ -83,7 +83,7 @@ export default function Navbar() {
   return (
     <>
       <header
-        className={`w-full bg-white/95 backdrop-blur-xl fixed left-0 right-0 ${isImpersonating ? 'top-10' : 'top-0'} z-50 border-b border-[var(--gray-100)]`}
+        className={`w-full bg-white/95 backdrop-blur-xl fixed inset-x-0 ${isImpersonating ? 'top-10' : 'top-0'} z-50 border-b border-[var(--gray-100)]`}
         role="banner"
       >
         <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-4">
@@ -435,7 +435,11 @@ export default function Navbar() {
         </div>
       </header>
       {/* Fixed header is out of document flow — keep layout height so content isn't covered */}
-      <div className="h-14" aria-hidden="true" />
+      <div
+        className="h-14"
+        style={{ height: "calc(3.5rem + env(safe-area-inset-top, 0px))" }}
+        aria-hidden="true"
+      />
     </>
   );
 }
