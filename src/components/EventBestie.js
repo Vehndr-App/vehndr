@@ -53,7 +53,7 @@ export default function EventBestie() {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: "Hey bestie! 💜 I'm your Event Bestie! I can help you find the perfect vendors, plan amazing events, or take a quick vibe quiz to get personalized recommendations. What can I help you with today?",
+      content: "Hey bestie! 💜 I'm Vehndi, your Event Bestie! I can help you find the perfect vendors, plan amazing events, or take a quick vibe quiz to get personalized recommendations. What can I help you with today?",
     },
   ]);
   const [input, setInput] = useState("");
@@ -277,20 +277,16 @@ export default function EventBestie() {
         />
       )}
 
-      {/* Chat Panel - full-screen on native (positioned to visual viewport so keyboard doesn't push page), card on web */}
+      {/* Chat Panel - full-screen on native (visual viewport + keyboard-safe), glass card on web */}
       <div
         className={
           isNativePlatform
-            ? `fixed z-[60] flex flex-col bg-white transition-all duration-300 ${
+            ? `vehndr-glass-panel vehndr-glass-panel--sheet fixed z-[60] flex flex-col transition-all duration-300 ${
                 isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
               }`
-            : showLauncher
-              ? `fixed bottom-[calc(3.85rem+95px+28px)] sm:bottom-[calc(4rem+130px+28px)] right-3 sm:right-4 z-[60] w-[320px] max-w-[calc(100vw-2rem)] bg-white rounded-[var(--radius-2xl)] shadow-2xl overflow-hidden transition-all duration-300 ${
-                  isOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-4 pointer-events-none"
-                }`
-              : `fixed bottom-36 right-4 z-[60] w-[320px] max-w-[calc(100vw-2rem)] bg-white rounded-[var(--radius-2xl)] shadow-2xl overflow-hidden transition-all duration-300 ${
-                  isOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-4 pointer-events-none"
-                }`
+            : `vehndr-glass-panel fixed bottom-[calc(3.85rem+95px+28px+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(4rem+130px+28px)] right-3 sm:right-4 z-[60] w-[320px] max-w-[calc(100vw-2rem)] flex flex-col transition-all duration-300 ${
+                isOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-4 pointer-events-none"
+              }`
         }
         style={
           isNativePlatform && isOpen && viewportRect
@@ -304,36 +300,34 @@ export default function EventBestie() {
         }
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-500)] px-3 py-2.5 text-white flex-shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-base">
-                ✨
-              </div>
-              <div>
-                <h3 className="font-semibold text-sm">Event Bestie</h3>
-                <p className="text-[10px] text-white/70">Your event assistant</p>
-              </div>
+        <div className="vehndr-glass-header">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="vehndr-glass-header-icon" aria-hidden>
+              ✨
             </div>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-              aria-label="Close chat"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <line x1="18" y1="6" x2="6" y2="18"/>
-                <line x1="6" y1="6" x2="18" y2="18"/>
-              </svg>
-            </button>
+            <div className="min-w-0">
+              <h3 className="font-semibold text-sm text-[var(--gray-900)] truncate">Event Bestie</h3>
+              <p className="text-[10px] text-[var(--gray-500)] truncate">Your event assistant</p>
+            </div>
           </div>
+          <button
+            onClick={() => setIsOpen(false)}
+            className="vehndr-glass-header-close"
+            aria-label="Close chat"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
         </div>
 
         {/* Messages - flex-1 on native so input stays in view when keyboard opens */}
         <div
           className={
             isNativePlatform
-              ? "flex-1 min-h-0 overflow-y-auto p-3 space-y-3 bg-[var(--gray-50)]"
-              : "h-[260px] overflow-y-auto p-3 space-y-3 bg-[var(--gray-50)]"
+              ? "vehndr-glass-messages flex-1 min-h-0 overflow-y-auto p-3 space-y-3"
+              : "vehndr-glass-messages h-[260px] overflow-y-auto p-3 space-y-3"
           }
         >
           {messages.map((msg, idx) => (
@@ -344,8 +338,8 @@ export default function EventBestie() {
               <div
                 className={`max-w-[85%] p-3 rounded-2xl text-sm whitespace-pre-wrap ${
                   msg.role === "user"
-                    ? "bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-500)] text-white rounded-br-md"
-                    : "bg-white text-[var(--gray-700)] shadow-sm rounded-bl-md"
+                    ? "vehndr-glass-bubble-user rounded-br-md"
+                    : "vehndr-glass-bubble-bot rounded-bl-md"
                 }`}
               >
                 {msg.content}
@@ -355,7 +349,7 @@ export default function EventBestie() {
 
           {/* Quiz UI */}
           {showQuiz && (
-            <div className="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+            <div className="vehndr-glass-quiz space-y-3">
               <p className="font-medium text-[var(--gray-900)]">
                 {VIBE_QUIZ[quizStep].question}
               </p>
@@ -364,7 +358,7 @@ export default function EventBestie() {
                   <button
                     key={idx}
                     onClick={() => handleQuizAnswer(option)}
-                    className="p-3 text-sm text-left rounded-xl bg-[var(--gray-50)] hover:bg-[var(--violet-50)] hover:text-[var(--violet-700)] transition-colors"
+                    className="vehndr-glass-quiz-option"
                   >
                     {option.text}
                   </button>
@@ -379,7 +373,7 @@ export default function EventBestie() {
           {/* Loading indicator */}
           {isLoading && (
             <div className="flex justify-start">
-              <div className="bg-white p-3 rounded-2xl shadow-sm rounded-bl-md">
+              <div className="vehndr-glass-bubble-bot p-3 rounded-2xl rounded-bl-md">
                 <div className="flex gap-1">
                   <span className="w-2 h-2 bg-[var(--violet-400)] rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
                   <span className="w-2 h-2 bg-[var(--violet-400)] rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
@@ -393,13 +387,13 @@ export default function EventBestie() {
         </div>
 
         {/* Quick Prompts */}
-        <div className="px-3 py-2 border-t border-[var(--gray-100)] bg-white flex-shrink-0">
+        <div className="vehndr-glass-footer px-3 py-2">
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide">
             {QUICK_PROMPTS.map((prompt, idx) => (
               <button
                 key={idx}
                 onClick={() => handleSend(prompt.prompt)}
-                className="flex-shrink-0 px-2.5 py-1 text-[11px] font-medium rounded-full bg-[var(--violet-50)] text-[var(--violet-700)] hover:bg-[var(--violet-100)] transition-colors"
+                className="vehndr-glass-chip"
               >
                 {prompt.text}
               </button>
@@ -408,7 +402,7 @@ export default function EventBestie() {
         </div>
 
         {/* Input */}
-        <div className="p-2.5 border-t border-[var(--gray-100)] bg-white flex-shrink-0">
+        <div className="vehndr-glass-footer p-2.5">
           <div className="flex gap-2">
             <input
               ref={inputRef}
@@ -417,13 +411,13 @@ export default function EventBestie() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
               placeholder="Ask me anything..."
-              className="flex-1 h-9 px-3 rounded-full bg-[var(--gray-100)] text-sm outline-none focus:ring-2 focus:ring-[var(--violet-500)]/20"
-              style={{ fontSize: '16px' }}
+              className="vehndr-glass-input"
             />
             <button
               onClick={() => handleSend()}
               disabled={!input.trim() || isLoading}
-              className="w-9 h-9 rounded-full bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-500)] text-white flex items-center justify-center disabled:opacity-50 transition-opacity"
+              className="vehndr-glass-send"
+              aria-label="Send message"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <line x1="22" y1="2" x2="11" y2="13"/>
