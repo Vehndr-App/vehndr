@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import {
+  INLINE_BACKGROUND_VIDEO_ATTRS,
+  startInlineBackgroundVideo,
+} from "../utils/inlineBackgroundVideo";
 
 /**
  * Hero background: prefers looping muted video, falls back to image, then solid.
@@ -67,28 +71,21 @@ export default function HeroMedia({
 
   useEffect(() => {
     const el = videoRef.current;
-    if (mediaType !== "video" || !el) return;
+    if (mediaType !== "video" || !el) return undefined;
 
-    const tryPlay = () => {
-      el.play().catch(() => {
-        // Autoplay may be blocked until user interaction; muted+playsInline usually works.
-      });
-    };
-
-    tryPlay();
-    el.addEventListener("canplay", tryPlay);
+    const stopInline = startInlineBackgroundVideo(el);
     // If loop ever fails to restart on some browsers, kick it again
     const onEnded = () => {
       el.currentTime = 0;
-      tryPlay();
+      el.play().catch(() => {});
     };
     el.addEventListener("ended", onEnded);
 
     return () => {
-      el.removeEventListener("canplay", tryPlay);
       el.removeEventListener("ended", onEnded);
+      stopInline();
     };
-  }, [mediaType]);
+  }, [mediaType, videoSrc]);
 
   if (!ready) {
     return null;
@@ -106,12 +103,8 @@ export default function HeroMedia({
         <video
           ref={videoRef}
           key={videoSrc}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
           className="absolute inset-0 w-full h-full object-cover"
+          {...INLINE_BACKGROUND_VIDEO_ATTRS}
         >
           <source src={videoSrc} type="video/mp4" />
         </video>

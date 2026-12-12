@@ -657,6 +657,12 @@ body {
   animation: scale-in var(--duration-slow) var(--ease-spring);
 }
 
+/* Background heroes: never show native media chrome if a webview flashes it */
+.clay-home-experiment video::-webkit-media-controls {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
 /* All-tab hero: bias crop to mid/upper so faces stay in frame on desktop */
 .landing-hero-video--all {
   object-position: center 40%;

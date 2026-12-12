@@ -19,6 +19,10 @@ import {
   resolveLandingEventSlug,
   categorySlug,
 } from "../constants/categories";
+import {
+  INLINE_BACKGROUND_VIDEO_ATTRS,
+  startInlineBackgroundVideo,
+} from "../utils/inlineBackgroundVideo";
 
 const LandingEventNavContext = createContext(null);
 
@@ -61,15 +65,8 @@ function HeroVideo({ media }) {
   useEffect(() => {
     const el = videoRef.current;
     if (!el || !media.videoSrc) return undefined;
-
-    const tryPlay = () => {
-      el.play().catch(() => {});
-    };
-
-    el.load();
-    tryPlay();
-    el.addEventListener("canplay", tryPlay);
-    return () => el.removeEventListener("canplay", tryPlay);
+    // Keep clip inline (TikTok / iOS in-app). No el.load() — that pops fullscreen.
+    return startInlineBackgroundVideo(el);
   }, [media.videoSrc, media.slug]);
 
   return (
@@ -95,12 +92,8 @@ function HeroVideo({ media }) {
           className={`absolute inset-0 w-full h-full object-cover${
             media.slug === "all" ? " landing-hero-video--all" : ""
           }`}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
           poster={media.imageSrc || undefined}
+          {...INLINE_BACKGROUND_VIDEO_ATTRS}
         />
       ) : null}
       <div
@@ -140,6 +133,10 @@ export function LandingEventNavProvider({ eventSlug, children }) {
       const video = document.createElement("video");
       video.preload = "auto";
       video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "true");
+      video.setAttribute("webkit-playsinline", "true");
       video.src = event.videoSrc;
     });
   }, []);
