@@ -12,13 +12,13 @@ export default function StorefrontPhotoTour({
   onImageClick,
 }) {
   return (
-    <div className="fixed inset-0 z-50 bg-white flex flex-col">
-      <header className="flex-shrink-0 border-b border-[var(--gray-100)] pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <div className="clay-home-experiment fixed inset-0 z-50 clay-photo-tour flex flex-col">
+      <header className="flex-shrink-0 clay-photo-tour-header pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="flex items-center justify-between px-4 py-3 min-h-[52px]">
           <button
             type="button"
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[var(--gray-100)] transition-colors -ml-1"
+            className="w-10 h-10 flex items-center justify-center rounded-full clay-gallery-glass-light transition-colors -ml-1"
             aria-label="Back"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -30,7 +30,7 @@ export default function StorefrontPhotoTour({
             <button
               type="button"
               onClick={onShare}
-              className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-[var(--gray-100)] transition-colors"
+              className="w-10 h-10 flex items-center justify-center rounded-full clay-gallery-glass-light transition-colors"
               aria-label="Share"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -57,7 +57,7 @@ export default function StorefrontPhotoTour({
               key={index}
               type="button"
               onClick={() => onImageClick(index)}
-              className="aspect-[4/3] rounded-2xl overflow-hidden bg-[var(--gray-100)] hover:opacity-95 transition-opacity"
+              className="aspect-[4/3] rounded-2xl overflow-hidden clay-card !p-0 hover:opacity-95 transition-opacity"
             >
               <SmartImage
                 src={url}

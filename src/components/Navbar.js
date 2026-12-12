@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { logout } from "../services/auth";
 import { getUnreadCount } from "../services/notifications";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { getBrowseReturn } from "../utils/browseReturn";
 
 const getRoleLabel = (role) => {
   if (role === "coordinator") return "event organizer";
@@ -79,6 +80,21 @@ export default function Navbar() {
 
   const pageTitle = getPageTitle();
   const showBackButton = pathname !== '/' && pathname !== '/events' && pathname !== '/vendors';
+
+  const handleBack = () => {
+    // Product page → that vendor’s store first
+    const productMatch = pathname?.match(/^\/store\/([^/]+)\/products\//);
+    if (productMatch) {
+      router.push(`/store/${productMatch[1]}`);
+      return;
+    }
+    // Storefront → last browsed home category, or home if unknown
+    if (pathname && /^\/store\/[^/]+$/.test(pathname)) {
+      router.push(getBrowseReturn() || "/");
+      return;
+    }
+    router.back();
+  };
   
   return (
     <>
@@ -91,7 +107,7 @@ export default function Navbar() {
           <div className="flex items-center gap-3 min-w-0">
             {showBackButton ? (
               <button
-                onClick={() => router.back()}
+                onClick={handleBack}
                 className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-[var(--gray-100)] transition-colors -ml-1"
                 aria-label="Go back"
               >

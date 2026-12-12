@@ -208,16 +208,16 @@ export default function StorefrontPage() {
         onShowAll={openPhotoTour}
       />
 
-      {/* Vendor info sheet — one continuous rounded surface over the hero */}
-      <div className="relative z-10 -mt-7 rounded-t-[28px] bg-white shadow-[0_-10px_28px_rgba(40,35,30,0.08)]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-5 pb-2">
+      {/* Vendor info sheet — frosted glass over the hero */}
+      <div className="relative z-10 -mt-12 sm:-mt-14 rounded-t-[28px] clay-storefront-sheet">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-2">
           <div className="flex items-center gap-3">
             {vendor.logo && (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={vendor.logo}
                 alt={`${vendor.name} logo`}
-                className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl object-contain shrink-0 bg-[var(--gray-50)] border border-[var(--gray-100)]"
+                className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl object-contain shrink-0 clay-storefront-logo"
               />
             )}
             <div className="min-w-0">
@@ -263,7 +263,7 @@ export default function StorefrontPage() {
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         {shareStatus && (
-          <div className="mt-4 flex items-center gap-2 rounded-full bg-[var(--gray-900)]/80 text-white text-xs px-3 py-1.5 w-fit">
+          <div className="mt-4 flex items-center gap-2 rounded-full clay-gallery-glass text-xs px-3 py-1.5 w-fit">
             {shareStatus === "copied" && "Storefront link copied!"}
             {shareStatus === "shared" && "Thanks for sharing!"}
             {shareStatus === "error" && "Unable to share. Try again."}
@@ -296,7 +296,7 @@ export default function StorefrontPage() {
 
         {/* Door toggle: Book for events vs Shop in person */}
         <div className="mb-3">
-          <div className="flex gap-1.5 p-1.5 clay-card !rounded-full w-full sm:w-fit">
+          <div className="flex gap-1.5 p-1.5 clay-card !rounded-full w-full sm:w-fit border border-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
             <button
               type="button"
               onClick={() => setDoor("book")}
@@ -383,8 +383,8 @@ export default function StorefrontPage() {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
+              <div className="clay-card px-4 py-10 text-center !rounded-[28px]">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full clay-storefront-logo flex items-center justify-center relative z-[1]">
                   <svg
                     width="32"
                     height="32"
@@ -400,8 +400,8 @@ export default function StorefrontPage() {
                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-semibold text-[var(--gray-900)] mb-1">No shop items yet</h3>
-                <p className="text-[var(--gray-500)] text-sm">
+                <h3 className="text-lg font-semibold text-[var(--gray-900)] mb-1 relative z-[1]">No shop items yet</h3>
+                <p className="text-[var(--gray-500)] text-sm relative z-[1]">
                   This vendor hasn&apos;t added in-person shop items yet.
                 </p>
               </div>
@@ -429,17 +429,16 @@ export default function StorefrontPage() {
         </div>
       </div>
 
-      {/* Sticky footer — solid bar so iOS overscroll doesn’t show content underneath */}
+      {/* Sticky footer — frosted bar (still opaque enough for iOS overscroll) */}
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--gray-200)] bg-white"
+        className="fixed inset-x-0 bottom-0 z-30 clay-storefront-footer"
         style={{
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 10px)",
-          boxShadow: "0 -6px 20px rgba(40,35,30,0.08)",
           transform: "translateZ(0)",
         }}
       >
         {isBookDoor && preselectedEvent && (
-          <div className="bg-[var(--gray-900)] px-4 sm:px-6 py-2.5">
+          <div className="clay-storefront-footer-event px-4 sm:px-6 py-2.5">
             <div className="mx-auto max-w-6xl w-full flex items-center gap-2.5">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 opacity-70">
                 <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
@@ -577,7 +576,7 @@ function StorefrontStorySections({ vendor }) {
   if (!hasAny) return null;
 
   return (
-    <div className="space-y-6 mt-10 mb-8 pt-8 border-t border-[var(--gray-100)]">
+    <div className="space-y-6 mt-10 mb-8 pt-8 border-t border-white/60">
       {trustedBy.length > 0 && (
         <section>
           <h2 className="text-sm font-semibold text-[var(--gray-900)] mb-2">Trusted by</h2>
@@ -634,7 +633,7 @@ function StorefrontStorySections({ vendor }) {
                   key={member.id || member.name}
                   className="flex-none w-28 sm:w-36 snap-start text-center"
                 >
-                  <div className="relative aspect-square w-full rounded-full overflow-hidden bg-[var(--gray-100)] shadow-sm">
+                  <div className="relative aspect-square w-full rounded-full overflow-hidden clay-storefront-logo">
                     {photoSrc ? (
                       <SmartImage
                         src={photoSrc}

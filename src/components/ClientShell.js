@@ -10,6 +10,7 @@ import ClayHomeChrome from "./ClayHomeChrome";
 
 const ImpersonationBanner = dynamic(() => import("./ImpersonationBanner"), { ssr: false });
 const LivePreviewBanner = dynamic(() => import("./LivePreviewBanner"), { ssr: false });
+const BrowseReturnTracker = dynamic(() => import("./BrowseReturnTracker"), { ssr: false });
 const PostHogProvider = dynamic(() => import("./PostHogProvider"), { ssr: false });
 const CookieConsentBanner = dynamic(() => import("./CookieConsentBanner"), { ssr: false });
 const BottomNav = dynamic(() => import("./BottomNav"), { ssr: false });
@@ -44,6 +45,7 @@ export default function ClientShell({ children }) {
           <SkipToContent />
           <ClayHomeChrome />
           <LivePreviewBanner />
+          <BrowseReturnTracker />
           <ImpersonationBanner />
           <Navbar />
           <main

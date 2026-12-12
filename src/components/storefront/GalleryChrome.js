@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import FavoriteButton from "../FavoriteButton";
+import { getBrowseReturn } from "../../utils/browseReturn";
 
 export function ShareButton({ onShare, variant = "dark" }) {
   const btnClass =
     variant === "dark"
-      ? "tap-scale w-10 h-10 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-full text-white hover:bg-black/70 transition-colors"
-      : "tap-scale w-10 h-10 flex items-center justify-center rounded-full text-[var(--gray-900)] hover:bg-[var(--gray-100)] transition-colors";
+      ? "tap-scale w-10 h-10 flex items-center justify-center rounded-full clay-gallery-glass transition-colors"
+      : "tap-scale w-10 h-10 flex items-center justify-center rounded-full clay-gallery-glass-light transition-colors";
 
   return (
     <button type="button" onClick={onShare} className={btnClass} aria-label="Share">
@@ -26,10 +27,12 @@ export function GalleryTopChrome({
   vendorId,
   onShare,
   variant = "dark",
-  backHref = "/vendors",
+  backHref,
   onBack,
 }) {
   const isDark = variant === "dark";
+  const resolvedBackHref = backHref || getBrowseReturn() || "/";
+  const chromeBtn = isDark ? "clay-gallery-glass" : "clay-gallery-glass-light";
 
   return (
     <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between p-4 pointer-events-none">
@@ -37,11 +40,7 @@ export function GalleryTopChrome({
         <button
           type="button"
           onClick={onBack}
-          className={`pointer-events-auto w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
-            isDark
-              ? "bg-black/50 backdrop-blur-sm text-white hover:bg-black/70"
-              : "hover:bg-[var(--gray-100)] text-[var(--gray-900)]"
-          }`}
+          className={`pointer-events-auto w-10 h-10 flex items-center justify-center rounded-full transition-colors ${chromeBtn}`}
           aria-label="Back"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -50,12 +49,8 @@ export function GalleryTopChrome({
         </button>
       ) : (
         <Link
-          href={backHref}
-          className={`pointer-events-auto w-10 h-10 flex items-center justify-center rounded-full transition-colors ${
-            isDark
-              ? "bg-black/50 backdrop-blur-sm text-white hover:bg-black/70"
-              : "hover:bg-[var(--gray-100)] text-[var(--gray-900)]"
-          }`}
+          href={resolvedBackHref}
+          className={`pointer-events-auto w-10 h-10 flex items-center justify-center rounded-full transition-colors ${chromeBtn}`}
           aria-label="Back"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

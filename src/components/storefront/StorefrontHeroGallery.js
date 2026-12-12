@@ -28,7 +28,7 @@ function ShowAllPhotosButton({ onClick, className = "" }) {
         e.stopPropagation();
         onClick();
       }}
-      className={`flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-lg text-xs font-semibold text-[var(--gray-900)] shadow-md hover:bg-[var(--gray-50)] transition-colors ${className}`}
+      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold clay-gallery-glass-light transition-colors ${className}`}
     >
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -78,7 +78,7 @@ function MobileCarousel({ images, heroObjectPosition, onImageClick, onShowAll, v
       <GalleryTopChrome vendorId={vendorId} onShare={onShare} variant="dark" />
 
       {images.length > 1 && (
-        <span className="absolute bottom-4 right-4 z-20 px-3 py-1.5 bg-black/60 backdrop-blur-sm rounded-full text-xs font-medium text-white">
+        <span className="absolute bottom-4 right-4 z-20 px-3 py-1.5 rounded-full text-xs font-medium clay-gallery-glass">
           {index + 1} / {images.length}
         </span>
       )}
