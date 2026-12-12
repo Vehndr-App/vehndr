@@ -730,9 +730,9 @@ body {
   }
 }
 
-/* Local preview yellow banner sits above the fixed top nav */
-html[data-live-preview-banner] header[role="banner"] {
-  top: 3.55rem !important;
+/* Local preview: keep the vehndr nav flush at the top; yellow note sits under it */
+html[data-live-preview-banner] [data-live-preview-banner-bar] {
+  top: 3.5rem !important; /* h-14 nav height */
 }
 
 /* Sitewide frosted top nav (readable on light pages) */

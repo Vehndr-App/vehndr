@@ -32,9 +32,11 @@ export default function LivePreviewBanner() {
 
   return (
     <>
+      {/* Sits under the fixed vehndr nav so the top bar stays flush like production */}
       <div
         role="status"
-        className="fixed top-0 left-0 right-0 z-[60] px-3 py-2.5 text-center text-[13px] font-medium leading-snug"
+        data-live-preview-banner-bar=""
+        className="fixed top-14 left-0 right-0 z-[60] px-3 py-2.5 text-center text-[13px] font-medium leading-snug"
         style={{
           background: allowed ? "#fef3c7" : "#fde68a",
           color: "#78350f",
@@ -71,7 +73,7 @@ export default function LivePreviewBanner() {
           </>
         )}
       </div>
-      {/* Keep layout clear of the fixed yellow banner */}
+      {/* Clear space under the fixed nav for this yellow note */}
       <div className="h-[3.55rem]" aria-hidden="true" />
     </>
   );
