@@ -1317,6 +1317,91 @@ body:has(.clay-disco-float--all) footer a:hover {
   opacity: 0.85;
 }
 
+/* Weddings: white field + soft-gray motifs in a staggered wallpaper scatter
+   (offset like brick/pattern — not a straight row/column grid). */
+.clay-home-experiment .clay-disco-float[data-landing-event="weddings"] .clay-disco-float-bg {
+  background-color: #ffffff;
+  background-image:
+    url("/landing/weddings-bow.png"),
+    url("/landing/weddings-bow.png"),
+    url("/landing/weddings-bow.png"),
+    url("/landing/weddings-bow.png"),
+    url("/landing/weddings-envelope.png"),
+    url("/landing/weddings-envelope.png"),
+    url("/landing/weddings-envelope.png"),
+    url("/landing/weddings-envelope.png"),
+    url("/landing/weddings-ring.png"),
+    url("/landing/weddings-ring.png"),
+    url("/landing/weddings-ring.png"),
+    url("/landing/weddings-ring.png"),
+    url("/landing/weddings-champagne.png"),
+    url("/landing/weddings-champagne.png"),
+    url("/landing/weddings-champagne.png"),
+    url("/landing/weddings-heart.png"),
+    url("/landing/weddings-heart.png"),
+    url("/landing/weddings-heart.png"),
+    url("/landing/weddings-heart.png"),
+    url("/landing/weddings-heart.png"),
+    url("/landing/weddings-heart.png");
+  background-repeat: no-repeat;
+  background-size:
+    /* bows */
+    64px,
+    48px,
+    58px,
+    42px,
+    /* envelopes */
+    60px,
+    46px,
+    54px,
+    40px,
+    /* rings */
+    44px,
+    34px,
+    40px,
+    30px,
+    /* champagne */
+    62px,
+    48px,
+    56px,
+    /* hearts */
+    34px,
+    26px,
+    30px,
+    22px,
+    28px,
+    24px;
+  /* Staggered scatter — each band offset so columns don’t line up */
+  background-position:
+    /* bows */
+    4% 7%,
+    52% 24%,
+    78% 54%,
+    26% 78%,
+    /* envelopes */
+    34% 3%,
+    90% 30%,
+    10% 50%,
+    62% 86%,
+    /* rings */
+    18% 30%,
+    70% 10%,
+    44% 60%,
+    86% 70%,
+    /* champagne */
+    94% 2%,
+    40% 42%,
+    6% 72%,
+    /* hearts — fillers between larger motifs */
+    58% 6%,
+    20% 20%,
+    66% 38%,
+    30% 56%,
+    76% 78%,
+    48% 90%;
+  opacity: 1;
+}
+
 /* Keep hero video above the disco section */
 .clay-home-experiment .clay-hero-underlap {
   position: relative;
