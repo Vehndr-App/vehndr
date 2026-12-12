@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const API_PROXY_TARGET =
   process.env.API_PROXY_TARGET ||
-  "https://www.vehndr.com";
+  "https://vehndr-api-9f3b664fe80f.herokuapp.com";
 
 const POSTHOG_HOST =
   process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";

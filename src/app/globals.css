@@ -1213,28 +1213,27 @@ html[data-clay-hero] .clay-hero-underlap {
   text-shadow: none;
 }
 
-/* Disco balls stay fixed to the screen; page content scrolls over them */
+/* Disco wallpaper: fixed to the viewport; browse/cards scroll over it.
+   Section stays transparent so the fixed layer shows through. */
 .clay-home-experiment .clay-disco-float {
   position: relative;
   z-index: 1;
-  isolation: isolate;
   background: transparent;
-  overflow: hidden;
+  overflow: visible;
 }
 
-/* Base fill so Browse frost has something to glass over on every event type */
+/* All: black comes from the fixed layer, not a scrolling fill */
 .clay-home-experiment .clay-disco-float--all {
-  background-color: #0a0a0a;
+  background-color: transparent;
 }
 
 .clay-home-experiment .clay-disco-float--light {
-  background-color: #e8edf4;
+  background-color: transparent;
 }
 
-/* Absolute (not fixed) so disco art stays in this section and can't
-   paint over the hero search / chips when the fold is tight. */
+/* Fixed to the screen (not the section) so balls stay put while you scroll */
 .clay-home-experiment .clay-disco-float-bg {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
