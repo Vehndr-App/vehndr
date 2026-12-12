@@ -1237,7 +1237,8 @@ html[data-clay-hero] .clay-hero-underlap {
   background-color: transparent;
 }
 
-/* Fixed to the screen (not the section) so balls stay put while you scroll */
+/* Fixed wallpaper for All + every event category — content scrolls over it.
+   Do not switch light events to absolute; that makes the bg scroll away. */
 .clay-home-experiment .clay-disco-float-bg {
   position: fixed;
   inset: 0;
@@ -1253,10 +1254,14 @@ html[data-clay-hero] .clay-hero-underlap {
   );
 }
 
-/* Footer sits above the fixed disco layer + white text on All */
-body:has(.clay-disco-float--all) footer {
+/* Footer always above the fixed wallpaper (All + every event category) */
+body:has(.clay-disco-float) footer {
   position: relative;
   z-index: 2;
+}
+
+/* All only: white text over black disco */
+body:has(.clay-disco-float--all) footer {
   border-top-color: rgba(255, 255, 255, 0.12) !important;
   background: linear-gradient(
     180deg,
