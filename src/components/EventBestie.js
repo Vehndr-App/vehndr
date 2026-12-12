@@ -284,7 +284,7 @@ export default function EventBestie() {
                 isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
               }`
             : showLauncher
-              ? `fixed bottom-[calc(5rem+95px+28px)] sm:bottom-[calc(5rem+130px+28px)] right-3 sm:right-4 z-[60] w-[320px] max-w-[calc(100vw-2rem)] bg-white rounded-[var(--radius-2xl)] shadow-2xl overflow-hidden transition-all duration-300 ${
+              ? `fixed bottom-[calc(3.85rem+95px+28px)] sm:bottom-[calc(4rem+130px+28px)] right-3 sm:right-4 z-[60] w-[320px] max-w-[calc(100vw-2rem)] bg-white rounded-[var(--radius-2xl)] shadow-2xl overflow-hidden transition-all duration-300 ${
                   isOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-4 pointer-events-none"
                 }`
               : `fixed bottom-36 right-4 z-[60] w-[320px] max-w-[calc(100vw-2rem)] bg-white rounded-[var(--radius-2xl)] shadow-2xl overflow-hidden transition-all duration-300 ${

@@ -171,12 +171,18 @@ export default async function Home({ searchParams }) {
       <ClayHomeChrome hero />
       <UserTypePopup />
 
-      {/* Hero: crossfading videos for vendor event types; shared video for Events mode */}
-      <section className="relative min-h-0 sm:min-h-[70vh] flex items-start clay-hero-underlap">
+      {/* Hero: vendors fold fills the first screen; Events keeps prior height */}
+      <section
+        className={`relative flex items-start clay-hero-underlap ${
+          mode === "vendors"
+            ? "clay-hero-fold"
+            : "min-h-0 sm:min-h-[70vh]"
+        }`}
+      >
         {mode === "vendors" ? (
           <Suspense fallback={null}>
             <LandingEventNavProvider eventSlug={landingEventSlug}>
-              <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-4 sm:pt-6 pb-6 sm:pb-14">
+              <div className="relative z-10 w-full mx-auto max-w-3xl px-3 sm:px-6 pt-4 sm:pt-6 pb-4 sm:pb-10">
                 <HomeToggle
                   categories={allCategories}
                   initialMode={mode}

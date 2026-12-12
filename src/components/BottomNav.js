@@ -151,12 +151,12 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-40 flex items-end justify-around pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="fixed bottom-0 left-0 right-0 z-40 flex items-end justify-around pt-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] min-h-[4.75rem]"
       aria-label="Primary"
       style={{
-        // Exact Partiful fade: clear at top → 80% white mid → solid white at bottom (no blur, no rounded corners)
+        // Taller shelf so the mascot can “stand” on the solid white band
         background:
-          "linear-gradient(rgba(0,0,0,0) 0%, rgba(255,255,255,0.8) 60%, rgb(255,255,255) 100%)",
+          "linear-gradient(rgba(0,0,0,0) 0%, rgba(255,255,255,0.75) 28%, rgb(255,255,255) 55%)",
       }}
     >
       {navItems.map((item) => {

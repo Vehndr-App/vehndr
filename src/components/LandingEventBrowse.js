@@ -240,20 +240,34 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
 
   return (
     <section
-      className={`sticky top-14 z-40 border-b border-[var(--gray-100)] landing-panel-fade backdrop-blur-xl ${
+      className={`landing-panel-fade ${
         clayPreview
-          ? "clay-browse-glass-panel"
-          : "bg-white/95"
+          ? "clay-browse-frost"
+          : "sticky top-14 z-40 border-b border-[var(--gray-100)] bg-white/95 backdrop-blur-xl"
       }`}
       key={event.slug}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-2.5 pb-3 sm:pt-3 sm:pb-3">
-        <div className="flex items-center justify-between gap-3 mb-2">
+      <div
+        className={`mx-auto max-w-6xl px-4 sm:px-6 ${
+          clayPreview ? "pt-1.5 pb-2 sm:pt-2 sm:pb-2" : "pt-2.5 pb-3 sm:pt-3 sm:pb-3"
+        }`}
+      >
+        <div className={`flex items-center justify-between gap-3 ${clayPreview ? "mb-1" : "mb-2"}`}>
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--gray-400)]">
+            <p
+              className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${
+                clayPreview ? "clay-browse-eyebrow" : "text-[var(--gray-400)]"
+              }`}
+            >
               Browse by type
             </p>
-            <h2 className="text-sm sm:text-base font-semibold text-[var(--gray-900)] truncate">
+            <h2
+              className={`font-semibold truncate ${
+                clayPreview
+                  ? "clay-browse-title text-xs sm:text-sm"
+                  : "text-[var(--gray-900)] text-sm sm:text-base"
+              }`}
+            >
               {event.slug === "all" ? "All vendors" : event.label}
             </h2>
           </div>
@@ -261,7 +275,11 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
             <Link
               href={buildVendorsHref({ eventSlug: event.slug, searchParams })}
               scroll={false}
-              className="text-xs sm:text-sm font-medium text-[var(--gray-600)] hover:text-[var(--gray-900)] flex-shrink-0 underline-offset-2 hover:underline"
+              className={`text-xs sm:text-sm font-medium flex-shrink-0 underline-offset-2 hover:underline ${
+                clayPreview
+                  ? "clay-browse-link"
+                  : "text-[var(--gray-600)] hover:text-[var(--gray-900)]"
+              }`}
             >
               Show all
             </Link>
@@ -271,7 +289,7 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
         <div
           className={
             clayPreview
-              ? "clay-scroll-row clay-scroll-row--chips gap-2.5 sm:gap-3"
+              ? "clay-scroll-row clay-scroll-row--chips gap-1.5 sm:gap-2"
               : "scroll-horizontal scrollbar-hide gap-2.5 sm:gap-3 pb-0.5"
           }
         >
@@ -287,19 +305,25 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
                 })}
                 scroll={false}
                 aria-pressed={selected}
-                className="group flex flex-col items-center gap-1 min-w-[52px] sm:min-w-[72px] snap-start focus-visible:outline-offset-2"
+                className={`group flex flex-col items-center snap-start focus-visible:outline-offset-2 ${
+                  clayPreview
+                    ? "gap-0.5 min-w-[44px] sm:min-w-[52px]"
+                    : "gap-1 min-w-[52px] sm:min-w-[72px]"
+                }`}
               >
                 <span
-                  className={`relative w-10 h-10 sm:w-[64px] sm:h-[64px] rounded-[12px] sm:rounded-[20px] flex items-center justify-center text-[1.05rem] sm:text-[1.5rem] transition-all duration-200 ${
+                  className={`relative flex items-center justify-center transition-all duration-200 ${
                     clayPreview
-                      ? "clay-chip-glass"
-                      : selected
-                        ? "ring-2 ring-[var(--gray-900)] ring-offset-1 shadow-md scale-[1.02]"
-                        : "shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5"
+                      ? "clay-chip-glass w-9 h-9 sm:w-11 sm:h-11 rounded-full text-[0.95rem] sm:text-[1.15rem]"
+                      : `w-10 h-10 sm:w-[64px] sm:h-[64px] rounded-[12px] sm:rounded-[20px] text-[1.05rem] sm:text-[1.5rem] ${
+                          selected
+                            ? "ring-2 ring-[var(--gray-900)] ring-offset-1 shadow-md scale-[1.02]"
+                            : "shadow-sm group-hover:shadow-md group-hover:-translate-y-0.5"
+                        }`
                   }`}
                   style={
                     clayPreview
-                      ? { ["--clay-chip-tint"]: type.color || "var(--violet-50)" }
+                      ? undefined
                       : { backgroundColor: type.color || "var(--gray-100)" }
                   }
                 >
@@ -308,8 +332,16 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
                   </span>
                 </span>
                 <span
-                  className={`text-[9px] sm:text-[11px] font-medium text-center leading-snug max-w-[58px] sm:max-w-[80px] ${
-                    selected ? "text-[var(--gray-900)]" : "text-[var(--gray-600)] group-hover:text-[var(--gray-900)]"
+                  className={`font-semibold text-center leading-snug ${
+                    clayPreview
+                      ? `clay-browse-chip-label text-[8px] sm:text-[10px] max-w-[52px] sm:max-w-[64px]${
+                          selected ? " is-selected" : ""
+                        }`
+                      : `text-[9px] sm:text-[11px] max-w-[58px] sm:max-w-[80px] ${
+                          selected
+                            ? "text-[var(--gray-900)]"
+                            : "text-[var(--gray-600)] group-hover:text-[var(--gray-900)]"
+                        }`
                   }`}
                 >
                   {type.label}

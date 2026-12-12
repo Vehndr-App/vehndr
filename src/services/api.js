@@ -1,5 +1,12 @@
+// Browser: prefer empty base so fetch goes to same-origin /api (Next rewrites to Heroku).
+// Direct browser calls to Heroku often fail (CORS + credentials).
+// Server: need an absolute URL; fall back to the proxy target.
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "";
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window === "undefined"
+    ? process.env.API_PROXY_TARGET ||
+      "https://vehndr-api-9f3b664fe80f.herokuapp.com"
+    : "");
 
 function isFormDataLike(value) {
   if (!value) return false;
