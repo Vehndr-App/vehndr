@@ -161,13 +161,15 @@
   --font-body: var(--font-jakarta);
 }
 
-/* Base Styles */
+/* Base Styles
+   Use overflow-x: clip (not hidden) so position:sticky / fixed top nav
+   can stay pinned — overflow-x:hidden on html/body breaks sticky. */
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-jakarta), system-ui, sans-serif;
@@ -726,6 +728,11 @@ body {
   .landing-hero-copy-fade {
     animation: none;
   }
+}
+
+/* Local preview yellow banner sits above the fixed top nav */
+html[data-live-preview-banner] header[role="banner"] {
+  top: 3.55rem !important;
 }
 
 /* Sitewide frosted top nav (readable on light pages) */
