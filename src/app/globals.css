@@ -797,18 +797,20 @@ html[data-clay-hero] .clay-hero-underlap {
 
   Use svh (not dvh) so the phone URL bar showing/hiding doesn't
   resize the hero while you scroll.
+
+  min-height only — a fixed height clips/overflows the search onto Browse
+  on shorter phones and with larger text.
 */
 .clay-home-experiment .clay-hero-fold {
   /* Leave room for Browse-by-type + bottom nav so vendor rows stay below the fold */
   min-height: calc(100svh - 12.75rem);
-  height: calc(100svh - 12.75rem);
   box-sizing: border-box;
+  overflow: visible;
 }
 
 @media (min-width: 640px) {
   .clay-home-experiment .clay-hero-fold {
     min-height: calc(100svh - 13.5rem);
-    height: calc(100svh - 13.5rem);
   }
 }
 
@@ -1214,7 +1216,10 @@ html[data-clay-hero] .clay-hero-underlap {
 /* Disco balls stay fixed to the screen; page content scrolls over them */
 .clay-home-experiment .clay-disco-float {
   position: relative;
+  z-index: 1;
+  isolation: isolate;
   background: transparent;
+  overflow: hidden;
 }
 
 /* Base fill so Browse frost has something to glass over on every event type */
@@ -1226,8 +1231,10 @@ html[data-clay-hero] .clay-hero-underlap {
   background-color: #e8edf4;
 }
 
+/* Absolute (not fixed) so disco art stays in this section and can't
+   paint over the hero search / chips when the fold is tight. */
 .clay-home-experiment .clay-disco-float-bg {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
@@ -1305,8 +1312,9 @@ body:has(.clay-disco-float--all) footer a:hover {
   opacity: 0.85;
 }
 
-/* Keep hero video above the fixed disco layer */
+/* Keep hero video above the disco section */
 .clay-home-experiment .clay-hero-underlap {
+  position: relative;
   z-index: 2;
 }
 
@@ -1315,10 +1323,10 @@ body:has(.clay-disco-float--all) footer a:hover {
   z-index: 1;
 }
 
-/* Browse scrolls with the page (not sticky) */
+/* Browse scrolls with the page (not sticky) — above disco art */
 .clay-home-experiment .clay-disco-float > .clay-browse-frost {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 /* Light text only on black (All) — category row titles */
