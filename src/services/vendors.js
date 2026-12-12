@@ -1,4 +1,21 @@
 import { api } from "./api";
+import { readFile } from "fs/promises";
+import path from "path";
+
+/** Local preview fallback when the live API can't be reached from this machine. */
+async function readPreviewVendorCache() {
+  if (typeof window !== "undefined") return null;
+  if (process.env.NODE_ENV === "production") return null;
+  try {
+    const file = path.join(process.cwd(), "data", "preview-vendors-cache.json");
+    const raw = await readFile(file, "utf8");
+    const parsed = JSON.parse(raw);
+    const vendors = Array.isArray(parsed) ? parsed : parsed?.vendors;
+    return Array.isArray(vendors) ? vendors : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function listVendors(params = {}) {
   const queryParams = new URLSearchParams();
@@ -20,6 +37,11 @@ export async function listVendors(params = {}) {
     return [];
   } catch (error) {
     console.error("Failed to fetch vendors:", error);
+    const cached = await readPreviewVendorCache();
+    if (cached?.length) {
+      console.warn(`Using preview vendor cache (${cached.length} vendors)`);
+      return cached;
+    }
     return [];
   }
 }

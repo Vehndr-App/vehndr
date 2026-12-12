@@ -279,15 +279,12 @@ export function LandingVendorTypeChips({ activeEventSlug, activeCategory, clayPr
               {event.slug === "all" ? "All vendors" : event.label}
             </h2>
           </div>
-          {activeCatSlug && (
+          {/* Non-clay only — on clay, tap the selected chip again to clear (no expanding row) */}
+          {activeCatSlug && !clayPreview && (
             <Link
               href={buildVendorsHref({ eventSlug: event.slug, searchParams })}
               scroll={false}
-              className={`text-xs sm:text-sm font-medium flex-shrink-0 underline-offset-2 hover:underline ${
-                clayPreview
-                  ? "clay-browse-link"
-                  : "text-[var(--gray-600)] hover:text-[var(--gray-900)]"
-              }`}
+              className="text-xs sm:text-sm font-medium flex-shrink-0 underline-offset-2 hover:underline text-[var(--gray-600)] hover:text-[var(--gray-900)]"
             >
               Show all
             </Link>

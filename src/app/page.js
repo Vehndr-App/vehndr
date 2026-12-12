@@ -246,8 +246,11 @@ export default async function Home({ searchParams }) {
           />
         </Suspense>
 
-      {/* Active Filters Display - Vendors */}
-      {(search || category || minPrice || maxPrice) && (
+      {/*
+        Active filters only for search / price — chip picks already show on the
+        Browse strip, so a second “Active filters” bar felt bulky on phone.
+      */}
+      {(search || minPrice || maxPrice) && (
         <section className="bg-white/70 border-b border-white/60 backdrop-blur-md">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
             <div className="flex items-center gap-2 flex-wrap">
@@ -255,24 +258,17 @@ export default async function Home({ searchParams }) {
               {search && (
                 <FilterBadge
                   label={`"${search}"`}
-                  href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}`}
-                />
-              )}
-              {categoryFilters.map((cat) => (
-                <FilterBadge
-                  key={cat}
-                  label={getVendorCategoryLabel(cat)}
-                  href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}${search ? `&search=${encodeURIComponent(search)}` : ""}`}
-                />
-              ))}
-              {(minPrice || maxPrice) && (
-                <FilterBadge
-                  label={`$${minPrice || "0"} - $${maxPrice || "∞"}`}
                   href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
                 />
               )}
+              {(minPrice || maxPrice) && (
+                <FilterBadge
+                  label={`$${minPrice || "0"} - $${maxPrice || "∞"}`}
+                  href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}${search ? `&search=${encodeURIComponent(search)}` : ""}`}
+                />
+              )}
               <Link
-                href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}`}
+                href={`/?mode=vendors&event_type=${encodeURIComponent(landingEventSlug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
                 className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] ml-2"
               >
                 Clear all
@@ -284,17 +280,15 @@ export default async function Home({ searchParams }) {
 
       {/* Main Content - Vendors */}
         <div className="pt-2 sm:pt-4 pb-6">
-          {/* Keep a compact results row only when searching/filtering — saves phone space otherwise */}
-          {(search || category || !isAllLanding) && (
+          {/* Search / event-only summary — chip filters use the section title below instead */}
+          {(search || (!isAllLanding && !category)) && (
             <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-sm sm:text-lg font-semibold text-[var(--gray-900)] truncate">
                     {search
                       ? `Results for "${search}"`
-                      : category
-                        ? `${categoryFilters.map(getVendorCategoryLabel).join(", ")}${isAllLanding ? "" : ` for ${landingEvent?.label || "your event"}`}`
-                        : `${landingEvent?.label || "Event"} vendors`}
+                      : `${landingEvent?.label || "Event"} vendors`}
                   </h2>
                   <p className="text-xs sm:text-sm text-[var(--gray-500)]">
                     {vendors.length} vendor{vendors.length !== 1 ? "s" : ""} {search ? "found" : "available"}
@@ -311,7 +305,7 @@ export default async function Home({ searchParams }) {
           )}
 
           {/* Vendors grouped only by locked vendor types for this event */}
-          <div key={search || landingEventSlug} className="space-y-5 sm:space-y-8 landing-panel-fade">
+          <div key={search || landingEventSlug} className="space-y-5 sm:space-y-8">
             {landingSections.length > 0 ? (
               landingSections.map((section) => (
                 <CategorySection
@@ -471,7 +465,7 @@ function CategorySection({ category, vendors, eventTypeSlug, moreHref: moreHrefP
   const previewVendors = vendors.slice(0, 12);
 
   return (
-    <section className="animate-slide-up mx-auto max-w-6xl">
+    <section className="mx-auto max-w-6xl">
       <div className="flex items-center justify-between mb-2 px-4 sm:px-6">
         <h3 className="text-sm sm:text-base font-semibold text-[var(--gray-900)]">
           {category}

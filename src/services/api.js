@@ -5,7 +5,7 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   (typeof window === "undefined"
     ? process.env.API_PROXY_TARGET ||
-      "https://vehndr-api-9f3b664fe80f.herokuapp.com"
+      "https://www.vehndr.com"
     : "");
 
 function isFormDataLike(value) {
