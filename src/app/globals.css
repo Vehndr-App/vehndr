@@ -797,6 +797,16 @@ html[data-clay-hero] .clay-hero-underlap {
 }
 
 /*
+  Local preview also inserts a yellow note spacer under the nav.
+  Extra underlap so the video still tucks under the frosted bar like live
+  (yellow note stays opaque on top — leave it alone).
+*/
+html[data-clay-hero][data-live-preview-banner] .clay-hero-underlap {
+  margin-top: calc(-3.5rem - 3.55rem);
+  padding-top: calc(3.5rem + 3.55rem);
+}
+
+/*
   Vendors landing first screen:
   hero tall enough that Browse-by-type sits above the bottom nav,
   and Food & Drink / vendor rows stay below the fold until you scroll.
@@ -1552,6 +1562,66 @@ body:has(.clay-disco-float[data-landing-event="festivals"]) footer a:hover {
     58% 88%,
     88% 78%;
   opacity: 0.9;
+}
+
+/* Wellness: light sage wash + airy cream line-art scatter (still) */
+.clay-home-experiment .clay-disco-float[data-landing-event="wellness-events"] .clay-disco-float-bg {
+  background-color: #d4e3cf;
+  background-image:
+    url("/landing/wellness-sun.png"),
+    url("/landing/wellness-sun.png"),
+    url("/landing/wellness-sun.png"),
+    url("/landing/wellness-yoga.png"),
+    url("/landing/wellness-yoga.png"),
+    url("/landing/wellness-yoga.png"),
+    url("/landing/wellness-wave.png"),
+    url("/landing/wellness-wave.png"),
+    url("/landing/wellness-wave.png"),
+    url("/landing/wellness-wave.png"),
+    url("/landing/wellness-leaf.png"),
+    url("/landing/wellness-leaf.png"),
+    url("/landing/wellness-leaf.png"),
+    url("/landing/wellness-leaf.png");
+  background-repeat: no-repeat;
+  background-size:
+    /* suns */
+    78px,
+    58px,
+    68px,
+    /* yoga */
+    74px,
+    56px,
+    66px,
+    /* waves — width + height so they don’t flatten away */
+    140px 48px,
+    110px 38px,
+    125px 44px,
+    100px 34px,
+    /* leaves */
+    56px,
+    46px,
+    52px,
+    42px;
+  background-position:
+    /* suns */
+    8% 12%,
+    55% 30%,
+    86% 78%,
+    /* yoga */
+    32% 8%,
+    10% 52%,
+    70% 86%,
+    /* waves — clearer mid/upper spots */
+    72% 6%,
+    20% 36%,
+    48% 58%,
+    88% 48%,
+    /* leaves — clearer mid spots */
+    42% 20%,
+    14% 74%,
+    62% 44%,
+    92% 68%;
+  opacity: 1;
 }
 
 /* Keep hero video above the disco section */
