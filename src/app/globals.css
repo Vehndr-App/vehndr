@@ -1624,6 +1624,166 @@ body:has(.clay-disco-float[data-landing-event="festivals"]) footer a:hover {
   opacity: 1;
 }
 
+/* Corporate: navy office blue + airy soft-white icon scatter (still) */
+.clay-home-experiment .clay-disco-float[data-landing-event="corporate-events"] .clay-disco-float-bg {
+  background-color: #1a365d;
+  background-image:
+    url("/landing/corporate-bulb.png"),
+    url("/landing/corporate-bulb.png"),
+    url("/landing/corporate-bulb.png"),
+    url("/landing/corporate-handshake.png"),
+    url("/landing/corporate-handshake.png"),
+    url("/landing/corporate-handshake.png"),
+    url("/landing/corporate-gears.png"),
+    url("/landing/corporate-gears.png"),
+    url("/landing/corporate-gears.png"),
+    url("/landing/corporate-meeting.png"),
+    url("/landing/corporate-meeting.png"),
+    url("/landing/corporate-meeting.png");
+  background-repeat: no-repeat;
+  background-size:
+    /* bulbs */
+    72px,
+    52px,
+    64px,
+    /* handshakes */
+    110px,
+    78px,
+    96px,
+    /* gears */
+    70px,
+    50px,
+    60px,
+    /* meetings */
+    88px,
+    62px,
+    74px;
+  /* Airy staggered scatter — more breathing room between icons */
+  background-position:
+    /* bulbs */
+    4% 8%,
+    72% 28%,
+    94% 70%,
+    /* handshakes */
+    46% 2%,
+    6% 58%,
+    78% 92%,
+    /* gears */
+    88% 8%,
+    22% 34%,
+    58% 78%,
+    /* meetings */
+    96% 48%,
+    10% 88%,
+    40% 98%;
+  opacity: 0.95;
+}
+
+/* Corporate (navy wallpaper): light text so content stays readable */
+.clay-home-experiment .clay-disco-float[data-landing-event="corporate-events"] section > div:first-child h3 {
+  color: rgba(255, 255, 255, 0.96) !important;
+}
+
+.clay-home-experiment .clay-disco-float[data-landing-event="corporate-events"] section > div:first-child a {
+  color: rgba(186, 210, 255, 0.95) !important;
+}
+
+.clay-home-experiment .clay-disco-float[data-landing-event="corporate-events"] section > div:first-child a:hover {
+  color: #ffffff !important;
+}
+
+.clay-home-experiment .clay-disco-float[data-landing-event="corporate-events"] > div.pt-2 h2 {
+  color: rgba(255, 255, 255, 0.96) !important;
+}
+
+.clay-home-experiment .clay-disco-float[data-landing-event="corporate-events"] > div.pt-2 > div.mx-auto > div > p {
+  color: rgba(255, 255, 255, 0.65) !important;
+}
+
+.clay-home-experiment .clay-disco-float[data-landing-event="corporate-events"] > div.pt-2 > div.mx-auto a {
+  color: rgba(186, 210, 255, 0.95) !important;
+}
+
+body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer {
+  border-top-color: rgba(255, 255, 255, 0.12) !important;
+  background: linear-gradient(
+    180deg,
+    rgba(26, 54, 93, 0) 0%,
+    rgba(26, 54, 93, 0.72) 28%,
+    rgba(26, 54, 93, 0.92) 100%
+  );
+}
+
+body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer,
+body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer div,
+body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer span,
+body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer a {
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer a:hover {
+  color: #ffffff !important;
+}
+
+/* Markets: white field + airy brand-color bag/tent scatter (still) */
+.clay-home-experiment .clay-disco-float[data-landing-event="markets-pop-ups"] .clay-disco-float-bg {
+  background-color: #ffffff;
+  background-image:
+    url("/landing/markets-bag-pink.png"),
+    url("/landing/markets-tent-blue.png"),
+    url("/landing/markets-bag-gold.png"),
+    url("/landing/markets-tent-purple.png"),
+    url("/landing/markets-bag-blue.png"),
+    url("/landing/markets-tent-gold.png"),
+    url("/landing/markets-bag-purple.png"),
+    url("/landing/markets-tent-pink.png"),
+    url("/landing/markets-bag-pink.png"),
+    url("/landing/markets-tent-blue.png"),
+    url("/landing/markets-bag-gold.png"),
+    url("/landing/markets-tent-purple.png");
+  background-repeat: no-repeat;
+  background-size:
+    /* bags */
+    64px,
+    /* tents */
+    92px,
+    /* bags */
+    48px,
+    /* tents */
+    78px,
+    /* bags */
+    56px,
+    /* tents */
+    70px,
+    /* bags */
+    52px,
+    /* tents */
+    84px,
+    /* bags */
+    44px,
+    /* tents */
+    68px,
+    /* bags */
+    58px,
+    /* tents */
+    76px;
+  /* Airy staggered scatter — breathing room between icons */
+  background-position:
+    5% 10%,
+    72% 6%,
+    38% 28%,
+    92% 32%,
+    12% 48%,
+    58% 52%,
+    88% 68%,
+    28% 72%,
+    48% 88%,
+    8% 90%,
+    78% 94%,
+    42% 4%;
+  opacity: 0.9;
+}
+
 /* Keep hero video above the disco section */
 .clay-home-experiment .clay-hero-underlap {
   position: relative;
