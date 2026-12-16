@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -20,8 +21,8 @@ import {
   categorySlug,
 } from "../constants/categories";
 import {
-  INLINE_BACKGROUND_VIDEO_ATTRS,
-  startInlineBackgroundVideo,
+  bindInlineBackgroundVideoGuards,
+  prepareInlineBackgroundVideo,
 } from "../utils/inlineBackgroundVideo";
 
 const LandingEventNavContext = createContext(null);
@@ -59,18 +60,223 @@ function getHeroMedia(slug) {
   };
 }
 
-function HeroVideo({ media }) {
+/** New hero fades in on top of the old one (ms) */
+const HERO_FADE_IN_MS = 450;
+
+const HERO_VIDEO_DOM_ATTRS = {
+  muted: true,
+  loop: true,
+  playsInline: true,
+  controls: false,
+  preload: "auto",
+  disablePictureInPicture: true,
+  "webkit-playsinline": "true",
+  "x5-playsinline": "true",
+  "x5-video-player-type": "h5",
+  "x5-video-player-fullscreen": "false",
+};
+
+function playVideoEl(el) {
+  if (!el) return;
+  prepareInlineBackgroundVideo(el);
+  const p = el.play();
+  if (p && typeof p.catch === "function") p.catch(() => {});
+}
+
+/**
+ * One permanent hero layer. The DOM node stays mounted for this slot index
+ * for the life of the page — we only change which clip is in which slot.
+ * Outgoing slot is never seeked / src-reset during a fade.
+ */
+function HeroSlot({
+  media,
+  role,
+  fadeIn,
+  onIncomingReady,
+}) {
   const videoRef = useRef(null);
+  const loadedSrcRef = useRef("");
+  const playheadLockRef = useRef(null);
+  const readySentRef = useRef(false);
+  const onReadyRef = useRef(onIncomingReady);
+  const isFront = role === "front";
+  const isBack = role === "back";
+  const isIncoming = role === "incoming";
 
   useEffect(() => {
+    onReadyRef.current = onIncomingReady;
+  }, [onIncomingReady]);
+
+  // Load src only when the clip for this slot actually changes
+  useEffect(() => {
+    if (!media?.videoSrc) {
+      loadedSrcRef.current = "";
+      readySentRef.current = false;
+      playheadLockRef.current = null;
+      return;
+    }
     const el = videoRef.current;
-    if (!el || !media.videoSrc) return undefined;
-    // Keep clip inline (TikTok / iOS in-app). No el.load() — that pops fullscreen.
-    return startInlineBackgroundVideo(el);
-  }, [media.videoSrc, media.slug]);
+    if (!el) return;
+    if (loadedSrcRef.current === media.videoSrc && el.getAttribute("src")) return;
+    prepareInlineBackgroundVideo(el);
+    el.src = media.videoSrc;
+    loadedSrcRef.current = media.videoSrc;
+    readySentRef.current = false;
+    playheadLockRef.current = null;
+  }, [media?.videoSrc, media?.slug]);
+
+  // Back layer: lock playhead — if anything rewinds it, snap back
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!isBack || !el || !media?.videoSrc) {
+      playheadLockRef.current = null;
+      return undefined;
+    }
+
+    // Snapshot where we are right as we become the underlay
+    if (el.currentTime > 0.05) {
+      playheadLockRef.current = el.currentTime;
+    }
+
+    playVideoEl(el);
+
+    const restore = () => {
+      const locked = playheadLockRef.current;
+      if (locked == null || locked < 0.25) return;
+      if (el.currentTime < 0.12) {
+        try {
+          el.currentTime = locked;
+        } catch {
+          // ignore
+        }
+        playVideoEl(el);
+      } else if (el.currentTime > 0.05) {
+        playheadLockRef.current = el.currentTime;
+      }
+    };
+
+    el.addEventListener("seeked", restore);
+    el.addEventListener("loadeddata", restore);
+    el.addEventListener("playing", restore);
+    const iv = window.setInterval(restore, 120);
+
+    return () => {
+      el.removeEventListener("seeked", restore);
+      el.removeEventListener("loadeddata", restore);
+      el.removeEventListener("playing", restore);
+      window.clearInterval(iv);
+    };
+  }, [isBack, media?.videoSrc, media?.slug]);
+
+  // Front layer: keep playing, never seek
+  useEffect(() => {
+    if (!isFront || !media?.videoSrc) return;
+    playVideoEl(videoRef.current);
+  }, [isFront, media?.videoSrc, media?.slug]);
+
+  // Incoming only: force t≈0, then notify
+  useEffect(() => {
+    if (!isIncoming) return undefined;
+    const notify = () => onReadyRef.current?.(media.slug);
+
+    if (!media?.videoSrc) {
+      if (!readySentRef.current) {
+        readySentRef.current = true;
+        notify();
+      }
+      return undefined;
+    }
+
+    const el = videoRef.current;
+    if (!el) return undefined;
+    readySentRef.current = false;
+
+    prepareInlineBackgroundVideo(el);
+    const unbind = bindInlineBackgroundVideoGuards(el);
+    el.pause();
+
+    const signalReady = () => {
+      if (readySentRef.current) return;
+      if (el.readyState < 2) return;
+      if (el.currentTime > 0.08) return;
+      readySentRef.current = true;
+      notify();
+    };
+
+    const seekToStart = () => {
+      if (readySentRef.current) return;
+      try {
+        if (Math.abs(el.currentTime) > 0.08) {
+          el.currentTime = 0;
+          return;
+        }
+      } catch {
+        // ignore
+      }
+      signalReady();
+    };
+
+    const onMeta = () => {
+      try {
+        el.currentTime = 0;
+      } catch {
+        // ignore
+      }
+    };
+
+    el.addEventListener("loadedmetadata", onMeta);
+    el.addEventListener("seeked", signalReady);
+    el.addEventListener("canplay", seekToStart);
+    el.addEventListener("loadeddata", seekToStart);
+
+    if (loadedSrcRef.current !== media.videoSrc) {
+      el.src = media.videoSrc;
+      loadedSrcRef.current = media.videoSrc;
+    } else if (el.readyState >= 1) {
+      onMeta();
+      if (el.readyState >= 2) seekToStart();
+    }
+
+    const t = window.setTimeout(() => {
+      if (readySentRef.current) return;
+      try {
+        el.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      readySentRef.current = true;
+      notify();
+    }, 2500);
+
+    return () => {
+      window.clearTimeout(t);
+      el.removeEventListener("loadedmetadata", onMeta);
+      el.removeEventListener("seeked", signalReady);
+      el.removeEventListener("canplay", seekToStart);
+      el.removeEventListener("loadeddata", seekToStart);
+      unbind();
+    };
+  }, [isIncoming, media?.videoSrc, media?.slug]);
+
+  if (!media) return null;
+
+  // Front starts at 0 when fadeIn is false, then animates to 1 — back stays fully visible
+  const opacity = isIncoming ? 0 : isBack ? 1 : isFront ? (fadeIn ? 1 : 0) : 0;
 
   return (
-    <div className="absolute inset-0 overflow-hidden landing-panel-fade" aria-hidden="true">
+    <div
+      className="absolute inset-0 overflow-hidden"
+      style={{
+        opacity,
+        zIndex: isFront || isIncoming ? 2 : 1,
+        transition:
+          isFront && fadeIn
+            ? `opacity ${HERO_FADE_IN_MS}ms ease-in-out`
+            : "none",
+        pointerEvents: "none",
+      }}
+      aria-hidden="true"
+    >
       <div
         className="absolute inset-0"
         style={{ background: media.placeholderGradient }}
@@ -88,12 +294,11 @@ function HeroVideo({ media }) {
       {media.videoSrc ? (
         <video
           ref={videoRef}
-          src={media.videoSrc}
           className={`absolute inset-0 w-full h-full object-cover${
             media.slug === "all" ? " landing-hero-video--all" : ""
           }`}
-          poster={media.imageSrc || undefined}
-          {...INLINE_BACKGROUND_VIDEO_ATTRS}
+          {...HERO_VIDEO_DOM_ATTRS}
+          autoPlay={false}
         />
       ) : null}
       <div
@@ -111,10 +316,39 @@ function HeroVideo({ media }) {
 export function LandingEventNavProvider({ eventSlug, children }) {
   const serverSlug = resolveLandingEventSlug(eventSlug);
   const [optimisticSlug, setOptimisticSlug] = useState(serverSlug);
+  // slotSlugs[i] = category in that permanent DOM slot (null = empty)
+  const [slotSlugs, setSlotSlugs] = useState(() => [serverSlug, null]);
+  const [frontIndex, setFrontIndex] = useState(0);
+  const [fadeIn, setFadeIn] = useState(true);
+  // Extra layer only when underlay is still mid-fade and we need to preload next
+  const [overflowIncoming, setOverflowIncoming] = useState(null);
+  const fadeTimerRef = useRef(null);
+  const frontIndexRef = useRef(0);
+  const slotSlugsRef = useRef(slotSlugs);
+  const optimisticRef = useRef(optimisticSlug);
 
   useEffect(() => {
     setOptimisticSlug(serverSlug);
   }, [serverSlug]);
+
+  useEffect(() => {
+    frontIndexRef.current = frontIndex;
+  }, [frontIndex]);
+
+  useEffect(() => {
+    slotSlugsRef.current = slotSlugs;
+  }, [slotSlugs]);
+
+  useEffect(() => {
+    optimisticRef.current = optimisticSlug;
+  }, [optimisticSlug]);
+
+  useEffect(
+    () => () => {
+      if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+    },
+    []
+  );
 
   const value = useMemo(
     () => ({
@@ -125,7 +359,67 @@ export function LandingEventNavProvider({ eventSlug, children }) {
     [optimisticSlug, serverSlug]
   );
 
-  const media = getHeroMedia(optimisticSlug);
+  const promoteIncoming = useCallback((slug) => {
+    if (slug !== optimisticRef.current) return;
+    const fi = frontIndexRef.current;
+    if (slotSlugsRef.current[fi] === slug) return;
+
+    const newFront = fi === 0 ? 1 : 0;
+    const oldFront = fi;
+
+    if (fadeTimerRef.current) window.clearTimeout(fadeTimerRef.current);
+
+    setOverflowIncoming(null);
+    setSlotSlugs((prev) => {
+      const next = [...prev];
+      next[newFront] = slug;
+      return next;
+    });
+    setFadeIn(false);
+    setFrontIndex(newFront);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setFadeIn(true));
+    });
+
+    fadeTimerRef.current = window.setTimeout(() => {
+      setSlotSlugs((prev) => {
+        const next = [...prev];
+        if (frontIndexRef.current !== oldFront) next[oldFront] = null;
+        return next;
+      });
+      fadeTimerRef.current = null;
+    }, HERO_FADE_IN_MS + 100);
+  }, []);
+
+  // Park the next clip in the empty slot (or overflow if underlay is busy)
+  useEffect(() => {
+    const fi = frontIndex;
+    const bi = fi === 0 ? 1 : 0;
+    const frontSlug = slotSlugs[fi];
+    if (!optimisticSlug || optimisticSlug === frontSlug) {
+      setOverflowIncoming(null);
+      return;
+    }
+    // Already sitting in back slot as underlay or loaded there
+    if (slotSlugs[bi] === optimisticSlug) {
+      setOverflowIncoming(null);
+      return;
+    }
+    // Back free — load incoming into back slot
+    if (slotSlugs[bi] == null) {
+      setOverflowIncoming(null);
+      setSlotSlugs((prev) => {
+        if (prev[bi] != null || prev[fi] === optimisticSlug) return prev;
+        const next = [...prev];
+        next[bi] = optimisticSlug;
+        return next;
+      });
+      return;
+    }
+    // Back still has old underlay mid-fade — use overflow layer
+    setOverflowIncoming(optimisticSlug);
+  }, [optimisticSlug, frontIndex, slotSlugs]);
 
   useEffect(() => {
     LANDING_EVENT_BROWSE.forEach((event) => {
@@ -141,10 +435,47 @@ export function LandingEventNavProvider({ eventSlug, children }) {
     });
   }, []);
 
+  const backIndex = frontIndex === 0 ? 1 : 0;
+  const frontSlug = slotSlugs[frontIndex];
+  const backSlug = slotSlugs[backIndex];
+  const backIsIncoming =
+    backSlug != null &&
+    backSlug === optimisticSlug &&
+    backSlug !== frontSlug;
+
+  const roleFor = (index) => {
+    if (index === frontIndex) return "front";
+    if (index === backIndex && backIsIncoming) return "incoming";
+    if (index === backIndex && backSlug) return "back";
+    return "idle";
+  };
+
   return (
     <LandingEventNavContext.Provider value={value}>
       <div className="absolute inset-0 z-0 bg-[var(--gray-900)] overflow-hidden pointer-events-none">
-        <HeroVideo key={media.slug} media={media} />
+        <HeroSlot
+          key="hero-slot-0"
+          media={slotSlugs[0] ? getHeroMedia(slotSlugs[0]) : null}
+          role={roleFor(0)}
+          fadeIn={frontIndex === 0 ? fadeIn : false}
+          onIncomingReady={promoteIncoming}
+        />
+        <HeroSlot
+          key="hero-slot-1"
+          media={slotSlugs[1] ? getHeroMedia(slotSlugs[1]) : null}
+          role={roleFor(1)}
+          fadeIn={frontIndex === 1 ? fadeIn : false}
+          onIncomingReady={promoteIncoming}
+        />
+        {overflowIncoming ? (
+          <HeroSlot
+            key="hero-slot-overflow"
+            media={getHeroMedia(overflowIncoming)}
+            role="incoming"
+            fadeIn={false}
+            onIncomingReady={promoteIncoming}
+          />
+        ) : null}
       </div>
       {children}
     </LandingEventNavContext.Provider>
