@@ -26,6 +26,9 @@ export default function ClientShell({ children }) {
   // that layout taller than the screen and un-pin the composer on mobile, and the
   // floating EventBestie bubble would cover the input — so skip all of it here.
   const isMessages = pathname?.startsWith("/messages") ?? false;
+  // Dashboard tools are app-like — skip the marketing footer so pages don't end
+  // with a big empty white band above copyright links.
+  const isDashboard = pathname?.startsWith("/dashboard") ?? false;
   // Keep the mascot/chat off auth screens so it can't cover Sign In / password fields.
   const isAuthPage =
     pathname === "/login" ||
@@ -37,6 +40,7 @@ export default function ClientShell({ children }) {
     (pathname?.startsWith("/register/") ?? false);
 
   const hideChromeExtras = isMessages || isAuthPage;
+  const hideFooter = isMessages || isDashboard;
 
   return (
     <AuthProvider>
@@ -55,7 +59,7 @@ export default function ClientShell({ children }) {
           >
             {children}
           </main>
-          {!isMessages && <Footer />}
+          {!hideFooter && <Footer />}
           <BottomNav />
           {!hideChromeExtras && <EventBestie />}
           <CookieConsentBanner />
