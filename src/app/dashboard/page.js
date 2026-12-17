@@ -422,7 +422,7 @@ function DashboardInner() {
             <MenuLink href="/dashboard/profile?hub=1" icon={<ItemsIcon />} label="Storefront" />
             <MenuLink href="/dashboard/inquiries" icon={<RequestsMenuIcon />} label="Inquiries" />
             <MenuLink href="/dashboard/orders" icon={<OrdersMenuIcon />} label="Orders" badge={pendingOrders.length > 0 ? pendingOrders.length : null} />
-            <MenuLink href="/dashboard/inventory" icon={<InventoryMenuIcon />} label="Inventory" />
+            <MenuLink href="/dashboard/inventory" icon={<InventoryMenuIcon />} label="Inventory Checklists" />
             <MenuLink href="/dashboard/social" icon={<SocialMenuIcon />} label="Social Planner" />
             <MenuLink href="/dashboard/payments" icon={<BankingIcon />} label="Payments & Tax" />
             <MenuLink href="/dashboard/profile" icon={<ProfileMenuIcon />} label="Account" isLast />
