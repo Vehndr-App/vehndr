@@ -1046,9 +1046,9 @@ function SocialPlannerInner() {
                     </span>
 
                     {activePost ? (
-                      <div className="absolute inset-x-0.5 bottom-1 top-5 flex flex-col items-center justify-end">
+                      <div className="absolute inset-x-0.5 bottom-0.5 top-[18px] flex flex-col items-center justify-start pt-0.5">
                         <div
-                          className="relative flex w-full items-end justify-center"
+                          className="relative flex w-full items-start justify-center"
                           onClick={(e) => {
                             e.stopPropagation();
                             selectDay(day);
