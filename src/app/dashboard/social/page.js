@@ -1025,7 +1025,7 @@ function SocialPlannerInner() {
                         selectDay(day);
                       }
                     }}
-                    className={`relative min-h-[96px] border-b border-r border-white/35 p-1 text-left transition sm:min-h-[110px] cursor-pointer ${
+                    className={`relative min-h-[78px] border-b border-r border-white/35 p-0.5 text-left transition sm:min-h-[110px] sm:p-1 cursor-pointer ${
                       isSelected
                         ? "bg-white/30"
                         : isToday
@@ -1034,7 +1034,7 @@ function SocialPlannerInner() {
                     }`}
                   >
                     <span
-                      className={`absolute left-1 top-1 z-[2] text-[11px] font-semibold leading-none ${
+                      className={`absolute left-0.5 top-0.5 z-[7] text-[11px] font-semibold leading-none ${
                         isToday
                           ? "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[10px] text-[var(--gray-900)]"
                           : isSunday
@@ -1046,9 +1046,9 @@ function SocialPlannerInner() {
                     </span>
 
                     {activePost ? (
-                      <div className="absolute inset-x-0.5 bottom-0.5 top-[18px] flex flex-col items-center justify-start pt-0.5">
+                      <div className="absolute inset-x-0 bottom-0 top-[14px] flex flex-col items-center justify-start sm:top-5">
                         <div
-                          className="relative flex w-full items-start justify-center"
+                          className="relative flex w-full flex-1 items-start justify-center pt-0"
                           onClick={(e) => {
                             e.stopPropagation();
                             selectDay(day);
@@ -1065,9 +1065,9 @@ function SocialPlannerInner() {
                                 <div
                                   key={`behind-${post.id}`}
                                   aria-hidden
-                                  className="pointer-events-none absolute left-1/2 top-0 w-[78%]"
+                                  className="pointer-events-none absolute left-1/2 top-0 w-[88%]"
                                   style={{
-                                    transform: `translateX(calc(-50% + ${depth * 3}px)) translateY(${depth * 3}px) rotate(${depth * 4}deg)`,
+                                    transform: `translateX(calc(-50% + ${depth * 2}px)) translateY(${depth * 2}px) rotate(${depth * 3}deg)`,
                                     opacity: 0.55,
                                     zIndex: depth,
                                   }}
@@ -1082,7 +1082,7 @@ function SocialPlannerInner() {
                             })}
 
                           <div
-                            className="relative z-[5] w-[86%]"
+                            className="relative z-[5] w-[96%] max-w-[72px] sm:w-[86%] sm:max-w-none"
                             style={{
                               filter: "drop-shadow(2px 4px 8px rgba(30,40,80,0.28))",
                             }}
@@ -1106,7 +1106,7 @@ function SocialPlannerInner() {
                             type="button"
                             aria-label="Show next sticky note"
                             onClick={cycleDayNote}
-                            className="relative z-[6] mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/35 px-1.5 py-0.5 text-[7px] font-semibold text-white backdrop-blur-sm"
+                            className="relative z-[6] mb-0.5 mt-auto inline-flex items-center gap-1 rounded-full bg-white/35 px-1.5 py-0.5 text-[7px] font-semibold text-white backdrop-blur-sm"
                           >
                             Next note
                           </button>
