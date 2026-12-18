@@ -63,7 +63,12 @@ export default function AdminPayoutsPage() {
   }, [status, load]);
 
   const handleRelease = async (p) => {
-    if (!confirm(`Release ${formatMoney(p.vendorPayoutCents)} to ${p.vendor?.name || "vendor"} now?`)) return;
+    const vendorName = p.vendor?.name || "the vendor";
+    const ok = confirm(
+      `Release payout of ${formatMoney(p.vendorPayoutCents)} to ${vendorName}?\n\n` +
+        `This pays the vendor (sends their share to their Stripe account) and marks this booking as paid out.`
+    );
+    if (!ok) return;
     setBusyId(p.id);
     setError("");
     try {
@@ -77,7 +82,13 @@ export default function AdminPayoutsPage() {
   };
 
   const handleRefund = async (p) => {
-    if (!confirm(`Refund ${p.coordinator?.name || p.coordinator?.email || "coordinator"} and cancel this booking?`)) return;
+    const coordName = p.coordinator?.name || p.coordinator?.email || "the coordinator";
+    const refundTotal = (p.totalAmountCents || 0) + (p.tipCents || 0);
+    const ok = confirm(
+      `Refund ${formatMoney(refundTotal)} to ${coordName} and cancel this booking?\n\n` +
+        `This returns the payment to the event coordinator's card. The vendor will not be paid.`
+    );
+    if (!ok) return;
     setBusyId(p.id);
     setError("");
     try {
@@ -167,6 +178,9 @@ export default function AdminPayoutsPage() {
                   <div className="text-right">
                     <p className="text-base font-bold text-[var(--foreground)]">
                       {formatMoney(p.vendorPayoutCents)}
+                    </p>
+                    <p className="text-[11px] text-[var(--gray-500)]">
+                      Vendor payout • Paid by coordinator: {formatMoney((p.totalAmountCents || 0) + (p.tipCents || 0))}
                     </p>
                     <p className="text-[11px] text-[var(--gray-500)]">
                       {p.payoutStatus === "paid_out"
