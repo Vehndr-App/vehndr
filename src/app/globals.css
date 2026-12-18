@@ -3025,11 +3025,12 @@ body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer a:hove
 }
 
 /*
-  Mobile: keep chips left-aligned for a stable horizontal scroll.
-  (justify-content: safe center + overflow scroll jumps around on iOS.)
-  Desktop: wrap + center under the hero.
+  Keep chips on a single horizontal scrollable row on both mobile and desktop.
+  Short rows center nicely; longer rows scroll smoothly left-to-right.
 */
 .clay-home-experiment .clay-scroll-row--chips-center {
+  flex-wrap: nowrap;
+  overflow-x: auto;
   justify-content: flex-start;
   padding-left: 0.75rem;
   padding-right: 1.25rem;
@@ -3039,13 +3040,9 @@ body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer a:hove
 
 @media (min-width: 640px) {
   .clay-home-experiment .clay-scroll-row--chips-center {
-    flex-wrap: wrap;
-    justify-content: center;
-    overflow-x: visible;
-    scroll-snap-type: none;
-    row-gap: 0.65rem;
+    justify-content: safe center;
     column-gap: 0.85rem;
-    padding: 0.15rem 0.25rem 0.35rem;
+    padding: 0.15rem 1rem 0.35rem;
   }
 }
 
@@ -3341,8 +3338,81 @@ textarea {
   animation: mascot-bubble-in 0.35s ease-out;
 }
 
+/* Onboarding completion mascot celebration */
+@keyframes mascot-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) translateY(24px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mascot-dance {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  15% {
+    transform: translateY(-16px) rotate(-9deg) scale(1.06);
+  }
+  30% {
+    transform: translateY(0) rotate(5deg) scale(0.96, 1.04);
+  }
+  45% {
+    transform: translateY(-18px) rotate(10deg) scale(1.07);
+  }
+  60% {
+    transform: translateY(0) rotate(-5deg) scale(0.96, 1.04);
+  }
+  75% {
+    transform: translateY(-12px) rotate(-7deg) scale(1.05);
+  }
+  90% {
+    transform: translateY(0) rotate(3deg) scale(0.98, 1.02);
+  }
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) rotate(0deg) scale(0.7);
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-drift, 18px), 240px, 0) rotate(520deg) scale(1);
+  }
+}
+
+.mascot-celebration-wrap {
+  animation: mascot-pop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mascot-dance {
+  animation: mascot-dance 1.35s ease-in-out 0.45s infinite;
+  transform-origin: center bottom;
+}
+
+.confetti-piece {
+  animation: confetti-fall var(--confetti-duration, 2.4s) cubic-bezier(0.2, 0.7, 0.3, 1) var(--confetti-delay, 0s) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .mascot-bubble-enter {
+  .mascot-bubble-enter,
+  .mascot-celebration-wrap,
+  .mascot-dance,
+  .confetti-piece {
     animation: none;
   }
 }

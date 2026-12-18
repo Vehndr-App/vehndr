@@ -382,7 +382,7 @@ function DashboardInner() {
               you when Vehndr is available there.
             </div>
           )}
-          {(showSetupBanner || (onboarding && !onboarding.isComplete)) && (
+          {(showSetupBanner || onboarding) && (
             <OnboardingResumeCard onboarding={onboarding} />
           )}
         </div>

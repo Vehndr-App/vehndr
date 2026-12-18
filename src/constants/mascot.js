@@ -24,6 +24,20 @@ export const MASCOT_SETTLED_KEY = "vehndr_mascot_settled";
 /** Same-tab sync when hide/show/settle changes */
 export const MASCOT_VISIBILITY_EVENT = "vehndr:mascot-visibility";
 
+/** Temporarily hide the corner mascot while it performs a center-stage celebration */
+export const MASCOT_CELEBRATION_EVENT = "vehndr:mascot-celebration";
+
+export function setMascotCelebrationActive(active) {
+  if (typeof window === "undefined") return;
+  try {
+    window.dispatchEvent(
+      new CustomEvent(MASCOT_CELEBRATION_EVENT, { detail: { active: !!active } })
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
 export function readMascotHidden() {
   if (typeof window === "undefined") return false;
   try {

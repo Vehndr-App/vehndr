@@ -52,7 +52,7 @@ export default function CoordinatorAccountShell({ children }) {
                   aria-selected={active}
                   className={`flex-1 text-center py-2 px-3 rounded-full text-xs sm:text-sm font-semibold transition-all ${
                     active
-                      ? "bg-gradient-to-r from-[var(--violet-600)] to-[var(--magenta-600)] text-white shadow-sm"
+                      ? "bg-[var(--gray-900)] text-white shadow-sm"
                       : "text-[var(--gray-600)] hover:text-[var(--gray-900)]"
                   }`}
                 >

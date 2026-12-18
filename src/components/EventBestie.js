@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { EVENT_BESTIE_OPEN } from "../constants/eventBestie";
 import {
+  MASCOT_CELEBRATION_EVENT,
   MASCOT_VISIBILITY_EVENT,
   readMascotSettled,
   writeMascotHidden,
@@ -66,6 +67,7 @@ export default function EventBestie() {
   const [isNativePlatform, setIsNativePlatform] = useState(null);
   const [viewportRect, setViewportRect] = useState(null);
   const [mascotSettled, setMascotSettled] = useState(false);
+  const [mascotCelebrating, setMascotCelebrating] = useState(false);
 
   useEffect(() => {
     // Clear any old "hide forever" preference so the mascot always stays available
@@ -139,8 +141,15 @@ export default function EventBestie() {
       if (typeof e?.detail?.settled === "boolean") setMascotSettled(e.detail.settled);
       else setMascotSettled(readMascotSettled());
     };
+    const onCelebration = (e) => {
+      setMascotCelebrating(Boolean(e?.detail?.active));
+    };
     window.addEventListener(MASCOT_VISIBILITY_EVENT, onVisibility);
-    return () => window.removeEventListener(MASCOT_VISIBILITY_EVENT, onVisibility);
+    window.addEventListener(MASCOT_CELEBRATION_EVENT, onCelebration);
+    return () => {
+      window.removeEventListener(MASCOT_VISIBILITY_EVENT, onVisibility);
+      window.removeEventListener(MASCOT_CELEBRATION_EVENT, onCelebration);
+    };
   }, []);
 
   const handleSend = async (messageText = input) => {
@@ -259,7 +268,7 @@ export default function EventBestie() {
 
   return (
     <>
-      {showLauncher && (
+      {showLauncher && !mascotCelebrating && (
         <VehndrMascotLauncher
           isOpen={isOpen}
           onToggle={() => {

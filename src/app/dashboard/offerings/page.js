@@ -25,6 +25,13 @@ import { getCurrentUser } from "../../../services/auth";
 import { getListingType } from "../../../utils/listingType";
 import { formatFileSize, resizeImages } from "../../../utils/imageResize";
 
+const PACKAGE_TYPES = [
+  { value: "package", label: "📦 Package" },
+  { value: "flat_fee", label: "🎪 Flat / Booth fee" },
+  { value: "trade", label: "🤝 Trade / Exposure" },
+  { value: "free_with_sales", label: "🛍️ Free w/ onsite sales" },
+];
+
 export default function OfferingsPage() {
   return (
     <AuthGate>
@@ -44,6 +51,7 @@ function OfferingsInner() {
   const [processingImages, setProcessingImages] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
   const [packageForm, setPackageForm] = useState({
+    offeringType: "package",
     name: "",
     description: "",
     price: "",
@@ -170,11 +178,15 @@ function OfferingsInner() {
     setSaving(true);
 
     try {
+      const isFreeType =
+        packageForm.offeringType === "trade" ||
+        packageForm.offeringType === "free_with_sales";
       const formData = new FormData();
       formData.append("product[name]", packageForm.name);
       formData.append("product[description]", packageForm.description);
-      formData.append("product[price]", Math.round(parseFloat(packageForm.price) * 100));
+      formData.append("product[price]", isFreeType ? "0" : Math.round(parseFloat(packageForm.price || "0") * 100));
       formData.append("product[listing_type]", "package");
+      formData.append("product[offering_type]", packageForm.offeringType || "package");
       formData.append("product[is_service]", "false");
       formData.append("product[active]", packageForm.active ? "true" : "false");
 
@@ -264,7 +276,7 @@ function OfferingsInner() {
             <h2 className="text-h4 text-[var(--foreground)]">Offerings</h2>
             <p className="text-sm text-[var(--gray-500)] mt-1">
               Add <span className="font-semibold text-[var(--gray-700)]">Packages</span> for online
-              booking. Use Point of Sale for Product and Service (in-person sales).
+              booking.
             </p>
           </div>
           <button
@@ -424,6 +436,33 @@ function OfferingsInner() {
             <form onSubmit={handleSubmit} className="relative z-[1] p-5 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                  Package type
+                </label>
+                <select
+                  value={packageForm.offeringType || "package"}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    setPackageForm({
+                      ...packageForm,
+                      offeringType: nextType,
+                      price:
+                        nextType === "trade" || nextType === "free_with_sales"
+                          ? "0"
+                          : packageForm.price,
+                    });
+                  }}
+                  className="input !rounded-2xl"
+                >
+                  {PACKAGE_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
                   Name
                 </label>
                 <input
@@ -454,23 +493,26 @@ function OfferingsInner() {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
-                  Price (USD)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  required
-                  value={packageForm.price}
-                  onChange={(e) =>
-                    setPackageForm({ ...packageForm, price: e.target.value })
-                  }
-                  className="input !rounded-2xl"
-                  placeholder="0.00"
-                />
-              </div>
+              {packageForm.offeringType !== "trade" &&
+                packageForm.offeringType !== "free_with_sales" && (
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                      Price (USD)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      required
+                      value={packageForm.price}
+                      onChange={(e) =>
+                        setPackageForm({ ...packageForm, price: e.target.value })
+                      }
+                      className="input !rounded-2xl"
+                      placeholder="0.00"
+                    />
+                  </div>
+                )}
 
               <div>
                 <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">

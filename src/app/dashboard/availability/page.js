@@ -80,6 +80,14 @@ function AvailabilityInner() {
   });
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(null);
+  const [fromOnboarding, setFromOnboarding] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      setFromOnboarding(params.get("from") === "onboarding");
+    }
+  }, []);
 
   const [modalForm, setModalForm] = useState({
     mode: "recurring",
@@ -421,9 +429,9 @@ function AvailabilityInner() {
         <div className="max-w-lg mx-auto lg:max-w-5xl">
           <div className="flex items-center gap-3">
             <Link
-              href="/dashboard"
+              href={fromOnboarding ? "/dashboard/setup" : "/dashboard"}
               className="clay-btn clay-icon-btn !w-10 !h-10 !rounded-full flex items-center justify-center"
-              aria-label="Back"
+              aria-label={fromOnboarding ? "Back to setup" : "Back"}
             >
               <svg
                 className="w-5 h-5 text-[var(--gray-600)] relative z-[1]"
@@ -466,6 +474,17 @@ function AvailabilityInner() {
               </span>
             </button>
           </div>
+          {fromOnboarding && (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[var(--gray-900)] px-3.5 py-2 text-xs text-white">
+              <span>You&apos;re in profile setup</span>
+              <Link
+                href="/dashboard/setup"
+                className="font-semibold underline underline-offset-2 shrink-0"
+              >
+                ← Return to setup
+              </Link>
+            </div>
+          )}
         </div>
       </header>
 

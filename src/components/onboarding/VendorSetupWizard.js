@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "../../services/api";
+import { getListingType } from "../../utils/listingType";
 import { resendVerification } from "../../services/auth";
 import { buildVendorFormData } from "../../utils/vendorFormData";
 import { resizeImages } from "../../utils/imageResize";
@@ -17,18 +18,34 @@ import StripeConnectButton from "../StripeConnectButton";
 import ImageEditorModal from "../ImageEditorModal";
 import AutoGrowTextarea from "../AutoGrowTextarea";
 import {
+  API_STEP_TO_WIZARD_INDEX,
   ONBOARDING_STEP_STORAGE_KEY,
+  STEP_LABELS,
   WIZARD_STEPS
 } from "../../constants/vendorOnboardingSteps";
+import {
+  MASCOT_ANIMATIONS,
+  setMascotCelebrationActive
+} from "../../constants/mascot";
+
+const CELEBRATION_CONFETTI = [
+  { left: "8%", color: "#F59E0B", delay: "0s", duration: "2.3s", drift: "-18px", size: 9, round: false },
+  { left: "16%", color: "#EC4899", delay: "0.15s", duration: "2.6s", drift: "22px", size: 8, round: true },
+  { left: "24%", color: "#10B981", delay: "0.05s", duration: "2.2s", drift: "-12px", size: 10, round: false },
+  { left: "32%", color: "#3B82F6", delay: "0.25s", duration: "2.5s", drift: "16px", size: 8, round: true },
+  { left: "40%", color: "#F97316", delay: "0.1s", duration: "2.4s", drift: "-20px", size: 9, round: false },
+  { left: "48%", color: "#8B5CF6", delay: "0.2s", duration: "2.7s", drift: "14px", size: 10, round: true },
+  { left: "56%", color: "#EC4899", delay: "0.08s", duration: "2.3s", drift: "-16px", size: 8, round: false },
+  { left: "64%", color: "#F59E0B", delay: "0.28s", duration: "2.5s", drift: "20px", size: 9, round: true },
+  { left: "72%", color: "#10B981", delay: "0.12s", duration: "2.2s", drift: "-14px", size: 10, round: false },
+  { left: "80%", color: "#3B82F6", delay: "0.22s", duration: "2.6s", drift: "18px", size: 8, round: true },
+  { left: "88%", color: "#F97316", delay: "0.04s", duration: "2.4s", drift: "-22px", size: 9, round: false },
+  { left: "20%", color: "#8B5CF6", delay: "0.45s", duration: "2.5s", drift: "15px", size: 7, round: true },
+  { left: "52%", color: "#10B981", delay: "0.5s", duration: "2.3s", drift: "-18px", size: 8, round: false },
+  { left: "76%", color: "#EC4899", delay: "0.4s", duration: "2.6s", drift: "12px", size: 7, round: true }
+];
 
 const OFFERING_TYPES = [
-  {
-    value: "hourly",
-    label: "Hourly",
-    description: "Paid per hour (DJs, bartenders, photographers)",
-    icon: "⏱️",
-    color: "var(--violet-100)"
-  },
   {
     value: "flat_booth",
     label: "Flat booth fee (paid by vendor)",
@@ -91,9 +108,11 @@ const EMPTY_PRODUCT_FORM = {
 
 const EMPTY_OFFERING_FORM = {
   title: "",
-  offeringType: "hourly",
+  offeringType: "package",
   price: "",
-  description: ""
+  description: "",
+  showOnStorefront: true,
+  images: []
 };
 
 const WEEKDAYS = [
@@ -174,11 +193,56 @@ export default function VendorSetupWizard() {
 
   const [offeringForm, setOfferingForm] = useState(EMPTY_OFFERING_FORM);
   const [offeringsAdded, setOfferingsAdded] = useState(0);
+  const [existingPackages, setExistingPackages] = useState([]);
+  const [editingPackage, setEditingPackage] = useState(null);
   const [offeringSuccess, setOfferingSuccess] = useState("");
 
   const [availabilitySchedule, setAvailabilitySchedule] = useState(DEFAULT_AVAILABILITY_SCHEDULE);
+  const [sameHoursEveryDay, setSameHoursEveryDay] = useState(true);
 
   const [stripeStatus, setStripeStatus] = useState(null);
+  const [celebrationReplayKey, setCelebrationReplayKey] = useState(0);
+  const [celebrationPlaying, setCelebrationPlaying] = useState(false);
+
+  const playCelebration = useCallback(() => {
+    setCelebrationReplayKey((k) => k + 1);
+    setCelebrationPlaying(true);
+    setMascotCelebrationActive(true);
+  }, []);
+
+  useEffect(() => {
+    if (currentStep?.id !== "celebration" || !onboarding?.isComplete) {
+      setCelebrationPlaying(false);
+      setMascotCelebrationActive(false);
+      return;
+    }
+
+    const seenKey = vendor?.id ? `vehndr_celebration_seen_${vendor.id}` : null;
+    const alreadySeen =
+      seenKey && typeof window !== "undefined"
+        ? window.localStorage.getItem(seenKey) === "1"
+        : false;
+
+    if (!alreadySeen) {
+      if (seenKey && typeof window !== "undefined") {
+        window.localStorage.setItem(seenKey, "1");
+      }
+      playCelebration();
+    }
+
+    return () => {
+      setMascotCelebrationActive(false);
+    };
+  }, [currentStep?.id, onboarding?.isComplete, vendor?.id, playCelebration]);
+
+  useEffect(() => {
+    if (!celebrationPlaying) return;
+    const timer = window.setTimeout(() => {
+      setCelebrationPlaying(false);
+      setMascotCelebrationActive(false);
+    }, 3800);
+    return () => window.clearTimeout(timer);
+  }, [celebrationPlaying, celebrationReplayKey]);
 
   useEffect(() => {
     if (!user && !vendor) return;
@@ -204,6 +268,82 @@ export default function VendorSetupWizard() {
       goToStep("stripe");
     }
   }, [searchParams, loading, goToStep]);
+
+  const loadExistingPackages = useCallback(async () => {
+    if (!vendor?.id) return;
+    try {
+      const [productsRes, offeringsRes] = await Promise.all([
+        api(`/api/vendors/${vendor.id}/products`).catch(() => []),
+        api(`/api/vendors/${vendor.id}/offerings`).catch(() => [])
+      ]);
+      const productList = Array.isArray(productsRes)
+        ? productsRes
+        : (productsRes?.products ?? []);
+      const storefrontPackages = productList
+        .filter((p) => getListingType(p) === "package")
+        .map((p) => {
+          const rawImages = Array.isArray(p.images)
+            ? p.images
+            : p.imageUrl
+              ? [p.imageUrl]
+              : [];
+          const normalizedImages = rawImages
+            .map((img, idx) => {
+              if (typeof img === "string") {
+                return { id: `existing-${idx}`, preview: img, url: img, isExisting: true };
+              }
+              const url = img?.url || img?.imageUrl || img?.src || "";
+              if (!url) return null;
+              return {
+                id: img.id ?? `existing-${idx}`,
+                preview: url,
+                url,
+                signedId: img.signedId || img.signed_id || null,
+                isExisting: true
+              };
+            })
+            .filter(Boolean);
+
+          return {
+            id: `product-${p.id}`,
+            productId: p.id,
+            title: p.name || "Untitled package",
+            description: p.description || "",
+            priceCents: p.price ?? p.priceCents ?? 0,
+            offeringType: p.offeringType || p.offering_type || "package",
+            showOnStorefront: p.active !== false,
+            images: normalizedImages
+          };
+        });
+
+      const offeringList = Array.isArray(offeringsRes)
+        ? offeringsRes
+        : (offeringsRes?.offerings ?? offeringsRes?.vendor_offerings ?? []);
+
+      // Prefer storefront packages list; fall back to offerings if none exist yet
+      const combined =
+        storefrontPackages.length >= offeringList.length
+          ? storefrontPackages
+          : offeringList.map((o) => ({
+              id: `offering-${o.id}`,
+              offeringId: o.id,
+              title: o.title || "Untitled package",
+              description: o.description || "",
+              priceCents: o.priceCents ?? o.price_cents ?? 0,
+              offeringType: o.offeringType || o.offering_type || "package",
+              showOnStorefront: true
+            }));
+
+      setExistingPackages(combined);
+      setOfferingsAdded(combined.length);
+    } catch {
+      // Ignore load errors
+    }
+  }, [vendor?.id]);
+
+  useEffect(() => {
+    loadExistingPackages();
+  }, [loadExistingPackages]);
 
   const loadStripeStatus = useCallback(async () => {
     if (!vendor?.id) return;
@@ -281,9 +421,10 @@ export default function VendorSetupWizard() {
     return created;
   };
 
-  const createOfferingPackage = async () => {
+  const updateExistingPackage = async () => {
+    if (!editingPackage) return;
     if (!offeringForm.title.trim()) {
-      throw new Error("Add an offering title");
+      throw new Error("Add a package name");
     }
 
     const isFree =
@@ -293,6 +434,71 @@ export default function VendorSetupWizard() {
       ? 0
       : Math.round(parseFloat(offeringForm.price || "0") * 100);
 
+    if (editingPackage.productId) {
+      const formData = new FormData();
+      formData.append("product[name]", offeringForm.title.trim());
+      formData.append("product[description]", offeringForm.description || "");
+      formData.append("product[price]", String(priceCents));
+      formData.append("product[listing_type]", "package");
+      formData.append("product[offering_type]", offeringForm.offeringType || "package");
+      formData.append("product[active]", offeringForm.showOnStorefront ? "true" : "false");
+      const existingImgs = (offeringForm.images || []).filter((item) => item.isExisting);
+      const newImgs = (offeringForm.images || []).filter((item) => !item.isExisting && item.file);
+      existingImgs.forEach((item) => {
+        formData.append("keep_images[]", item.signedId || item.url || item.preview);
+      });
+      newImgs.forEach((item) => {
+        formData.append("images[]", item.file);
+      });
+      await api(`/api/products/${editingPackage.productId}`, {
+        method: "PATCH",
+        body: formData
+      });
+    } else if (editingPackage.offeringId) {
+      await api(`/api/vendors/${vendor.id}/offerings/${editingPackage.offeringId}`, {
+        method: "PATCH",
+        body: {
+          vendor_offering: {
+            title: offeringForm.title.trim(),
+            offering_type: offeringForm.offeringType,
+            price_cents: priceCents,
+            description: offeringForm.description || ""
+          }
+        }
+      });
+    }
+
+    setExistingPackages((prev) =>
+      prev.map((pkg) =>
+        pkg.id === editingPackage.id
+          ? {
+              ...pkg,
+              title: offeringForm.title.trim(),
+              description: offeringForm.description || "",
+              priceCents,
+              offeringType: offeringForm.offeringType,
+              showOnStorefront: offeringForm.showOnStorefront,
+              images: offeringForm.images || []
+            }
+          : pkg
+      )
+    );
+    setEditingPackage(null);
+  };
+
+  const createOfferingPackage = async () => {
+    if (!offeringForm.title.trim()) {
+      throw new Error("Add a package name");
+    }
+
+    const isFree =
+      offeringForm.offeringType === "trade" ||
+      offeringForm.offeringType === "free_with_sales";
+    const priceCents = isFree
+      ? 0
+      : Math.round(parseFloat(offeringForm.price || "0") * 100);
+
+    // 1. Save the booking offering (counts toward onboarding completion)
     const created = await api(`/api/vendors/${vendor.id}/offerings`, {
       method: "POST",
       body: {
@@ -305,6 +511,32 @@ export default function VendorSetupWizard() {
         }
       }
     });
+
+    // 2. Also create the matching storefront package with photos + visibility
+    try {
+      const formData = new FormData();
+      formData.append("product[name]", offeringForm.title.trim());
+      formData.append("product[description]", offeringForm.description || "");
+      formData.append("product[price]", String(priceCents));
+      formData.append("product[listing_type]", "package");
+      formData.append("product[is_service]", "false");
+      formData.append("product[active]", offeringForm.showOnStorefront ? "true" : "false");
+      (offeringForm.images || []).forEach((item) => {
+        if (item.file) formData.append("images[]", item.file);
+      });
+      await api("/api/products", { method: "POST", body: formData });
+    } catch (err) {
+      console.error("Failed to sync storefront package during onboarding", err);
+    }
+
+    setExistingPackages((prev) => [
+      ...prev,
+      {
+        id: `added-${Date.now()}`,
+        title: offeringForm.title.trim(),
+        priceCents
+      }
+    ]);
     setOfferingsAdded((count) => count + 1);
     return created;
   };
@@ -794,14 +1026,80 @@ export default function VendorSetupWizard() {
         return (
           <>
             <OnboardingStepHeader
-              title="How organizers book you"
-              subtitle="This shows event hosts which booking types you're open to and can be booked for."
+              title="Add your first packages"
+              subtitle="We recommend adding 3 packages (like Basic, Standard, and Premium) so event organizers can easily compare and book you."
             />
-            {offeringsAdded > 0 && (
-              <div className="rounded-[var(--radius-lg)] border border-[var(--mint-200)] bg-[var(--mint-50)] px-3 py-2 mb-3">
-                <p className="text-sm font-medium text-[var(--mint-700)]">
-                  {offeringsAdded} offering package{offeringsAdded === 1 ? "" : "s"} added.
-                </p>
+            <div
+              className={`rounded-[var(--radius-lg)] border px-3 py-2.5 mb-3 flex items-center justify-between gap-2 ${
+                offeringsAdded >= 3
+                  ? "border-[var(--mint-200)] bg-[var(--mint-50)]"
+                  : offeringsAdded > 0
+                    ? "border-[var(--violet-200)] bg-[var(--violet-50)]"
+                    : "border-[var(--gray-200)] bg-[var(--gray-50)]"
+              }`}
+            >
+              <p
+                className={`text-sm font-medium ${
+                  offeringsAdded >= 3
+                    ? "text-[var(--mint-700)]"
+                    : offeringsAdded > 0
+                      ? "text-[var(--violet-700)]"
+                      : "text-[var(--gray-600)]"
+                }`}
+              >
+                {offeringsAdded >= 3
+                  ? `🎉 ${offeringsAdded} packages added — step complete!`
+                  : offeringsAdded > 0
+                    ? `${offeringsAdded} of 3 required packages added`
+                    : "Add 3 packages to complete your profile"}
+              </p>
+              <span className="text-xs font-bold tabular-nums text-[var(--gray-500)] flex-shrink-0">
+                {Math.min(offeringsAdded, 3)}/3
+              </span>
+            </div>
+            {existingPackages.length > 0 && (
+              <div className="mb-3 space-y-1.5">
+                {existingPackages.map((pkg) => {
+                  const isEditingThis = editingPackage?.id === pkg.id;
+                  return (
+                    <div
+                      key={pkg.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm ${
+                        isEditingThis
+                          ? "border-[var(--violet-400)] bg-[var(--violet-50)]"
+                          : "border-[var(--gray-200)] bg-white"
+                      }`}
+                    >
+                      <span className="font-medium text-[var(--gray-800)] truncate">
+                        ✓ {pkg.title}
+                      </span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-xs font-semibold text-[var(--gray-500)] tabular-nums">
+                          {pkg.priceCents > 0 ? `$${(pkg.priceCents / 100).toFixed(0)}` : "Free / Trade"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingPackage(pkg);
+                            setOfferingForm({
+                              title: pkg.title || "",
+                              offeringType: pkg.offeringType || "package",
+                              price: pkg.priceCents > 0 ? (pkg.priceCents / 100).toFixed(2) : "",
+                              description: pkg.description || "",
+                              showOnStorefront: pkg.showOnStorefront !== false,
+                              images: pkg.images || []
+                            });
+                            setStepError(null);
+                            setOfferingSuccess("");
+                          }}
+                          className="text-xs font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)] px-2 py-0.5 rounded-full bg-[var(--violet-50)] cursor-pointer"
+                        >
+                          {isEditingThis ? "Editing" : "Edit"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
             {offeringSuccess && (
@@ -809,198 +1107,400 @@ export default function VendorSetupWizard() {
                 <p className="text-sm font-medium text-[var(--info)]">{offeringSuccess}</p>
               </div>
             )}
-            <div className="space-y-3 mb-4">
-              {OFFERING_TYPES.map((type) => (
-                <button
-                  key={type.value}
-                  type="button"
-                  onClick={() =>
+            <div className="space-y-3 rounded-[var(--radius-xl)] border border-[var(--gray-200)] p-3.5 bg-[var(--gray-50)]">
+              <div>
+                <label className="block text-xs font-semibold text-[var(--gray-700)] mb-1">
+                  Package type
+                </label>
+                <select
+                  value={offeringForm.offeringType}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
                     setOfferingForm((p) => ({
                       ...p,
-                      offeringType: type.value,
-                      price: type.value === "trade" || type.value === "free_with_sales" ? "0" : p.price
-                    }))
-                  }
-                  className={`w-full text-left p-4 rounded-[var(--radius-xl)] border-2 transition-all cursor-pointer ${
-                    offeringForm.offeringType === type.value
-                      ? "border-[var(--violet-500)] bg-[var(--violet-50)] shadow-[var(--shadow-card)]"
-                      : "border-[var(--gray-200)] hover:border-[var(--violet-300)]"
-                  }`}
-                  style={{
-                    backgroundImage:
-                      offeringForm.offeringType === type.value
-                        ? undefined
-                        : `linear-gradient(135deg, color-mix(in srgb, ${type.color} 78%, white), color-mix(in srgb, ${type.color} 35%, white))`
+                      offeringType: nextType,
+                      price: nextType === "trade" || nextType === "free_with_sales" ? "0" : p.price
+                    }));
                   }}
+                  className="input"
                 >
-                  <div className="flex items-start gap-3">
-                    <div
-                      className="w-11 h-11 rounded-2xl flex items-center justify-center text-lg shadow-sm"
-                      style={{ backgroundColor: type.color }}
-                    >
-                      {type.icon}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-[var(--gray-900)] flex items-center justify-between gap-2">
-                        <span>{type.label}</span>
-                        {offeringForm.offeringType === type.value ? (
-                          <span className="text-xs font-semibold text-[var(--violet-700)]">Selected</span>
-                        ) : null}
-                      </p>
-                      <p className="text-sm text-[var(--gray-500)] mt-0.5">{type.description}</p>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-            <div className="space-y-3 rounded-[var(--radius-xl)] border border-[var(--gray-200)] p-3 bg-[var(--gray-50)]">
-              <input
-                type="text"
-                value={offeringForm.title}
-                onChange={(e) => setOfferingForm((p) => ({ ...p, title: e.target.value }))}
-                className="input"
-                placeholder="Offering title (example: 4-hour bar package)"
-              />
+                  {OFFERING_TYPES.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.icon} {type.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--gray-700)] mb-1">
+                  Name *
+                </label>
+                <input
+                  type="text"
+                  value={offeringForm.title}
+                  onChange={(e) => setOfferingForm((p) => ({ ...p, title: e.target.value }))}
+                  className="input"
+                  placeholder="e.g. Basic 2-Hour Package"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--gray-700)] mb-1">
+                  Description
+                </label>
+                <textarea
+                  value={offeringForm.description}
+                  onChange={(e) => setOfferingForm((p) => ({ ...p, description: e.target.value }))}
+                  className="input min-h-[88px] h-auto py-2.5"
+                  placeholder="What's included, guest count, setup notes..."
+                />
+              </div>
+
               {offeringForm.offeringType !== "trade" &&
                 offeringForm.offeringType !== "free_with_sales" && (
-                  <input
-                    type="number"
-                    min="0"
-                    value={offeringForm.price}
-                    onChange={(e) => setOfferingForm((p) => ({ ...p, price: e.target.value }))}
-                    className="input"
-                    placeholder="Price ($)"
-                  />
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--gray-700)] mb-1">
+                      Price ($)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={offeringForm.price}
+                      onChange={(e) => setOfferingForm((p) => ({ ...p, price: e.target.value }))}
+                      className="input"
+                      placeholder="0.00"
+                    />
+                  </div>
                 )}
-              <textarea
-                value={offeringForm.description}
-                onChange={(e) => setOfferingForm((p) => ({ ...p, description: e.target.value }))}
-                className="input min-h-[90px] h-auto py-3"
-                placeholder="Add package details, what is included, minimum hours, setup notes..."
-              />
-              <button
-                type="button"
-                className="btn btn-secondary w-full !h-12 text-sm font-semibold mt-1"
-                disabled={saving}
-                onClick={async () => {
-                  setStepError(null);
-                  setOfferingSuccess("");
-                  try {
-                    setSaving(true);
-                    await createOfferingPackage();
-                    setOfferingForm({ ...EMPTY_OFFERING_FORM });
-                    setOfferingSuccess("Saved. You can add another offering package or continue.");
-                    await refreshOnboarding();
-                  } catch (err) {
-                    setStepError(err.message || "Could not save offering");
-                  } finally {
-                    setSaving(false);
+
+              <label className="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={offeringForm.showOnStorefront}
+                  onChange={(e) =>
+                    setOfferingForm((p) => ({ ...p, showOnStorefront: e.target.checked }))
                   }
-                }}
-              >
-                Save offering and add another
-              </button>
+                  className="w-4 h-4 rounded accent-[var(--violet-600)]"
+                />
+                <span className="text-sm font-medium text-[var(--gray-800)]">
+                  Show on my storefront
+                </span>
+              </label>
+
+              <div>
+                <label className="block text-xs font-semibold text-[var(--gray-700)] mb-1.5">
+                  Photos
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {(offeringForm.images || []).map((img, idx) => (
+                    <div
+                      key={img.preview || idx}
+                      className="relative w-16 h-16 rounded-xl overflow-hidden border border-[var(--gray-200)] bg-white"
+                    >
+                      <img
+                        src={img.preview}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOfferingForm((p) => ({
+                            ...p,
+                            images: p.images.filter((_, i) => i !== idx)
+                          }))
+                        }
+                        className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/65 text-white text-xs flex items-center justify-center"
+                        aria-label="Remove photo"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  <label className="w-16 h-16 rounded-xl border-2 border-dashed border-[var(--gray-300)] bg-white flex flex-col items-center justify-center text-[var(--gray-500)] hover:border-[var(--violet-400)] hover:text-[var(--violet-600)] cursor-pointer transition-colors">
+                    <span className="text-lg leading-none">+</span>
+                    <span className="text-[10px] font-medium mt-0.5">Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        if (!files.length) return;
+                        const added = files.map((file) => ({
+                          file,
+                          preview: URL.createObjectURL(file)
+                        }));
+                        setOfferingForm((p) => ({
+                          ...p,
+                          images: [...(p.images || []), ...added].slice(0, 6)
+                        }));
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex gap-2 mt-1">
+                {editingPackage && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary !h-12 px-4 text-sm font-semibold"
+                    disabled={saving}
+                    onClick={() => {
+                      setEditingPackage(null);
+                      setOfferingForm({ ...EMPTY_OFFERING_FORM });
+                      setStepError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary flex-1 !h-12 text-sm font-semibold"
+                  disabled={saving}
+                  onClick={async () => {
+                    setStepError(null);
+                    setOfferingSuccess("");
+                    try {
+                      setSaving(true);
+                      if (editingPackage) {
+                        await updateExistingPackage();
+                        setOfferingForm({ ...EMPTY_OFFERING_FORM });
+                        setOfferingSuccess("Package updated!");
+                      } else {
+                        await createOfferingPackage();
+                        setOfferingForm({ ...EMPTY_OFFERING_FORM });
+                        setOfferingSuccess("Package saved! Add another or continue.");
+                        await refreshOnboarding();
+                      }
+                    } catch (err) {
+                      setStepError(err.message || "Could not save package");
+                    } finally {
+                      setSaving(false);
+                    }
+                  }}
+                >
+                  {editingPackage ? "Save changes" : "Save package and add another"}
+                </button>
+              </div>
             </div>
           </>
         );
 
-      case "availability":
+      case "availability": {
+        const enabledDays = WEEKDAYS.filter((d) => availabilitySchedule[d.value]?.enabled);
+        const firstEnabled = enabledDays[0] ? availabilitySchedule[enabledDays[0].value] : null;
+        const sharedStart = firstEnabled?.start || "09:00";
+        const sharedEnd = firstEnabled?.end || "17:00";
+
+        const setDays = (predicate) =>
+          setAvailabilitySchedule((prev) => {
+            const next = { ...prev };
+            WEEKDAYS.forEach((d) => {
+              next[d.value] = {
+                ...prev[d.value],
+                enabled: predicate(d.value),
+                ...(sameHoursEveryDay ? { start: sharedStart, end: sharedEnd } : {})
+              };
+            });
+            return next;
+          });
+
+        const setSharedTime = (field, value) =>
+          setAvailabilitySchedule((prev) => {
+            const next = { ...prev };
+            WEEKDAYS.forEach((d) => {
+              next[d.value] = { ...prev[d.value], [field]: value };
+            });
+            return next;
+          });
+
+        const setDayTime = (dayValue, field, value) =>
+          setAvailabilitySchedule((prev) => ({
+            ...prev,
+            [dayValue]: { ...prev[dayValue], [field]: value }
+          }));
+
+        const isPreset = (predicate) =>
+          WEEKDAYS.every((d) => !!availabilitySchedule[d.value]?.enabled === predicate(d.value));
+
+        const presets = [
+          { id: "weekdays", label: "Weekdays", test: (v) => v >= 1 && v <= 5 },
+          { id: "weekends", label: "Weekends", test: (v) => v === 0 || v === 6 },
+          { id: "all", label: "Every day", test: () => true }
+        ];
+
+        const timeSelect = (value, onChange, ariaLabel) => (
+          <select
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={ariaLabel}
+            className="input !h-10 !px-2.5 text-sm"
+          >
+            {TIME_OPTIONS.map((timeOption) => (
+              <option key={timeOption.value} value={timeOption.value}>
+                {timeOption.label}
+              </option>
+            ))}
+          </select>
+        );
+
         return (
           <>
             <OnboardingStepHeader
               title="When are you available?"
-              subtitle="Set custom hours for each day. You can fine-tune dates later."
+              subtitle="Pick your days and hours. You can fine-tune specific dates later."
             />
-            <div className="rounded-[var(--radius-xl)] border border-[var(--gray-200)] p-3 bg-[var(--gray-50)] space-y-2.5">
-              {WEEKDAYS.map((day) => {
-                const daySchedule = availabilitySchedule[day.value];
-                const isEnabled = daySchedule?.enabled;
-                return (
-                  <div
-                    key={day.value}
-                    className={`rounded-[var(--radius-lg)] border px-3 py-2.5 ${
-                      isEnabled
-                        ? "border-[var(--violet-200)] bg-[var(--violet-50)]"
-                        : "border-[var(--gray-200)] bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <label className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--gray-900)] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isEnabled}
-                          onChange={(e) =>
-                            setAvailabilitySchedule((prev) => ({
-                              ...prev,
-                              [day.value]: { ...prev[day.value], enabled: e.target.checked }
-                            }))
-                          }
-                        />
-                        {day.label}
-                      </label>
-                      <span className="text-xs font-medium text-[var(--gray-500)]">
-                        {isEnabled ? "Available" : "Unavailable"}
-                      </span>
+
+            <div className="space-y-4">
+              {/* Days */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs font-semibold text-[var(--gray-700)]">Days</p>
+                  <div className="flex gap-1.5">
+                    {presets.map((p) => {
+                      const active = isPreset(p.test);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setDays(p.test)}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[var(--violet-600)] text-white"
+                              : "bg-[var(--gray-100)] text-[var(--gray-600)] hover:bg-[var(--violet-50)] hover:text-[var(--violet-700)]"
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {WEEKDAYS.map((day) => {
+                    const isEnabled = !!availabilitySchedule[day.value]?.enabled;
+                    return (
+                      <button
+                        key={day.value}
+                        type="button"
+                        aria-pressed={isEnabled}
+                        onClick={() =>
+                          setAvailabilitySchedule((prev) => ({
+                            ...prev,
+                            [day.value]: {
+                              ...prev[day.value],
+                              enabled: !isEnabled,
+                              ...(sameHoursEveryDay && !isEnabled
+                                ? { start: sharedStart, end: sharedEnd }
+                                : {})
+                            }
+                          }))
+                        }
+                        className={`h-11 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          isEnabled
+                            ? "bg-[var(--gray-900)] text-white shadow-sm"
+                            : "bg-white border border-[var(--gray-200)] text-[var(--gray-500)] hover:border-[var(--gray-400)]"
+                        }`}
+                      >
+                        {day.label.slice(0, 2)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Hours */}
+              <div className="rounded-[var(--radius-xl)] border border-[var(--gray-200)] bg-[var(--gray-50)] p-3">
+                <div className="flex items-center justify-between gap-3 mb-2.5">
+                  <p className="text-xs font-semibold text-[var(--gray-700)]">Hours</p>
+                  <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <span className="text-[11px] font-medium text-[var(--gray-600)]">Same hours every day</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={sameHoursEveryDay}
+                      onClick={() => {
+                        const next = !sameHoursEveryDay;
+                        setSameHoursEveryDay(next);
+                        if (next) {
+                          setSharedTime("start", sharedStart);
+                          setSharedTime("end", sharedEnd);
+                        }
+                      }}
+                      className={`relative h-6 w-10 rounded-full transition-colors ${
+                        sameHoursEveryDay ? "bg-[var(--violet-600)]" : "bg-[var(--gray-300)]"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                          sameHoursEveryDay ? "translate-x-4" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </label>
+                </div>
+
+                {enabledDays.length === 0 ? (
+                  <p className="text-sm text-[var(--gray-500)] py-2 text-center">
+                    Pick at least one day above.
+                  </p>
+                ) : sameHoursEveryDay ? (
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      {timeSelect(sharedStart, (v) => setSharedTime("start", v), "Start time")}
                     </div>
-                    <div className="grid grid-cols-2 gap-2 mt-2">
-                      <div>
-                        <label className="text-xs text-[var(--gray-500)]">From</label>
-                        <select
-                          value={daySchedule?.start || "09:00"}
-                          disabled={!isEnabled}
-                          onChange={(e) =>
-                            setAvailabilitySchedule((prev) => ({
-                              ...prev,
-                              [day.value]: { ...prev[day.value], start: e.target.value }
-                            }))
-                          }
-                          className="input"
-                        >
-                          {TIME_OPTIONS.map((timeOption) => (
-                            <option key={timeOption.value} value={timeOption.value}>
-                              {timeOption.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-xs text-[var(--gray-500)]">To</label>
-                        <select
-                          value={daySchedule?.end || "17:00"}
-                          disabled={!isEnabled}
-                          onChange={(e) =>
-                            setAvailabilitySchedule((prev) => ({
-                              ...prev,
-                              [day.value]: { ...prev[day.value], end: e.target.value }
-                            }))
-                          }
-                          className="input"
-                        >
-                          {TIME_OPTIONS.map((timeOption) => (
-                            <option key={timeOption.value} value={timeOption.value}>
-                              {timeOption.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                    <span className="text-sm text-[var(--gray-400)]">to</span>
+                    <div className="flex-1">
+                      {timeSelect(sharedEnd, (v) => setSharedTime("end", v), "End time")}
                     </div>
                   </div>
-                );
-              })}
-              <div className="rounded-[var(--radius-lg)] border border-[var(--gray-200)] bg-white px-3 py-2">
-                <p className="text-xs text-[var(--gray-500)]">
-                  Tip: set weekend hours differently from weekdays so hosts can request the right times.
-                </p>
+                ) : (
+                  <div className="space-y-2">
+                    {enabledDays.map((day) => {
+                      const daySchedule = availabilitySchedule[day.value];
+                      return (
+                        <div key={day.value} className="flex items-center gap-2">
+                          <span className="w-9 text-xs font-bold text-[var(--gray-700)]">
+                            {day.label}
+                          </span>
+                          <div className="flex-1">
+                            {timeSelect(
+                              daySchedule?.start || "09:00",
+                              (v) => setDayTime(day.value, "start", v),
+                              `${day.label} start time`
+                            )}
+                          </div>
+                          <span className="text-xs text-[var(--gray-400)]">–</span>
+                          <div className="flex-1">
+                            {timeSelect(
+                              daySchedule?.end || "17:00",
+                              (v) => setDayTime(day.value, "end", v),
+                              `${day.label} end time`
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
             <Link
-              href="/dashboard/availability"
+              href="/dashboard/availability?from=onboarding"
               className="inline-block mt-4 text-sm font-semibold text-[var(--violet-700)]"
             >
-              Customize full calendar later →
+              Customize full calendar →
             </Link>
           </>
         );
+      }
 
       case "stripe":
         return (
@@ -1020,6 +1520,143 @@ export default function VendorSetupWizard() {
             </div>
           </>
         );
+
+      case "celebration": {
+        const isProfileComplete = Boolean(onboarding?.isComplete);
+        const missingSteps = Object.entries(onboarding?.steps || {})
+          .filter(([, info]) => info?.required && !info?.complete)
+          .map(([key]) => ({
+            key,
+            label: STEP_LABELS[key] || key,
+            wizardIndex: API_STEP_TO_WIZARD_INDEX[key]
+          }))
+          .filter((item, idx, arr) =>
+            item.wizardIndex !== undefined &&
+            arr.findIndex((other) => other.wizardIndex === item.wizardIndex) === idx
+          );
+
+        if (isProfileComplete) {
+          return (
+            <div className="relative overflow-hidden py-4 text-center">
+              {celebrationPlaying && (
+                <div
+                  key={celebrationReplayKey}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden"
+                >
+                  {CELEBRATION_CONFETTI.map((piece, i) => (
+                    <span
+                      key={i}
+                      className="confetti-piece absolute top-0"
+                      style={{
+                        left: piece.left,
+                        width: `${piece.size}px`,
+                        height: piece.round ? `${piece.size}px` : `${piece.size * 1.5}px`,
+                        borderRadius: piece.round ? "9999px" : "2px",
+                        backgroundColor: piece.color,
+                        "--confetti-delay": piece.delay,
+                        "--confetti-duration": piece.duration,
+                        "--confetti-drift": piece.drift
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className="relative z-10 mx-auto flex min-h-48 flex-col items-center justify-center">
+                {celebrationPlaying ? (
+                  <div
+                    key={`mascot-${celebrationReplayKey}`}
+                    className="mascot-celebration-wrap flex flex-col items-center justify-center"
+                  >
+                    <div className="mascot-bubble-enter relative mb-2 max-w-[260px] rounded-2xl border border-[var(--gray-200)] bg-white px-4 py-2.5 text-xs font-semibold text-[var(--gray-900)] shadow-md">
+                      Main character energy. Your storefront is live and ready to pop off. 🙌
+                      <span
+                        aria-hidden="true"
+                        className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r border-b border-[var(--gray-200)] bg-white"
+                      />
+                    </div>
+                    <img
+                      src={MASCOT_ANIMATIONS.idle}
+                      alt="Vehndr mascot celebrating"
+                      className="mascot-dance h-44 w-44 object-contain drop-shadow-[0_12px_20px_rgba(0,0,0,0.14)]"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[var(--gray-900)] text-white shadow-md">
+                    <svg
+                      className="h-9 w-9"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2.5}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                )}
+              </div>
+
+              <h1 className="relative z-10 mt-3 text-2xl font-bold text-[var(--gray-900)]">
+                You&apos;re all set!
+              </h1>
+              <p className="relative z-10 mt-1.5 text-sm text-[var(--gray-600)] max-w-xs mx-auto">
+                Your profile is 100% complete and ready to shine on Vehndr.
+              </p>
+
+              <div className="relative z-10 mt-6 flex flex-col gap-2.5 max-w-xs mx-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.localStorage.removeItem(ONBOARDING_STEP_STORAGE_KEY);
+                    }
+                    router.push("/dashboard?setup=complete");
+                  }}
+                  className="w-full rounded-xl bg-[var(--gray-900)] text-white py-3 text-sm font-semibold shadow-sm hover:bg-[var(--gray-800)] transition-colors"
+                >
+                  Go to Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={playCelebration}
+                  className="w-full rounded-xl border border-[var(--gray-200)] bg-white text-[var(--gray-900)] py-2.5 text-sm font-semibold hover:bg-[var(--gray-50)] transition-colors"
+                >
+                  Replay celebration
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="py-4 text-center">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--gray-50)] border border-[var(--gray-200)] text-3xl">
+              🎁
+            </div>
+            <h1 className="mt-4 text-xl font-bold text-[var(--gray-900)]">
+              Finish setting up your profile for a surprise!
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--gray-600)] max-w-xs mx-auto">
+              Complete the remaining steps below to unlock your celebration.
+            </p>
+            {missingSteps.length > 0 && (
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
+                {missingSteps.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => goToStep(item.wizardIndex)}
+                    className="rounded-full border border-[var(--gray-200)] bg-white px-3.5 py-1.5 text-xs font-semibold text-[var(--gray-900)] shadow-xs hover:bg-[var(--gray-50)] transition-colors"
+                  >
+                    {item.label} →
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      }
 
       default:
         return null;
@@ -1167,24 +1804,33 @@ export default function VendorSetupWizard() {
           !!offeringForm.price ||
           !!offeringForm.description.trim();
 
-        if (!hasOfferingDraft && offeringsAdded > 0) {
+        if (!hasOfferingDraft && offeringsAdded >= 3) {
           goNext();
           return;
         }
 
         if (!offeringForm.title.trim()) {
-          if (currentStep.skippable) {
-            goNext();
-            return;
-          }
-          setStepError("Add an offering title or skip");
+          setStepError(`Add 3 packages to continue (${offeringsAdded} of 3 added).`);
           return;
         }
-        await runStep(async () => {
+        const nextCount = offeringsAdded + 1;
+        setStepError(null);
+        setSaving(true);
+        try {
           await createOfferingPackage();
           setOfferingForm({ ...EMPTY_OFFERING_FORM });
-          setOfferingSuccess("");
-        });
+          await refreshOnboarding();
+          if (nextCount >= 3) {
+            setOfferingSuccess("");
+            goNext();
+          } else {
+            setOfferingSuccess(`Package saved (${nextCount} of 3). Add ${3 - nextCount} more to continue.`);
+          }
+        } catch (err) {
+          setStepError(err.message || "Could not save package");
+        } finally {
+          setSaving(false);
+        }
         break;
       }
 
@@ -1233,13 +1879,18 @@ export default function VendorSetupWizard() {
 
       case "stripe":
         if (stripeStatus?.chargesEnabled) {
-          if (typeof window !== "undefined") {
-            window.localStorage.removeItem(ONBOARDING_STEP_STORAGE_KEY);
-          }
-          router.push("/dashboard?setup=complete");
+          await refreshOnboarding();
+          goNext();
         } else {
-          setStepError("Complete Stripe onboarding to finish, or tap Refresh Status after returning from Stripe.");
+          goNext();
         }
+        break;
+
+      case "celebration":
+        if (typeof window !== "undefined") {
+          window.localStorage.removeItem(ONBOARDING_STEP_STORAGE_KEY);
+        }
+        router.push("/dashboard?setup=complete");
         break;
 
       default:
@@ -1286,41 +1937,17 @@ export default function VendorSetupWizard() {
     );
   }
 
-  const isLast = currentStep?.id === "stripe";
-  const skippableStep = currentStep?.skippable && currentStep?.id !== "welcome";
-  const canArrowForward = stepIndex < WIZARD_STEPS.length - 1;
+  const isLast = currentStep?.id === "celebration";
 
   return (
     <OnboardingWizardLayout
       stepIndex={stepIndex}
       onBack={goBack}
       onStepBack={goBack}
-      onStepForward={() => {
-        if (!canArrowForward) return;
-        goNext();
-      }}
-      canStepForward={canArrowForward}
+      onStepForward={handleContinueClick}
+      canStepForward={!saving}
       onSkip={handleSkipFlow}
       hideSkip={isLast}
-      footer={
-        <>
-          {skippableStep && (
-            <button
-              type="button"
-              onClick={() => goNext()}
-              className="btn btn-secondary w-full !h-14 text-base font-semibold"
-              disabled={saving}
-            >
-              Skip step
-            </button>
-          )}
-          {continueButton(
-            isLast ? "Finish setup" : "Continue",
-            false,
-            handleContinueClick
-          )}
-        </>
-      }
     >
       {stepError && (
         <div className="mb-4 p-3 rounded-[var(--radius-lg)] bg-[var(--error-50)] text-[var(--error)] text-sm">

@@ -4,10 +4,10 @@ export const WIZARD_STEPS = [
   { id: "basics", title: "Basics", skippable: false },
   { id: "businessPhotos", title: "Business photos", skippable: false },
   { id: "business", title: "Business details", skippable: false },
-  { id: "storefront", title: "First item", skippable: true },
-  { id: "offerings", title: "Event offerings", skippable: true },
+  { id: "offerings", title: "Packages", skippable: false },
   { id: "availability", title: "Availability", skippable: true },
-  { id: "stripe", title: "Payments", skippable: false }
+  { id: "stripe", title: "Payments", skippable: false },
+  { id: "celebration", title: "Finish", skippable: false }
 ];
 
 /** Map API onboarding currentStep to wizard index. */
@@ -20,9 +20,9 @@ export const API_STEP_TO_WIZARD_INDEX = {
   gallery: 2,
   categories: 3,
   storefront: 4,
-  offerings: 5,
-  availability: 6,
-  stripe: 7
+  offerings: 4,
+  availability: 5,
+  stripe: 6
 };
 
 export const ONBOARDING_STEP_STORAGE_KEY = "vehndr_onboarding_step";
@@ -37,9 +37,10 @@ export const STEP_LABELS = {
   gallery: "Gallery photos",
   categories: "Categories",
   storefront: "Storefront item",
-  offerings: "Event offerings",
+  offerings: "Packages",
   availability: "Availability",
-  stripe: "Stripe payments"
+  stripe: "Stripe payments",
+  celebration: "Finish"
 };
 
 export function wizardIndexFromApiStep(apiStep, user, vendor) {
