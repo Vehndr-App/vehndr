@@ -83,10 +83,10 @@ export default function AdminPayoutsPage() {
 
   const handleRefund = async (p) => {
     const coordName = p.coordinator?.name || p.coordinator?.email || "the coordinator";
-    const refundTotal = (p.totalAmountCents || 0) + (p.tipCents || 0);
+    const refundTotal = p.chargedAmountCents ?? ((p.totalAmountCents || 0) + (p.tipCents || 0));
     const ok = confirm(
       `Refund ${formatMoney(refundTotal)} to ${coordName} and cancel this booking?\n\n` +
-        `This returns the payment to the event coordinator's card. The vendor will not be paid.`
+        `This returns the full payment to the event coordinator's card. The vendor will not be paid.`
     );
     if (!ok) return;
     setBusyId(p.id);
@@ -180,7 +180,7 @@ export default function AdminPayoutsPage() {
                       {formatMoney(p.vendorPayoutCents)}
                     </p>
                     <p className="text-[11px] text-[var(--gray-500)]">
-                      Vendor payout • Paid by coordinator: {formatMoney((p.totalAmountCents || 0) + (p.tipCents || 0))}
+                      Vendor payout • Paid by coordinator: {formatMoney(p.chargedAmountCents ?? ((p.totalAmountCents || 0) + (p.tipCents || 0)))}
                     </p>
                     <p className="text-[11px] text-[var(--gray-500)]">
                       {p.payoutStatus === "paid_out"
