@@ -5,8 +5,25 @@ import VendorRatingBadge from "../../../components/VendorRatingBadge";
 import { getStorefrontPath } from "../../../utils/storefrontLinks";
 import { normalizeVendorCategories } from "../../../constants/categories";
 
-export default async function EventDetailPage({ params }) {
+function safeReturnPath(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  const path = raw.trim();
+  if (!path.startsWith("/") || path.startsWith("//") || path.includes("://")) return null;
+  return path;
+}
+
+function backLinkFor(returnTo) {
+  if (!returnTo) return { href: "/events", label: "Back to Events" };
+  if (returnTo.startsWith("/dashboard/inquiries/")) return { href: returnTo, label: "Back to Inquiry" };
+  if (returnTo.startsWith("/dashboard/requests")) return { href: returnTo, label: "Back to Requests" };
+  if (returnTo.startsWith("/messages/")) return { href: returnTo, label: "Back to Messages" };
+  return { href: returnTo, label: "Back" };
+}
+
+export default async function EventDetailPage({ params, searchParams }) {
   const { eventId } = await params;
+  const query = (await searchParams) || {};
+  const back = backLinkFor(safeReturnPath(query.returnTo));
   const event = await getEvent(eventId);
   const allVendors = await listVendors();
   
@@ -55,128 +72,199 @@ export default async function EventDetailPage({ params }) {
   const categories = Object.keys(vendorsByCategory).sort();
 
   const hasImage = event.image && event.image.length > 0;
+  const dateLabel = formatDateRange(event.startDate, event.endDate);
+  const attendeesLabel = formatAttendees(event.attendees);
+  const description = (event.description || "").trim();
+
+  const facts = [
+    event.location && {
+      key: "location",
+      label: "Location",
+      value: event.location,
+      icon: <PinIcon />,
+    },
+    dateLabel && {
+      key: "date",
+      label: "Date",
+      value: dateLabel,
+      icon: <CalendarIcon />,
+    },
+    attendeesLabel && {
+      key: "attendees",
+      label: "Expected guests",
+      value: attendeesLabel,
+      icon: <PeopleIcon />,
+    },
+    eventVendors.length > 0 && {
+      key: "vendors",
+      label: "Vendors",
+      value: `${eventVendors.length} confirmed`,
+      icon: <StoreIcon />,
+    },
+  ].filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
-      {/* Back Button */}
-      <Link 
-        href="/events" 
-        className="inline-flex items-center gap-2 text-sm font-medium text-[var(--gray-500)] hover:text-[var(--violet-600)] transition-colors mb-6"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="15 18 9 12 15 6"/>
-        </svg>
-        Back to Events
-      </Link>
-      
-      {/* Event Header Card */}
-      <div className="rounded-[var(--radius-3xl)] overflow-hidden shadow-[var(--shadow-lg)] mb-10 bg-white">
-        {/* Hero Image */}
-        <div className="relative h-[240px] sm:h-[320px]">
-          {hasImage ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img 
-              src={event.image} 
-              alt={event.name} 
-              className="w-full h-full object-cover" 
-            />
-          ) : (
-            <div className="w-full h-full bg-gradient-primary flex items-center justify-center">
-              <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="opacity-30">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-          
-          {/* Category Badge */}
-          <div className="absolute top-4 left-4">
-            <span className="inline-block px-4 py-2 bg-gradient-primary rounded-full text-sm font-semibold text-white shadow-[var(--shadow-button)]">
-              {event.category}
-            </span>
-          </div>
-          
-          {/* Event Name Overlay */}
-          <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">
-            <h1 className="font-display text-3xl sm:text-4xl md:text-5xl text-white tracking-tight mb-2">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+      <div className="mx-auto max-w-4xl px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
+        <Link
+          href={back.href}
+          className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--gray-600)] transition-colors hover:text-[var(--gray-900)]"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          {back.label}
+        </Link>
+
+        <div className="space-y-4 sm:space-y-5">
+          {/* Hero — title only, so long descriptions never cover it */}
+          <div className="relative h-[190px] overflow-hidden rounded-[26px] shadow-[0_18px_40px_rgba(20,30,50,0.18)] sm:h-[280px]">
+            {hasImage ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={event.image} alt={event.name} className="h-full w-full object-cover" />
+            ) : (
+              <div className="h-full w-full bg-[linear-gradient(135deg,#7ee8ff_0%,#c084fc_45%,#ff5a7a_100%)]" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+
+            {event.category ? (
+              <span className="absolute left-4 top-4 inline-flex rounded-full border border-white/40 bg-white/25 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
+                {event.category}
+              </span>
+            ) : null}
+
+            <h1 className="absolute inset-x-0 bottom-0 line-clamp-2 p-5 font-display text-[28px] leading-tight tracking-tight text-white sm:p-7 sm:text-[40px]">
               {event.name}
             </h1>
-            <p className="text-white/80 text-base sm:text-lg max-w-2xl">{event.description}</p>
           </div>
-        </div>
-        
-        {/* Event Details */}
-        <div className="p-6 sm:p-8 border-t border-[var(--gray-100)]">
-          <div className="flex flex-wrap gap-3">
-            <div className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--gray-50)] rounded-full text-sm">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--coral-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-              <span className="font-medium text-[var(--gray-700)]">{event.location}</span>
-            </div>
-            <div className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--gray-50)] rounded-full text-sm">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--violet-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                <line x1="16" y1="2" x2="16" y2="6"/>
-                <line x1="8" y1="2" x2="8" y2="6"/>
-                <line x1="3" y1="10" x2="21" y2="10"/>
-              </svg>
-              <span className="font-medium text-[var(--gray-700)]">
-                {new Date(event.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
-                {event.startDate !== event.endDate && ` - ${new Date(event.endDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`}
-              </span>
-            </div>
-            <div className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--gray-50)] rounded-full text-sm">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-              <span className="font-medium text-[var(--gray-700)]">{(event.attendees / 1000).toFixed(0)}K expected attendees</span>
-            </div>
-            <div className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--mint-500)]/10 rounded-full text-sm">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--mint-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                <polyline points="9 22 9 12 15 12 15 22"/>
-              </svg>
-              <span className="font-semibold text-[var(--mint-600)]">{eventVendors.length} Vendors</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* Venue Logistics */}
-      <VenueLogistics event={event} />
+          {/* Quick facts */}
+          {facts.length > 0 ? (
+            <div className="vehndr-glass-panel relative !rounded-[22px] p-2">
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                {facts.map((fact) => (
+                  <div key={fact.key} className="flex items-center gap-3 rounded-[16px] px-3 py-2.5">
+                    <span className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/80 text-[var(--gray-700)] shadow-[0_1px_3px_rgba(40,35,30,0.08)]">
+                      {fact.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)]">
+                        {fact.label}
+                      </p>
+                      <p className="truncate text-[15px] font-semibold text-[var(--gray-900)]">
+                        {fact.value}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
-      {/* Per-day schedule */}
-      <DailyScheduleSection schedule={event.dailySchedule} />
+          {/* About */}
+          {description ? (
+            <div className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
+              <h2 className="mb-2 text-[17px] font-bold text-[var(--gray-900)]">About this event</h2>
+              <p className="whitespace-pre-line text-[15px] leading-relaxed text-[var(--gray-700)]">
+                {description}
+              </p>
+            </div>
+          ) : null}
 
-      {/* Vendors Section */}
-      <div>
-        <div className="mb-8">
-          <h2 className="font-display text-2xl sm:text-3xl tracking-tight text-[var(--gray-900)]">
-            Vendors at this Event
-          </h2>
-          <p className="text-[var(--gray-500)] mt-1">Browse and shop from all participating vendors</p>
-        </div>
+          <VenueLogistics event={event} />
 
-        {/* Vendors by Category */}
-        <div className="space-y-12">
-          {categories.map((cat) => (
-            <CategorySection
-              key={cat}
-              category={cat}
-              vendors={vendorsByCategory[cat]}
-            />
-          ))}
+          <DailyScheduleSection schedule={event.dailySchedule} />
+
+          {categories.length > 0 ? (
+            <div className="pt-2">
+              <div className="mb-5">
+                <h2 className="font-display text-2xl tracking-tight text-[var(--gray-900)] sm:text-3xl">
+                  Vendors at this Event
+                </h2>
+                <p className="mt-1 text-[var(--gray-500)]">Browse and shop from all participating vendors</p>
+              </div>
+              <div className="space-y-10">
+                {categories.map((cat) => (
+                  <CategorySection key={cat} category={cat} vendors={vendorsByCategory[cat]} />
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
+  );
+}
+
+function parseDay(value) {
+  if (!value) return null;
+  const str = String(value);
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(str) ? new Date(`${str}T12:00:00`) : new Date(str);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function formatDateRange(start, end) {
+  const s = parseDay(start);
+  if (!s) return "";
+  const e = parseDay(end);
+  const full = { month: "long", day: "numeric", year: "numeric" };
+  if (!e || s.toDateString() === e.toDateString()) {
+    return s.toLocaleDateString("en-US", full);
+  }
+  if (s.getFullYear() === e.getFullYear()) {
+    const short = { month: "short", day: "numeric" };
+    return `${s.toLocaleDateString("en-US", short)} – ${e.toLocaleDateString("en-US", short)}, ${e.getFullYear()}`;
+  }
+  return `${s.toLocaleDateString("en-US", full)} – ${e.toLocaleDateString("en-US", full)}`;
+}
+
+function formatAttendees(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  if (n >= 1000) {
+    const k = n / 1000;
+    return `${Number.isInteger(k) ? k : k.toFixed(1)}K people`;
+  }
+  return `${n.toLocaleString()} people`;
+}
+
+function PinIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--coral-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--violet-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+  );
+}
+
+function PeopleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function StoreIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--mint-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <polyline points="9 22 9 12 15 12 15 22" />
+    </svg>
   );
 }
 
@@ -295,16 +383,16 @@ function DailyScheduleSection({ schedule }) {
   if (!hasAnyData) return null;
 
   return (
-    <div className="rounded-[var(--radius-3xl)] bg-white shadow-[var(--shadow-lg)] p-6 sm:p-8 mb-10">
-      <h2 className="font-display text-xl sm:text-2xl tracking-tight text-[var(--gray-900)] mb-6">Daily Schedule</h2>
+    <div className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
+      <h2 className="mb-4 text-[17px] font-bold text-[var(--gray-900)]">Daily schedule</h2>
       <div className="space-y-4">
         {schedule.map((day) => {
           const hasHours = day.startTime || day.endTime;
           const hasLoad  = day.vendorLoadIn || day.vendorLoadOut;
           if (!hasHours && !hasLoad) return null;
           return (
-            <div key={day.date} className="rounded-xl border border-[var(--gray-100)] overflow-hidden">
-              <div className="px-4 py-2.5 bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
+            <div key={day.date} className="overflow-hidden rounded-[16px] border border-white/70 bg-white/60">
+              <div className="border-b border-black/5 bg-white/70 px-4 py-2.5">
                 <p className="text-xs font-bold text-[var(--violet-600)] uppercase tracking-wide">{fmtDayLabel(day.date)}</p>
               </div>
               {hasHours && (
@@ -351,11 +439,11 @@ function VenueLogistics({ event }) {
   if (!filled.length && !schedule.length && !hasReqs) return null;
 
   return (
-    <div className="rounded-[var(--radius-3xl)] bg-white shadow-[var(--shadow-lg)] p-6 sm:p-8 mb-10">
-      <h2 className="font-display text-xl sm:text-2xl tracking-tight text-[var(--gray-900)] mb-6">Venue &amp; Logistics</h2>
+    <div className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
+      <h2 className="mb-4 text-[17px] font-bold text-[var(--gray-900)]">Venue &amp; logistics</h2>
 
       {filled.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
+        <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
           {filled.map(({ key, label, icon, fmt }) => {
             const rawValue = event[key];
             const pos = rawValue === "yes" || rawValue === "indoor" || rawValue === "outdoor";
@@ -386,7 +474,7 @@ function VenueLogistics({ event }) {
       )}
 
       {schedule.length > 0 && (
-        <div className="rounded-xl border border-[var(--gray-100)] overflow-hidden mb-6">
+        <div className="mb-4 overflow-hidden rounded-[16px] border border-white/70 bg-white/60 last:mb-0">
           {schedule.map(({ label, value }, i) => (
             <div
               key={label}

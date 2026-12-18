@@ -401,7 +401,7 @@ function HeroCard({
 
 // ─── Event card ───────────────────────────────────────────────────────────────
 
-function EventBrief({ event }) {
+function EventBrief({ event, returnTo }) {
   if (!event) return null;
 
   const address = event.streetAddress || event.location;
@@ -423,7 +423,11 @@ function EventBrief({ event }) {
 
   return (
     <Link
-      href={`/events/${event.id}`}
+      href={
+        returnTo
+          ? `/events/${event.id}?returnTo=${encodeURIComponent(returnTo)}`
+          : `/events/${event.id}`
+      }
       className="clay-card block !rounded-[28px] overflow-hidden h-full"
     >
       <div className="relative z-[1] px-5 py-4">
@@ -1166,7 +1170,7 @@ function VendorInquiryDetailInner() {
         })()}
 
         {/* 3. Event brief (proposal text lives in chat) */}
-        {event && <EventBrief event={event} />}
+        {event && <EventBrief event={event} returnTo={`/dashboard/inquiries/${id}`} />}
 
         {/* 3b. Per-day schedule */}
         <DailyScheduleCard event={event} />
