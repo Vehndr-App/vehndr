@@ -84,9 +84,11 @@ export default function AdminPayoutsPage() {
   const handleRefund = async (p) => {
     const coordName = p.coordinator?.name || p.coordinator?.email || "the coordinator";
     const refundTotal = p.chargedAmountCents ?? ((p.totalAmountCents || 0) + (p.tipCents || 0));
+    const estStripeFee = refundTotal > 0 ? Math.round(refundTotal * 0.029) + 30 : 0;
     const ok = confirm(
       `Refund ${formatMoney(refundTotal)} to ${coordName} and cancel this booking?\n\n` +
-        `This returns the full payment to the event coordinator's card. The vendor will not be paid.`
+        `This returns the full payment to the event coordinator's card. The vendor will not be paid.\n\n` +
+        `Note: Stripe does not return its original card fee — Vehndr absorbs about ${formatMoney(estStripeFee)} (2.9% + 30¢).`
     );
     if (!ok) return;
     setBusyId(p.id);
