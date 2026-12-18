@@ -137,29 +137,33 @@ export default function LocationField({
             </p>
             <button
               type="button"
-              className="w-full flex items-start justify-between text-left"
+              className="w-full flex items-start justify-between gap-3 text-left"
               onClick={() => {
                 setRadiusMode("suggested");
-                onRadiusChange("");
+                onRadiusChange("25");
               }}
             >
               <span>
                 <span className="block text-sm font-semibold text-[var(--gray-900)]">Suggested local radius</span>
-                <span className="block text-sm text-[var(--gray-500)]">Show me listings from this general area.</span>
+                <span className="block text-sm text-[var(--gray-500)]">Show me listings from this general area (25 mi).</span>
               </span>
               <span
-                className={`mt-1 h-5 w-5 rounded-full border-2 ${
+                className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                   radiusMode === "suggested"
-                    ? "border-[var(--violet-600)]"
+                    ? "border-[var(--gray-900)]"
                     : "border-[var(--gray-300)]"
                 }`}
                 aria-hidden="true"
-              />
+              >
+                {radiusMode === "suggested" && (
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--gray-900)]" />
+                )}
+              </span>
             </button>
 
             <button
               type="button"
-              className="w-full flex items-start justify-between text-left"
+              className="w-full flex items-start justify-between gap-3 text-left"
               onClick={() => {
                 setRadiusMode("custom");
                 if (!radiusMiles) onRadiusChange("25");
@@ -170,13 +174,17 @@ export default function LocationField({
                 <span className="block text-sm text-[var(--gray-500)]">Only show listings within a specific distance.</span>
               </span>
               <span
-                className={`mt-1 h-5 w-5 rounded-full border-2 ${
+                className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                   radiusMode === "custom"
-                    ? "border-[var(--violet-600)]"
+                    ? "border-[var(--gray-900)]"
                     : "border-[var(--gray-300)]"
                 }`}
                 aria-hidden="true"
-              />
+              >
+                {radiusMode === "custom" && (
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--gray-900)]" />
+                )}
+              </span>
             </button>
 
             <div className={radiusMode === "custom" ? "" : "opacity-50"}>

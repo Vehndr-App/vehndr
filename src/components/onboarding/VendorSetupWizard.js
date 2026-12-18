@@ -63,7 +63,7 @@ const OFFERING_TYPES = [
   {
     value: "trade",
     label: "Trade / exposure",
-    description: "No fee — visibility in exchange",
+    description: "No fee - visibility in exchange",
     icon: "🤝",
     color: "var(--amber-100)"
   },
@@ -251,10 +251,14 @@ export default function VendorSetupWizard() {
     setBusinessName(vendor?.name || "");
     setDescription(vendor?.description || "");
     setLocation(vendor?.location || "");
+    const savedLocalRadius =
+      vendor?.id && typeof window !== "undefined"
+        ? window.localStorage.getItem(`vehndr_vendor_radius_${vendor.id}`)
+        : null;
     setServiceRadiusMiles(
-      vendor?.serviceRadiusMiles !== undefined && vendor?.serviceRadiusMiles !== null
+      vendor?.serviceRadiusMiles !== undefined && vendor?.serviceRadiusMiles !== null && Number(vendor.serviceRadiusMiles) > 0
         ? String(vendor.serviceRadiusMiles)
-        : ""
+        : savedLocalRadius || "25"
     );
     setCategories(vendor?.categories || []);
     setEventTypes(vendor?.eventTypes || []);
@@ -561,15 +565,6 @@ export default function VendorSetupWizard() {
       case "welcome":
         return (
           <div className="space-y-5">
-            <div className="relative overflow-hidden rounded-[var(--radius-2xl)] bg-gradient-primary px-5 py-6 text-white">
-              <div className="absolute -top-8 -right-8 h-28 w-28 rounded-full bg-white/15" />
-              <div className="absolute -bottom-10 -left-10 h-36 w-36 rounded-full bg-white/10" />
-              <p className="relative text-xs uppercase tracking-[0.14em] text-white/80 mb-2">Vehndr Vendor Setup</p>
-              <h2 className="relative text-[25px] leading-[1.2] font-semibold mb-2">Build a standout vendor profile</h2>
-              <p className="relative text-sm text-white/90">
-                A quick setup now helps you get discovered and booked sooner.
-              </p>
-            </div>
             <OnboardingStepHeader
               title="Welcome to your vendor onboarding"
               subtitle="Swipe through what you unlock on Vehndr."
@@ -578,33 +573,102 @@ export default function VendorSetupWizard() {
               <div className="flex gap-3 snap-x snap-mandatory">
                 {[
                   {
+                    emoji: "📅",
+                    bg: "bg-[#FFF5FA] border-[#FBCFE8]",
+                    iconBg: "bg-white",
                     title: "Get more bookings",
-                    text: "Appear in front of event hosts actively searching for vendors."
+                    text: "Show up right in front of event hosts actively searching for vendors."
                   },
                   {
-                    title: "Manage everything in one place",
-                    text: "Track bookings, proposals, sales, and updates from one dashboard."
+                    emoji: "⚡",
+                    bg: "bg-[#F0F9FF] border-[#BAE6FD]",
+                    iconBg: "bg-white",
+                    title: "Everything in one place",
+                    text: "Track bookings, proposals, payouts, and updates from one dashboard."
                   },
                   {
-                    title: "Get discovered faster",
-                    text: "Strong photos and offerings help your business stand out."
+                    emoji: "✨",
+                    bg: "bg-[#FEFCE8] border-[#FDE68A]",
+                    iconBg: "bg-white",
+                    title: "Stand out & shine",
+                    text: "Great photos and clear packages help your business get picked faster."
                   },
                   {
+                    emoji: "🤝",
+                    bg: "bg-[#F0FDF4] border-[#BBF7D0]",
+                    iconBg: "bg-white",
                     title: "Connect with event hosts",
-                    text: "Accept paid gigs, trade opportunities, and sponsored events."
+                    text: "Land paid gigs, trade collabs, and sponsored event opportunities."
                   }
                 ].map((slide) => (
                   <div
                     key={slide.title}
-                    className="snap-start min-w-[86%] rounded-[var(--radius-xl)] border border-[var(--gray-200)] bg-[var(--gray-50)] p-4"
+                    className={`snap-start min-w-[82%] rounded-[var(--radius-xl)] border p-4 shadow-xs ${slide.bg}`}
                   >
-                    <p className="text-sm font-semibold text-[var(--gray-900)]">{slide.title}</p>
-                    <p className="text-sm text-[var(--gray-600)] mt-1.5">{slide.text}</p>
+                    <div className="flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-xl shadow-xs ${slide.iconBg}`}
+                      >
+                        {slide.emoji}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[var(--gray-900)]">{slide.title}</p>
+                        <p className="text-xs text-[var(--gray-600)] mt-1 leading-relaxed">{slide.text}</p>
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
             <p className="text-xs text-[var(--gray-500)]">Tip: swipe cards left to preview benefits.</p>
+
+            <div className="overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--gray-200)] bg-white shadow-sm">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--gray-100)]">
+                <img
+                  src="/images/founders.jpg"
+                  alt="Shay and Gabby, co-founders of Vehndr"
+                  className="h-full w-full object-cover object-top"
+                />
+                <span className="absolute top-3 left-3 rounded-full bg-[var(--gray-900)]/85 backdrop-blur-sm px-3 py-1 text-[11px] font-semibold text-white">
+                  Built for vendors, by vendors
+                </span>
+              </div>
+              <div className="p-4 space-y-2.5">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--gray-500)]">
+                    Meet your co-founders
+                  </p>
+                  <h2 className="text-xl font-bold text-[var(--gray-900)] mt-0.5">
+                    Hey! We&apos;re Shay &amp; Gabby
+                  </h2>
+                </div>
+                <p className="text-sm text-[var(--gray-700)] leading-relaxed">
+                  We met through the Austin events community - <strong>Shay</strong> has 5+ years of vending experience across 20+ major music festivals &amp; private events, and <strong>Gabby</strong> has hosted 25+ events with VIP status on Partiful and a knack for bringing people together.
+                </p>
+                <p className="text-sm text-[var(--gray-600)] leading-relaxed">
+                  We built Vehndr because vendors deserve better than cold outreach and high subscription fees, and event hosts deserve an easier way to discover amazing local talent. We already have helpful tools built into the app for vendors and event coordinators, and we are building more every month. Everything you need - all in one place, built for our community.
+                </p>
+                <a
+                  href="https://www.instagram.com/vehndr/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-[var(--gray-200)] bg-[var(--gray-50)] px-3.5 py-2.5 hover:bg-[var(--gray-100)] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[var(--gray-900)]">
+                      Follow us on Instagram @vehndr
+                    </p>
+                    <p className="text-[11px] text-[var(--gray-600)] mt-0.5">
+                      Vending tips, event recs, and vendor spotlights.
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[var(--gray-900)] px-3 py-1 text-[11px] font-semibold text-white">
+                    Follow
+                  </span>
+                </a>
+              </div>
+            </div>
           </div>
         );
 
@@ -1048,7 +1112,7 @@ export default function VendorSetupWizard() {
                 }`}
               >
                 {offeringsAdded >= 3
-                  ? `🎉 ${offeringsAdded} packages added — step complete!`
+                  ? `🎉 ${offeringsAdded} packages added - step complete!`
                   : offeringsAdded > 0
                     ? `${offeringsAdded} of 3 required packages added`
                     : "Add 3 packages to complete your profile"}
@@ -1758,11 +1822,17 @@ export default function VendorSetupWizard() {
           setStepError("Please select at least one category");
           return;
         }
+        const radiusToSave = String(
+          Math.round(Number(serviceRadiusMiles) > 0 ? Number(serviceRadiusMiles) : 25)
+        );
+        if (vendor?.id && typeof window !== "undefined") {
+          window.localStorage.setItem(`vehndr_vendor_radius_${vendor.id}`, radiusToSave);
+        }
         await runStep(() =>
           patchVendor({
             description: description.trim(),
             location: location.trim(),
-            serviceRadiusMiles: String(Math.round(Number(serviceRadiusMiles))),
+            serviceRadiusMiles: radiusToSave,
             categories,
             eventTypes
           })
