@@ -1832,13 +1832,6 @@ export default function InquiryThreadPage() {
     }
   }
 
-  function handleKeyDown(e) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend(e);
-    }
-  }
-
   async function handleOfferSaved() {
     await fetchOffers();
     await fetchMessages(false);
@@ -2097,7 +2090,7 @@ export default function InquiryThreadPage() {
                           )}
 
                           <div
-                            className={`max-w-[78%] text-[14px] leading-relaxed ${
+                            className={`max-w-[78%] text-[14px] leading-relaxed whitespace-pre-wrap ${
                               msg.images?.length > 0 && !msg.body ? "p-1.5" : "px-4 py-3"
                             } ${
                               isOwn
@@ -2226,7 +2219,6 @@ export default function InquiryThreadPage() {
                   rows={1}
                   value={body}
                   onChange={handleBodyChange}
-                  onKeyDown={handleKeyDown}
                   placeholder="Message…"
                   className="flex-1 resize-none rounded-2xl border border-[var(--gray-200)] bg-[var(--gray-50)] px-4 py-3 text-[16px] sm:text-[14px] text-[var(--gray-800)] placeholder:text-[var(--gray-400)] outline-none focus:border-[var(--violet-300)] focus:bg-white focus:ring-2 focus:ring-[var(--violet-100)] transition-all leading-relaxed overflow-hidden"
                   style={{ minHeight: "44px" }}

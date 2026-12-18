@@ -140,13 +140,6 @@ export default function InquiryChatPanel({
     }
   }
 
-  function handleKeyDown(e) {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend(e);
-    }
-  }
-
   if (!open) return null;
 
   const showInitial =
@@ -324,7 +317,6 @@ export default function InquiryChatPanel({
             rows={1}
             value={body}
             onChange={handleBodyChange}
-            onKeyDown={handleKeyDown}
             placeholder="Message…"
             name="inquiry-chat-message"
             autoComplete="off"
