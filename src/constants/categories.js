@@ -23,6 +23,7 @@ export const EVENT_TYPE_DEFINITIONS = [
   { label: "Brand Activations", icon: "📣", color: "var(--info-50)" },
   { label: "Nightlife / Club Events", icon: "🪩", color: "var(--violet-50)" },
   { label: "Markets / Pop-Ups", icon: "🛍️", color: "var(--amber-50)" },
+  { label: "Seasonal", icon: "🍂", color: "var(--amber-50)" },
   { label: "Conferences", icon: "🎤", color: "var(--violet-50)" },
   { label: "Fundraisers / Nonprofit Events", icon: "❤️", color: "var(--coral-50)" },
   { label: "Baby Showers", icon: "🍼", color: "var(--magenta-50)" },
@@ -379,6 +380,16 @@ Object.entries(CATEGORY_SYNONYMS).forEach(([alias, canonical]) => {
     CATEGORY_DISPLAY[alias] = display;
   }
 });
+
+export const LANDING_EVENTS_CATEGORIES = [
+  { slug: "all", label: "All", icon: "✨" },
+  { slug: "festivals", label: "Festivals", icon: "🎪" },
+  { slug: "wellness-events", label: "Health & Wellness", icon: "🧘" },
+  { slug: "conferences", label: "Conference", icon: "🎤" },
+  { slug: "markets-pop-ups", label: "Markets", icon: "🛍️" },
+  { slug: "seasonal", label: "Seasonal", icon: "🍂" },
+  { slug: "community-events", label: "Community", icon: "🤝" },
+];
 
 export const EVENT_TYPE_DISPLAY = EVENT_TYPES.reduce((acc, type) => {
   acc[type.slug] = type.label;

@@ -19,6 +19,7 @@ import { getVendorPlaceholderImage } from "../utils/placeholderImages";
 import {
   DEFAULT_LANDING_EVENT_SLUG,
   EVENT_TYPE_DISPLAY,
+  LANDING_EVENTS_CATEGORIES,
   categorySlug,
   getLandingEventBrowse,
   getLandingVendorTypes,
@@ -52,6 +53,9 @@ async function listEvents(params = {}) {
     if (params.type) queryParams.set("event_type", normalizeEventType(params.type));
     if (params.date) queryParams.set("date", params.date);
     if (params.location) queryParams.set("location", params.location);
+    if (params.size) queryParams.set("size", params.size);
+    if (params.length) queryParams.set("length", params.length);
+    if (params.venueType) queryParams.set("venue_type", params.venueType);
     
     const url = `/api/events${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     const response = await api(url);
@@ -76,6 +80,9 @@ export default async function Home({ searchParams }) {
       ? params.type
       : null;
   const eventDate = typeof params?.date === "string" ? params.date : null;
+  const eventSize = typeof params?.size === "string" ? params.size : null;
+  const eventLength = typeof params?.length === "string" ? params.length : null;
+  const eventVenueType = typeof params?.venue_type === "string" ? params.venue_type : null;
 
   // Vendors mode defaults to All (video hero + broad browse)
   const landingEventSlug =
@@ -95,7 +102,15 @@ export default async function Home({ searchParams }) {
   let landingSections = [];
 
   if (mode === "events") {
-    events = await listEvents({ search, type: rawEventType, date: eventDate, location });
+    events = await listEvents({
+      search,
+      type: rawEventType,
+      date: eventDate,
+      location,
+      size: eventSize,
+      length: eventLength,
+      venueType: eventVenueType,
+    });
   } else {
     const allVendors = await listVendors({
       search,
@@ -184,14 +199,8 @@ export default async function Home({ searchParams }) {
       <ClayHomeChrome hero />
       <UserTypePopup />
 
-      {/* Hero: vendors fold fills the first screen; Events keeps prior height */}
-      <section
-        className={`relative flex flex-col clay-hero-underlap ${
-          mode === "vendors"
-            ? "clay-hero-fold"
-            : "min-h-0 sm:min-h-[70vh]"
-        }`}
-      >
+      {/* Hero: both Vendors and Events fill the first screen */}
+      <section className="relative flex flex-col clay-hero-underlap clay-hero-fold">
         {mode === "vendors" ? (
           <Suspense fallback={null}>
             <LandingEventNavProvider eventSlug={landingEventSlug}>
@@ -229,19 +238,6 @@ export default async function Home({ searchParams }) {
           </>
         )}
       </section>
-
-      {/* Event Quick Actions */}
-      {mode === "events" && (
-        <section className="bg-white border-b border-[var(--gray-100)]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5">
-            <div className="scroll-horizontal scrollbar-hide gap-4 -mx-4 px-4">
-              <QuickActionCard href="/events/new" icon="🗓️" label="Create Event" color="var(--violet-100)" />
-              <QuickActionCard href="/events/plan" icon="🪄" label="Plan With Recommendations" color="var(--magenta-100)" badge="Soon" />
-              <QuickActionCard href="/coordinator-dashboard" icon="📋" label="My Events" color="var(--mint-100)" />
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Vendors body — All keeps black disco; other events use white for now */}
       {mode === "vendors" && (
@@ -385,70 +381,96 @@ export default async function Home({ searchParams }) {
       </div>
       )}
 
-      {/* Active Filters Display - Events */}
-      {mode === "events" && (search || eventType || eventDate) && (
-        <section className="bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm text-[var(--gray-500)]">Active filters:</span>
-              {search && (
-                <FilterBadge label={`"${search}"`} href="/?mode=events" />
-              )}
-              {eventType && (
-                <FilterBadge label={EVENT_TYPE_DISPLAY[normalizeEventType(eventType)] || eventType} href="/?mode=events" />
-              )}
-              {eventDate && (
-                <FilterBadge label={eventDate} href="/?mode=events" />
-              )}
-              <Link
-                href="/?mode=events"
-                className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] ml-2"
-              >
-                Clear all
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Main Content - Events */}
+      {/* Events body — uses the same disco ball background as the Vendors page */}
       {mode === "events" && (
-        <div className="py-6">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-6">
-            {/* Results Count */}
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold text-[var(--gray-900)]">
-                  {search 
-                    ? `Events matching "${search}"` 
-                    : eventType 
-                      ? `${eventType.charAt(0).toUpperCase() + eventType.slice(1)} Events` 
-                      : "Upcoming Events"}
-                </h2>
-                <p className="text-sm text-[var(--gray-500)]">
-                  {events.length} event{events.length !== 1 ? 's' : ''} {search ? 'found' : 'near you'}
-                </p>
-              </div>
-              <Link
-                href="/events"
-                className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
-              >
-                View all →
-              </Link>
-            </div>
-          </div>
+        <div className="clay-disco-float clay-disco-float--all">
+          <div className="clay-disco-float-bg" aria-hidden="true" />
 
-          {/* Events Grid */}
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            {events.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {events.map((event, index) => (
-                  <EventCard key={event.id} event={event} index={index} />
-                ))}
+          {/* Event Quick Actions */}
+          <section className="relative z-10 border-b border-white/10">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4">
+              <div className="flex items-start justify-center gap-3 sm:gap-8">
+                <QuickActionCard href="/events/new" icon="🗓️" label="Create Event" />
+                <QuickActionCard href="/coordinator-dashboard" icon="📋" label="My Events" />
               </div>
-            ) : (
-              <EmptyState type="events" />
-            )}
+            </div>
+          </section>
+
+          {/* Active Filters Display - Events */}
+          {(search || eventType || eventDate || eventSize || eventLength || eventVenueType) && (
+            <section className="relative z-10 bg-white/10 border-b border-white/15 backdrop-blur-md">
+              <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm text-white/75">Active filters:</span>
+                  {search && (
+                    <FilterBadge label={`"${search}"`} href="/?mode=events" />
+                  )}
+                  {eventType && (
+                    <FilterBadge label={LANDING_EVENTS_CATEGORIES.find((c) => c.slug === normalizeEventType(eventType))?.label || EVENT_TYPE_DISPLAY[normalizeEventType(eventType)] || eventType} href="/?mode=events" />
+                  )}
+                  {eventDate && (
+                    <FilterBadge label={eventDate} href="/?mode=events" />
+                  )}
+                  {eventSize && (
+                    <FilterBadge label={`Size: ${eventSize}`} href="/?mode=events" />
+                  )}
+                  {eventLength && (
+                    <FilterBadge label={`${eventLength} day${eventLength === "1" ? "" : "s"}`} href="/?mode=events" />
+                  )}
+                  {eventVenueType && (
+                    <FilterBadge label={`Venue: ${eventVenueType === "both" ? "Indoor & Outdoor" : eventVenueType}`} href="/?mode=events" />
+                  )}
+                  <Link
+                    href="/?mode=events"
+                    className="text-sm font-medium text-white/85 hover:text-white ml-2"
+                  >
+                    Clear all
+                  </Link>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Main Content - Events */}
+          <div className="relative z-10 py-6">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 mb-6">
+              {/* Results Count */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-white">
+                    {search
+                      ? `Events matching "${search}"`
+                      : eventType
+                        ? (LANDING_EVENTS_CATEGORIES.find((c) => c.slug === normalizeEventType(eventType))?.label ||
+                            EVENT_TYPE_DISPLAY[normalizeEventType(eventType)] ||
+                            eventType)
+                        : "Upcoming Events"}
+                  </h2>
+                  <p className="text-sm text-white/70">
+                    {events.length} event{events.length !== 1 ? 's' : ''} {search ? 'found' : 'near you'}
+                  </p>
+                </div>
+                <Link
+                  href="/events"
+                  className="text-sm font-medium text-white/90 hover:text-white"
+                >
+                  View all →
+                </Link>
+              </div>
+            </div>
+
+            {/* Events Grid */}
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              {events.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {events.map((event, index) => (
+                    <EventCard key={event.id} event={event} index={index} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyState type="events" />
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -456,24 +478,27 @@ export default async function Home({ searchParams }) {
   );
 }
 
-function QuickActionCard({ href, icon, label, color, badge }) {
+function QuickActionCard({ href, icon, label }) {
   return (
     <Link
       href={href}
-      className="flex flex-col items-center gap-2 min-w-[72px] pt-2"
+      className="group flex flex-col items-center gap-1.5 shrink-0 focus-visible:outline-offset-2"
+      style={{ minWidth: 80 }}
     >
-      <div 
-        className="relative w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-sm transition-transform hover:scale-105 active:scale-95"
-        style={{ backgroundColor: color }}
+      <span
+        className="relative flex items-center justify-center transition-all duration-200 clay-chip-glass rounded-full"
+        style={{ width: 56, height: 56, fontSize: "1.5rem" }}
       >
-        {icon}
-        {badge && (
-          <span className="absolute -top-2 -right-2 px-2 py-0.5 bg-[var(--coral-500)] text-white text-[9px] font-bold rounded-full shadow-sm">
-            {badge}
-          </span>
-        )}
-      </div>
-      <span className="text-xs font-medium text-[var(--gray-700)] text-center">{label}</span>
+        <span aria-hidden="true" className="leading-none relative z-[1]">
+          {icon}
+        </span>
+      </span>
+      <span
+        className="font-semibold text-center leading-tight clay-browse-chip-label"
+        style={{ fontSize: 12, maxWidth: 100 }}
+      >
+        {label}
+      </span>
     </Link>
   );
 }
@@ -759,10 +784,10 @@ function EmptyState({
           </svg>
         )}
       </div>
-      <h3 className="text-lg font-semibold text-[var(--gray-900)] mb-2">
+      <h3 className={`text-lg font-semibold mb-2 ${isEvents ? "text-white" : "text-[var(--gray-900)]"}`}>
         {title || (isEvents ? "No events found" : "No vendors found")}
       </h3>
-      <p className="text-[var(--gray-500)] mb-6 max-w-sm mx-auto">
+      <p className={`mb-6 max-w-sm mx-auto ${isEvents ? "text-white/75" : "text-[var(--gray-500)]"}`}>
         {message ||
           (isEvents
             ? "Try adjusting your filters or check back later for new events."

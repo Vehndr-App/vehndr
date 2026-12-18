@@ -12,6 +12,7 @@ import {
 import {
   DEFAULT_LANDING_EVENT_SLUG,
   LANDING_EVENT_BROWSE,
+  LANDING_EVENTS_CATEGORIES,
   getLandingEventBrowse,
 } from "../constants/categories";
 import {
@@ -185,8 +186,13 @@ export default function HomeToggle({
         </div>
 
         <div className="w-full max-w-3xl mx-auto min-h-[3.75rem] sm:min-h-[4.75rem]">
-          {mode === "vendors" && (
+          {mode === "vendors" ? (
             <LandingEventHeroToggles
+              activeEventSlug={activeEventSlug}
+              clayPreview={clayPreview}
+            />
+          ) : (
+            <EventsHeroToggles
               activeEventSlug={activeEventSlug}
               clayPreview={clayPreview}
             />
@@ -210,6 +216,62 @@ export default function HomeToggle({
   );
 }
 
+function EventsHeroToggles({ activeEventSlug, clayPreview = false }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const active = activeEventSlug || "all";
+
+  const selectCategory = (slug) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("mode", "events");
+    if (!slug || slug === "all") {
+      params.delete("event_type");
+    } else {
+      params.set("event_type", slug);
+    }
+    router.replace(`/?${params.toString()}`, { scroll: false });
+  };
+
+  return (
+    <div className="w-full max-w-3xl mx-auto">
+      <p className="text-center text-xs font-medium text-white/75 mb-2.5">
+        Browse events by…
+      </p>
+      <div
+        className="flex gap-2 overflow-x-auto scrollbar-hide -mx-3 px-3 sm:-mx-1 sm:px-1 py-1.5 scroll-smooth"
+        role="tablist"
+        aria-label="Event categories"
+        style={{ WebkitOverflowScrolling: "touch" }}
+      >
+        {LANDING_EVENTS_CATEGORIES.map((cat) => {
+          const selected = cat.slug === active;
+          return (
+            <button
+              key={cat.slug}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => selectCategory(cat.slug)}
+              className={`flex-shrink-0 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold transition-all duration-200 whitespace-nowrap px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full ${
+                clayPreview
+                  ? selected
+                    ? "clay-event-pill-holo"
+                    : "clay-event-pill-frost"
+                  : selected
+                    ? "bg-white text-[var(--gray-900)] shadow-lg"
+                    : "bg-white/15 text-white/90 border border-white/25 hover:bg-white/25"
+              }`}
+            >
+              <span aria-hidden="true">{cat.icon}</span>
+              {cat.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function placeEventPopover(anchor, setPos, preferredWidth, estimatedHeight) {
   if (!anchor || typeof window === "undefined") return;
   const rect = anchor.getBoundingClientRect();
@@ -226,16 +288,48 @@ function placeEventPopover(anchor, setPos, preferredWidth, estimatedHeight) {
   setPos({ top, left, width });
 }
 
+const EVENT_SIZE_OPTIONS = [
+  { value: "tiny", label: "Tiny (100–500)" },
+  { value: "small", label: "Small (500–1,000)" },
+  { value: "medium", label: "Medium (1,000–5,000)" },
+  { value: "large", label: "Large (5,000–10,000)" },
+  { value: "xlarge", label: "Xtra Large (10,000–30,000)" },
+  { value: "giant", label: "Giant (30,000–60,000)" },
+  { value: "mega", label: "Mega (60,000–100,000+)" },
+];
+
+const EVENT_LENGTH_OPTIONS = [
+  { value: "1", label: "1 Day" },
+  { value: "2-3", label: "2 – 3 Days" },
+  { value: "4+", label: "4+ Days" },
+];
+
+const EVENT_VENUE_OPTIONS = [
+  { value: "indoor", label: "Indoor" },
+  { value: "outdoor", label: "Outdoor" },
+  { value: "both", label: "Indoor & Outdoor" },
+  { value: "beach", label: "Beach" },
+  { value: "rooftop", label: "Rooftop" },
+  { value: "park", label: "Park / Lawn" },
+  { value: "cruise ship", label: "Cruise Ship" },
+  { value: "hotel", label: "Hotel" },
+  { value: "downtown", label: "Downtown" },
+  { value: "ski resort", label: "Ski Resort" },
+];
+
 function EventSearchFilters({ glass = false, clay = false }) {
   const router = useRouter();
-  const [search, setSearch] = useState("");
-  const [eventType, setEventType] = useState("");
-  const [date, setDate] = useState("");
-  const [serviceArea, setServiceArea] = useState("");
+  const searchParams = useSearchParams();
+  const [search, setSearch] = useState(searchParams.get("search") || "");
+  const [date, setDate] = useState(searchParams.get("date") || "");
+  const [serviceArea, setServiceArea] = useState(searchParams.get("location") || "");
+  const [size, setSize] = useState(searchParams.get("size") || "");
+  const [length, setLength] = useState(searchParams.get("length") || "");
+  const [venueType, setVenueType] = useState(searchParams.get("venue_type") || "");
   const [isWhereOpen, setIsWhereOpen] = useState(false);
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [wherePos, setWherePos] = useState({ top: 0, left: 0, width: 280 });
-  const [filtersPos, setFiltersPos] = useState({ top: 0, left: 0, width: 280 });
+  const [filtersPos, setFiltersPos] = useState({ top: 0, left: 0, width: 310 });
   const [portalReady, setPortalReady] = useState(false);
   const whereRef = useRef(null);
   const wherePanelRef = useRef(null);
@@ -243,18 +337,27 @@ function EventSearchFilters({ glass = false, clay = false }) {
   const filtersPanelRef = useRef(null);
   const selectedArea = getServiceAreaOption(serviceArea);
 
-  const handleSearch = () => {
+  const handleSearch = (overrides = {}) => {
     const params = new URLSearchParams();
     params.set("mode", "events");
-    if (search) params.set("search", search);
-    if (eventType && eventType !== "all") params.set("event_type", eventType);
-    if (date) params.set("date", date);
-    if (serviceArea) params.set("location", serviceArea);
+    const activeEventType = searchParams.get("event_type");
+    if (activeEventType && activeEventType !== "all") params.set("event_type", activeEventType);
+    const nextSearch = overrides.search !== undefined ? overrides.search : search;
+    const nextDate = overrides.date !== undefined ? overrides.date : date;
+    const nextArea = overrides.serviceArea !== undefined ? overrides.serviceArea : serviceArea;
+    const nextSize = overrides.size !== undefined ? overrides.size : size;
+    const nextLength = overrides.length !== undefined ? overrides.length : length;
+    const nextVenue = overrides.venueType !== undefined ? overrides.venueType : venueType;
+    if (nextSearch) params.set("search", nextSearch);
+    if (nextDate) params.set("date", nextDate);
+    if (nextArea) params.set("location", nextArea);
+    if (nextSize) params.set("size", nextSize);
+    if (nextLength) params.set("length", nextLength);
+    if (nextVenue) params.set("venue_type", nextVenue);
     router.push(`/?${params.toString()}`);
   };
 
-  // Same event tabs as the landing page (not the longer full EVENT_TYPES list)
-  const eventTypes = LANDING_EVENT_BROWSE;
+  const activeFilterCount = [size, length, venueType].filter(Boolean).length;
   const liquidHero = clay && glass;
   const shellClass = liquidHero
     ? "clay-search-liquid clay-search-liquid--fields p-1.5 sm:p-2"
@@ -284,8 +387,7 @@ function EventSearchFilters({ glass = false, clay = false }) {
     : "hidden sm:block w-px bg-[var(--gray-200)] my-2";
   const fieldPad = liquidHero ? "px-2 sm:px-4 py-1.5 sm:py-3" : "px-4 py-3";
   const fieldRound = liquidHero ? "rounded-xl" : "rounded-[var(--radius-xl)]";
-  const selectedTypeLabel =
-    eventTypes.find((t) => t.slug === eventType)?.label || "More";
+  const selectedFilterLabel = activeFilterCount > 0 ? `${activeFilterCount} active` : "More";
 
   useEffect(() => {
     setPortalReady(true);
@@ -423,7 +525,7 @@ function EventSearchFilters({ glass = false, clay = false }) {
               position: "fixed",
               top: filtersPos.top,
               left: filtersPos.left,
-              width: filtersPos.width || 280,
+              width: filtersPos.width || 310,
               zIndex: 9999,
             }
           : undefined
@@ -431,42 +533,117 @@ function EventSearchFilters({ glass = false, clay = false }) {
       className={
         liquidHero
           ? "clay-calendar-glass clay-filters-glass"
-          : "absolute bottom-full sm:bottom-auto sm:top-full right-0 mb-2 sm:mb-0 sm:mt-2 w-[240px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] z-[9999] overflow-hidden"
+          : "absolute bottom-full sm:bottom-auto sm:top-full right-0 mb-2 sm:mb-0 sm:mt-2 w-[300px] bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] border border-[var(--gray-100)] z-[9999] overflow-hidden"
       }
     >
-      <div className={`px-3 py-2 ${liquidHero ? "" : "border-b border-[var(--gray-100)]"}`}>
-        <p className="text-xs font-semibold text-[var(--gray-700)]">Event type</p>
+      <div className="p-3.5 space-y-3.5 max-h-[360px] overflow-y-auto">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-1.5">
+            Size (# attendees)
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {EVENT_SIZE_OPTIONS.map((opt) => {
+              const active = size === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setSize(active ? "" : opt.value)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--violet-600)] text-white"
+                      : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-1.5">
+            Length (# days)
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {EVENT_LENGTH_OPTIONS.map((opt) => {
+              const active = length === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setLength(active ? "" : opt.value)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--violet-600)] text-white"
+                      : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)] mb-1.5">
+            Venue type
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {EVENT_VENUE_OPTIONS.map((opt) => {
+              const active = venueType === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setVenueType(active ? "" : opt.value)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--violet-600)] text-white"
+                      : "bg-[var(--gray-100)] text-[var(--gray-700)] hover:bg-[var(--gray-200)]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
-      <div className={liquidHero ? "clay-filters-scroll !pt-0" : "max-h-64 overflow-y-auto py-1"}>
-        {eventTypes.map((type) => (
-          <button
-            key={type.slug || "all"}
-            type="button"
-            onClick={() => {
-              setEventType(type.slug === "all" ? "" : type.slug);
-              setIsFiltersOpen(false);
-            }}
-            className={
-              liquidHero
-                ? `clay-popover-option ${
-                    (eventType || "all") === type.slug ? "is-active" : ""
-                  }`
-                : `w-full text-left px-3 py-2 text-sm transition-colors ${
-                    (eventType || "all") === type.slug
-                      ? "bg-[var(--violet-50)] text-[var(--violet-700)] font-semibold"
-                      : "text-[var(--gray-800)] hover:bg-[var(--gray-50)]"
-                  }`
-            }
-          >
-            {type.label}
-          </button>
-        ))}
+
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-t border-[var(--gray-100)] bg-white/60">
+        <button
+          type="button"
+          onClick={() => {
+            setSize("");
+            setLength("");
+            setVenueType("");
+            setIsFiltersOpen(false);
+            handleSearch({ size: "", length: "", venueType: "" });
+          }}
+          className="text-xs font-medium text-[var(--gray-500)] hover:text-[var(--gray-800)]"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setIsFiltersOpen(false);
+            handleSearch();
+          }}
+          className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--violet-600)] text-white hover:bg-[var(--violet-700)]"
+        >
+          Apply
+        </button>
       </div>
     </div>
   ) : null;
 
   return (
-    <div className={shellClass}>
+    <>
+      <div className={shellClass}>
       <div className="flex flex-row items-center gap-0 min-w-0 overflow-visible">
         <div className="flex-[1.35] sm:flex-[2] relative min-w-0">
           <label
@@ -517,18 +694,21 @@ function EventSearchFilters({ glass = false, clay = false }) {
         <div className={dividerClass} aria-hidden="true" />
 
         <div className="flex-[0.85] sm:flex-1 min-w-0">
-          <div className={`flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors`}>
+          <div className={`relative flex items-center ${fieldPad} ${fieldRound} ${rowHoverBtn} transition-colors`}>
             <div className="flex-1 min-w-0">
               <div className={labelClass}>When</div>
+              <div className={valueClass}>
+                {date
+                  ? new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                  : "Any date"}
+              </div>
               <input
                 type="date"
+                aria-label="Event date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 min={new Date().toISOString().split("T")[0]}
-                className={`w-full text-[13px] sm:text-sm font-semibold bg-transparent border-none outline-none cursor-pointer ${
-                  liquidHero ? "text-white scheme-dark" : "text-[var(--gray-900)]"
-                }`}
-                style={{ fontSize: "16px" }}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               />
             </div>
           </div>
@@ -569,7 +749,7 @@ function EventSearchFilters({ glass = false, clay = false }) {
             <div className="min-w-0 flex-1">
               <div className={labelClass}>Filters</div>
               <div className={valueClass}>
-                {eventType ? selectedTypeLabel : "More"}
+                {selectedFilterLabel}
               </div>
             </div>
           </button>
@@ -608,10 +788,11 @@ function EventSearchFilters({ glass = false, clay = false }) {
           <span>Search</span>
         </button>
       </div>
+      </div>
       <p className={`mt-2 text-center text-xs ${glass ? "text-white/80 drop-shadow-sm" : "text-[var(--gray-500)]"}`}>
         {SERVICE_AREA_NOTE}
       </p>
-    </div>
+    </>
   );
 }
 
