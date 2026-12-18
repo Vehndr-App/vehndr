@@ -270,7 +270,9 @@ export default function InquiryChatPanel({
                         </div>
                       )}
                       <div
-                        className={`max-w-[78%] px-4 py-3 text-[14px] leading-relaxed whitespace-pre-wrap ${
+                        className={`max-w-[78%] text-[14px] leading-relaxed whitespace-pre-wrap ${
+                          msg.images?.length > 0 && !msg.body ? "p-1.5" : "px-4 py-3"
+                        } ${
                           isOwn
                             ? "text-white rounded-[18px] rounded-br-[4px]"
                             : "bg-white text-[var(--gray-800)] border border-[var(--gray-100)] rounded-[18px] rounded-bl-[4px]"
@@ -281,6 +283,20 @@ export default function InquiryChatPanel({
                             : { boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }
                         }
                       >
+                        {msg.images?.length > 0 && (
+                          <div className={`flex flex-col gap-1.5 ${msg.body ? "mb-2" : ""}`}>
+                            {msg.images.map((img) => (
+                              <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer" className="block">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={img.url}
+                                  alt="Photo sent in chat"
+                                  className="rounded-xl max-h-64 max-w-full w-auto object-cover"
+                                />
+                              </a>
+                            ))}
+                          </div>
+                        )}
                         {msg.body}
                       </div>
                     </div>
