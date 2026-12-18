@@ -6,6 +6,7 @@ import { api } from "../../../services/api";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import StripeConnectButton from "../../../components/StripeConnectButton";
+import CoordinatorAccountShell from "../../../components/CoordinatorAccountShell";
 
 export default function CoordinatorPaymentsPage() {
   return (
@@ -82,26 +83,8 @@ function PaymentsInner() {
   const isConnected = accountStatus?.chargesEnabled;
 
   return (
-    <div className="min-h-screen bg-[var(--background)] pb-24">
-      {/* Header */}
-      <div className="bg-white border-b border-[var(--gray-200)] px-4 pt-12 pb-4 safe-area-top">
-        <div className="max-w-lg mx-auto">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/coordinator-dashboard"
-              className="w-10 h-10 rounded-full bg-[var(--gray-100)] flex items-center justify-center"
-            >
-              <svg className="w-5 h-5 text-[var(--gray-600)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </Link>
-            <h1 className="text-h2">Banking &amp; Payments</h1>
-          </div>
-        </div>
-      </div>
-
-      <div className="px-4 py-6">
-        <div className="max-w-lg mx-auto space-y-6">
+    <CoordinatorAccountShell>
+      <div className="space-y-6 pt-2">
           {/* Status Card */}
           <div
             className={`card p-5 ${
@@ -226,9 +209,8 @@ function PaymentsInner() {
               </div>
             </div>
           </div>
-        </div>
       </div>
-    </div>
+    </CoordinatorAccountShell>
   );
 }
 

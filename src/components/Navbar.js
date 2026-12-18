@@ -325,13 +325,6 @@ export default function Navbar() {
                       Events
                     </MenuLink>
                     <MenuLink
-                      href="/vendors"
-                      emoji="🏪"
-                      active={pathname === '/vendors'}
-                    >
-                      Vendors
-                    </MenuLink>
-                    <MenuLink
                       href="/cart"
                       emoji="🛒"
                       active={pathname === '/cart'}

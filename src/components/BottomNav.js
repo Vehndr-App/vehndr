@@ -86,8 +86,8 @@ export default function BottomNav() {
         { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
         { id: 'events', href: '/events', label: 'Events', icon: EventsIcon },
         { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon },
-        { id: 'vendors', href: '/vendors', label: 'Vendors', icon: VendorsIcon },
-        { id: 'profile', href: '/profile', label: 'Profile', icon: ProfileIcon },
+        { id: 'dashboard', href: '/coordinator-dashboard', label: 'Dashboard', icon: DashboardIcon },
+        { id: 'profile', href: '/profile', label: 'Account', icon: ProfileIcon },
       ];
     }
 
@@ -97,7 +97,6 @@ export default function BottomNav() {
         { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
         { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon },
         { id: 'messages', href: '/messages', label: 'Messages', icon: MessagesIcon },
-        { id: 'vendors', href: '/vendors', label: 'Vendors', icon: VendorsIcon },
         { id: 'admin', href: '/admin', label: 'Admin', icon: ProfileIcon },
       ];
     }
@@ -118,7 +117,7 @@ export default function BottomNav() {
       { id: 'buyer-dashboard', href: '/buyer-dashboard', label: 'Dashboard', icon: BuyerDashboardIcon },
       { id: 'cart', href: '/cart', label: 'Cart', icon: CartIcon, badge: totalItems > 0 ? totalItems : null },
       { id: 'favorites', href: '/favorites', label: 'Saved', icon: FavoritesIcon, badge: favoritesCount > 0 ? favoritesCount : null },
-      { id: 'profile', href: '/profile', label: 'Profile', icon: ProfileIcon },
+      { id: 'profile', href: '/profile', label: 'Account', icon: ProfileIcon },
     ];
   };
 

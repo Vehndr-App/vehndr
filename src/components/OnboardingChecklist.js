@@ -199,6 +199,7 @@ export default function OnboardingChecklist({ role }) {
 
   const [completedMap, setCompletedMap] = useState({});
   const [isDismissed, setIsDismissed] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [guidanceItemId, setGuidanceItemId] = useState(null);
 
   useEffect(() => {
@@ -244,52 +245,74 @@ export default function OnboardingChecklist({ role }) {
   }
 
   return (
-    <div className="card p-5 mb-6">
-      {/* Header with visual */}
-      <div className="flex items-center gap-4 mb-4">
-        {/* Checklist icon */}
-        <div className="w-12 h-12 rounded-[var(--radius-xl)] bg-gradient-to-br from-[var(--violet-500)] to-[var(--magenta-500)] flex items-center justify-center flex-shrink-0 shadow-sm">
-          <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+    <div className="clay-card bg-white overflow-hidden">
+      {/* Compact collapsible header */}
+      <div className="flex items-center gap-3 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => setIsExpanded((prev) => !prev)}
+          className="flex-1 flex items-center gap-3 min-w-0 text-left"
+          aria-expanded={isExpanded}
+        >
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[var(--violet-500)] to-[var(--magenta-500)] flex items-center justify-center flex-shrink-0 shadow-sm">
+            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-[var(--foreground)] truncate">
+                Get Booking Ready!
+              </h2>
+              <span className="text-[11px] font-semibold text-[var(--violet-600)] bg-[var(--violet-50)] px-2 py-0.5 rounded-full flex-shrink-0">
+                {completion.done}/{completion.total}
+              </span>
+            </div>
+            <p className="text-xs text-[var(--gray-500)] truncate">
+              {isExpanded
+                ? (resolvedRole === "vendor"
+                    ? "Complete these steps to start getting booked and paid!"
+                    : "Set up your event to start inviting vendors!")
+                : "Tap to view checklist"}
+            </p>
+          </div>
+          <svg
+            className={`w-5 h-5 text-[var(--gray-400)] flex-shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
-        </div>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-h4 text-[var(--foreground)]">
-            Get Booking Ready!
-          </h2>
-          <p className="text-sm text-[var(--gray-500)] mt-0.5">
-            {resolvedRole === "vendor" 
-              ? "Complete these steps to start getting booked and paid for events!"
-              : "Set up your event to start inviting vendors!"
-            }
-          </p>
-        </div>
+        </button>
         <button
           type="button"
           onClick={handleDismiss}
-          className="w-8 h-8 rounded-full bg-[var(--gray-100)] flex items-center justify-center text-[var(--gray-500)] hover:bg-[var(--gray-200)] hover:text-[var(--gray-700)] transition-colors flex-shrink-0"
+          className="w-7 h-7 rounded-full bg-[var(--gray-100)] flex items-center justify-center text-[var(--gray-500)] hover:bg-[var(--gray-200)] hover:text-[var(--gray-700)] transition-colors flex-shrink-0"
           aria-label="Dismiss checklist"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      {/* Progress bar */}
-      <div className="flex items-center gap-3 mb-5">
-        <div className="flex-1 h-2 rounded-full bg-[var(--gray-100)] overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-[var(--violet-500)] to-[var(--magenta-500)] transition-all duration-300"
-            style={{ width: `${completion.percent}%` }}
-          />
-        </div>
-        <span className="text-xs font-semibold text-[var(--violet-600)] whitespace-nowrap">
-          {completion.done}/{completion.total}
-        </span>
-      </div>
+      {isExpanded && (
+        <div className="px-4 pb-4 pt-1 border-t border-[var(--gray-100)]">
+          {/* Progress bar */}
+          <div className="flex items-center gap-3 my-3">
+            <div className="flex-1 h-2 rounded-full bg-[var(--gray-100)] overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[var(--violet-500)] to-[var(--magenta-500)] transition-all duration-300"
+                style={{ width: `${completion.percent}%` }}
+              />
+            </div>
+            <span className="text-xs font-semibold text-[var(--violet-600)] whitespace-nowrap">
+              {completion.done}/{completion.total}
+            </span>
+          </div>
 
-      <div className="space-y-3">
+          <div className="space-y-2.5">
         {checklist.map((item) => {
           const isComplete = Boolean(completedMap[item.id]);
           return (
@@ -362,7 +385,9 @@ export default function OnboardingChecklist({ role }) {
             </div>
           );
         })}
-      </div>
+          </div>
+        </div>
+      )}
 
       {guidanceItemId && (() => {
         const item = checklist.find((i) => i.id === guidanceItemId);

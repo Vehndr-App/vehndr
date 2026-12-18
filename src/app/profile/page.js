@@ -8,6 +8,7 @@ import { api } from "../../services/api";
 import { logout } from "../../services/auth";
 import ImageEditorModal from "../../components/ImageEditorModal";
 import VendorAccountShell from "../../components/VendorAccountShell";
+import CoordinatorAccountShell from "../../components/CoordinatorAccountShell";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -510,6 +511,15 @@ export default function ProfilePage() {
     return (
       <>
         <VendorAccountShell>{formContent}</VendorAccountShell>
+        {modals}
+      </>
+    );
+  }
+
+  if (user.role === "coordinator" || user.role === "admin") {
+    return (
+      <>
+        <CoordinatorAccountShell>{formContent}</CoordinatorAccountShell>
         {modals}
       </>
     );

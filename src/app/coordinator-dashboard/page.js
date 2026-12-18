@@ -122,8 +122,11 @@ function CoordinatorDashboardInner() {
     }
   };
 
+  const upcomingCount = myEvents.filter((e) => e.status === 'upcoming').length;
+  const activeCount = myEvents.filter((e) => e.status === 'active').length;
+
   return (
-    <div className="min-h-screen bg-[var(--gray-50)] pb-24">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
       {/* Success Toast */}
       {success && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 animate-bounce-in">
@@ -134,172 +137,110 @@ function CoordinatorDashboardInner() {
         </div>
       )}
 
-      {/* Hero Header */}
-      <div className="bg-gradient-to-br from-[var(--violet-600)] via-[var(--magenta-500)] to-[var(--coral-500)] relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48cGF0dGVybiBpZD0iYSIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBwYXR0ZXJuVHJhbnNmb3JtPSJyb3RhdGUoNDUpIj48cGF0aCBkPSJNLTEwIDMwaDYwdi0yMGgtNjB6IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDMpIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCBmaWxsPSJ1cmwoI2EpIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIi8+PC9zdmc+')] opacity-50" />
-        
-        <div className="relative mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-3xl">
-              🎪
-            </div>
-            <div>
-              <h1 className="font-display text-2xl sm:text-3xl text-white tracking-tight">
-                Event Dashboard
+      {/* Header — matches Vendor Dashboard */}
+      <div className="px-4 pt-12 pb-5 safe-area-top">
+        <div className="max-w-lg mx-auto">
+          <div className="flex items-center justify-between mb-4">
+            <div className="min-w-0">
+              <p className="text-[var(--gray-500)] text-sm">Welcome back</p>
+              <h1 className="text-h2 text-[var(--gray-900)] truncate">
+                {user?.name || user?.email || "Event Dashboard"}
               </h1>
-              {user && (
-                <p className="text-white/80 text-sm">
-                  Welcome back, <span className="font-semibold text-white">{user.name || user.email}</span>
-                </p>
-              )}
             </div>
+            <Link
+              href="/profile"
+              className="clay-btn w-10 h-10 rounded-full flex items-center justify-center text-[var(--gray-700)] flex-shrink-0"
+              aria-label="Account settings"
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </Link>
           </div>
-          
-          {/* Quick Stats */}
-          <div className="grid grid-cols-3 gap-3 mt-6">
-            <div className="bg-white/10 backdrop-blur-sm rounded-[var(--radius-xl)] p-4 text-center">
-              <div className="text-2xl font-bold text-white">{myEvents.length}</div>
-              <div className="text-xs text-white/70 font-medium">Total Events</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-[var(--radius-xl)] p-4 text-center">
-              <div className="text-2xl font-bold text-white">
-                {myEvents.filter(e => e.status === 'upcoming').length}
+
+          {/* Summary Stats Card */}
+          <div className="clay-card bg-white p-4">
+            <div className="grid grid-cols-3 divide-x divide-[var(--gray-100)] text-center">
+              <div className="px-2">
+                <p className="text-2xl font-bold text-[var(--gray-900)]">{myEvents.length}</p>
+                <p className="text-xs text-[var(--gray-500)] font-medium mt-0.5">Total Events</p>
               </div>
-              <div className="text-xs text-white/70 font-medium">Upcoming</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-sm rounded-[var(--radius-xl)] p-4 text-center">
-              <div className="text-2xl font-bold text-white">
-                {myEvents.filter(e => e.status === 'active').length}
+              <div className="px-2">
+                <p className="text-2xl font-bold text-[var(--gray-900)]">{upcomingCount}</p>
+                <p className="text-xs text-[var(--gray-500)] font-medium mt-0.5">Upcoming</p>
               </div>
-              <div className="text-xs text-white/70 font-medium">Active Now</div>
+              <div className="px-2">
+                <p className="text-2xl font-bold text-[var(--gray-900)]">{activeCount}</p>
+                <p className="text-xs text-[var(--gray-500)] font-medium mt-0.5">Active Now</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 -mt-6 relative z-10">
-        <OnboardingChecklist role="coordinator" />
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <Link
-            href="/coordinator-dashboard/payments"
-            className="bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-card)] p-4 flex items-center gap-3 hover:shadow-md transition-shadow"
-          >
-            <div className="w-10 h-10 rounded-full bg-[var(--amber-100)] flex items-center justify-center flex-shrink-0">
-              <span className="text-xl">💳</span>
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-[var(--gray-900)]">Banking</p>
-              <p className="text-xs text-[var(--gray-500)]">Connect Stripe</p>
-            </div>
-          </Link>
-          <Link
-            href="/coordinator-dashboard/create"
-            className="bg-white rounded-[var(--radius-xl)] shadow-[var(--shadow-card)] p-4 flex items-center gap-3 hover:shadow-md transition-shadow"
-          >
-            <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center flex-shrink-0">
-              <span className="text-xl">🎪</span>
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-[var(--gray-900)]">New Event</p>
-              <p className="text-xs text-[var(--gray-500)]">Create manually</p>
-            </div>
-          </Link>
-        </div>
-
-        {/* Create Event Card */}
-        <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] p-6 mb-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="size-10 aspect-square rounded-full bg-[var(--violet-100)] grid place-items-center flex-none">
-              <span className="text-[var(--violet-600)] text-xl">+</span>
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--gray-900)]">Create New Event</h2>
-              <p className="text-sm text-[var(--gray-500)]">Import from URL or create manually</p>
-            </div>
+      {/* Quick Actions — matches Vendor Dashboard */}
+      <div className="px-4 mt-1">
+        <div className="max-w-lg mx-auto">
+          <h2 className="text-h3 mb-3">Quick Actions</h2>
+          <div className="grid grid-cols-3 gap-3">
+            <CoordinatorQuickAction href="/coordinator-dashboard/create" icon="🎪" label="Create Event" color="var(--violet-100)" />
+            <CoordinatorQuickAction href="/buyer-dashboard" icon="📝" label="Proposals" color="var(--magenta-100)" />
+            <CoordinatorQuickAction href="/coordinator-dashboard/payments" icon="💳" label="Payments" color="var(--amber-100)" />
           </div>
+        </div>
+      </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
-                Event URL
-              </label>
-              <input
-                type="url"
-                value={eventUrl}
-                onChange={(e) => setEventUrl(e.target.value)}
-                required
-                className="input w-full"
-                placeholder="https://eventbrite.com/my-event"
-                style={{ fontSize: '16px' }}
+      <div className="px-4 mt-5">
+        <div className="max-w-lg mx-auto space-y-5">
+          <OnboardingChecklist role="coordinator" />
+
+          {/* Manage Menu — matches Vendor Dashboard */}
+          <div>
+            <h2 className="text-h3 mb-3">Manage</h2>
+            <div className="card bg-white p-0 overflow-hidden">
+              <CoordinatorMenuLink
+                href="/buyer-dashboard/events"
+                label="Events"
+                icon={
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                }
               />
-              <p className="mt-2 text-xs text-[var(--gray-400)]">
-                Paste a link from Eventbrite, Facebook Events, or any event page
-              </p>
+              <CoordinatorMenuLink
+                href="/buyer-dashboard"
+                label="Proposals"
+                icon={
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                }
+              />
+              <CoordinatorMenuLink
+                href="/coordinator-dashboard/payments"
+                label="Payments & Tax"
+                icon={
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                  </svg>
+                }
+              />
+              <CoordinatorMenuLink
+                href="/profile"
+                label="Account"
+                isLast
+                icon={
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                }
+              />
             </div>
-
-            {error && (
-              <div className="p-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded-[var(--radius-lg)] flex items-center gap-2">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="12" y1="8" x2="12" y2="12"/>
-                  <line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading || !eventUrl}
-              className="w-full h-12 rounded-[var(--radius-xl)] bg-gradient-primary text-white font-semibold hover:shadow-lg hover:shadow-[var(--violet-500)]/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <>
-                  <svg className="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" strokeOpacity="0.25"/>
-                    <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round"/>
-                  </svg>
-                  Creating Event...
-                </>
-              ) : (
-                <>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <polyline points="17 8 12 3 7 8"/>
-                    <line x1="12" y1="3" x2="12" y2="15"/>
-                  </svg>
-                  Import Event from URL
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* Divider */}
-          <div className="flex items-center gap-4 my-6">
-            <div className="flex-1 h-px bg-[var(--gray-200)]" />
-            <span className="text-xs text-[var(--gray-400)] font-medium">or create manually</span>
-            <div className="flex-1 h-px bg-[var(--gray-200)]" />
           </div>
 
-          {/* Manual Create Button */}
-          <Link
-            href="/coordinator-dashboard/create"
-            className="flex items-center justify-center gap-2 w-full h-12 rounded-[var(--radius-xl)] border-2 border-dashed border-[var(--gray-300)] text-[var(--gray-600)] font-medium hover:border-[var(--violet-400)] hover:text-[var(--violet-600)] hover:bg-[var(--violet-50)] transition-all"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-              <line x1="16" y1="2" x2="16" y2="6"/>
-              <line x1="8" y1="2" x2="8" y2="6"/>
-              <line x1="3" y1="10" x2="21" y2="10"/>
-            </svg>
-            Create Event Manually
-          </Link>
-        </div>
-
-        {/* My Events Section */}
-        <div className="bg-white rounded-[var(--radius-2xl)] shadow-[var(--shadow-card)] overflow-hidden">
+          {/* My Events Section */}
+        <div className="clay-card bg-white overflow-hidden">
           <div className="p-6 border-b border-[var(--gray-100)] flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[var(--amber-100)] flex items-center justify-center text-xl">
@@ -335,7 +276,7 @@ function CoordinatorDashboardInner() {
               </div>
               <h3 className="text-lg font-semibold text-[var(--gray-900)] mb-2">No events yet</h3>
               <p className="text-[var(--gray-500)] mb-6 max-w-sm mx-auto">
-                Create your first event using the form above and start connecting with amazing vendors!
+                Tap Create Event above to make your first event and start connecting with amazing vendors!
               </p>
             </div>
           ) : (
@@ -432,7 +373,43 @@ function CoordinatorDashboardInner() {
             </div>
           )}
         </div>
+        </div>
       </div>
     </div>
+  );
+}
+
+function CoordinatorMenuLink({ href, icon, label, isLast = false }) {
+  return (
+    <Link
+      href={href}
+      className={`flex items-center gap-4 p-4 hover:bg-[var(--gray-50)] transition-colors ${!isLast ? "border-b border-[var(--gray-100)]" : ""}`}
+    >
+      <div className="text-[var(--gray-500)]">{icon}</div>
+      <span className="flex-1 font-medium text-[var(--foreground)]">{label}</span>
+      <svg className="w-5 h-5 text-[var(--gray-400)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+      </svg>
+    </Link>
+  );
+}
+
+function CoordinatorQuickAction({ href, icon, label }) {
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col items-center gap-1.5 relative"
+    >
+      <div
+        className="clay-chip-glass relative w-[64px] h-[64px] rounded-full flex items-center justify-center text-[1.65rem] transition-transform duration-200 group-hover:scale-[1.04]"
+      >
+        <span aria-hidden="true" className="leading-none relative z-[1]">
+          {icon}
+        </span>
+      </div>
+      <span className="text-[11px] font-medium text-center text-[var(--gray-700)] group-hover:text-[var(--gray-900)]">
+        {label}
+      </span>
+    </Link>
   );
 }
