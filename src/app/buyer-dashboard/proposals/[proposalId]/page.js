@@ -10,6 +10,7 @@ import { getCoordinatorStripeAccount } from "../../../../services/coordinators";
 import { addMarketplaceTip, confirmMarketplaceTip, fetchMarketplaceTaxQuote } from "../../../../services/checkout";
 import TipSelector from "../../../../components/TipSelector";
 import CancelBookingModal from "../../../../components/CancelBookingModal";
+import PayoutStatusCard from "../../../../components/PayoutStatusCard";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
 import { marketplaceBreakdown, vendorBoothBreakdown } from "../../../../utils/marketplacePricing";
 import { formatSalesTaxLabel, vendorTaxOptions } from "../../../../utils/salesTaxRates";
@@ -1139,6 +1140,11 @@ export default function ProposalDetailPage() {
           onClose={() => setShowCancelModal(false)}
           onCancelled={() => { setShowCancelModal(false); refreshInquiry(); }}
         />
+      )}
+
+      {/* ── Payout status (held until 3 days after event) ── */}
+      {booking && (
+        <PayoutStatusCard booking={booking} role="coordinator" onUpdated={refreshInquiry} />
       )}
 
       {/* ── Cancellation request banner (pending / declined) ── */}

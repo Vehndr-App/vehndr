@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import AuthGate from "../../../../components/AuthGate";
 import CancelBookingModal from "../../../../components/CancelBookingModal";
+import PayoutStatusCard from "../../../../components/PayoutStatusCard";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
 import InquiryChatPanel from "../../../../components/inquiries/InquiryChatPanel";
 import { getInquiry, declineInquiry, requestFinalPayment } from "../../../../services/inquiries";
@@ -1030,6 +1031,18 @@ function VendorInquiryDetailInner() {
               )}
             </div>
           </div>
+        )}
+
+        {/* Payout status (held until 3 days after event) */}
+        {marketplaceBooking && (
+          <PayoutStatusCard
+            booking={marketplaceBooking}
+            role="vendor"
+            onUpdated={async () => {
+              const [inq, list] = await Promise.all([getInquiry(id), listOffers(id)]);
+              setInquiry(inq); setOffers(Array.isArray(list) ? list : []);
+            }}
+          />
         )}
 
         {/* Cancellation request banner (pending / declined) */}

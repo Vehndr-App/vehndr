@@ -30,7 +30,10 @@ const NAV_GROUPS = [
   },
   {
     label: "Sales",
-    items: [{ href: "/admin/orders", label: "Orders", icon: OrdersIcon }],
+    items: [
+      { href: "/admin/orders", label: "Orders", icon: OrdersIcon },
+      { href: "/admin/payouts", label: "Payouts", icon: FeesIcon },
+    ],
   },
   {
     label: "Proposals",

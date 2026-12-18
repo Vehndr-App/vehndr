@@ -98,3 +98,11 @@ export async function withdrawMarketplaceCancellation({ inquiryId, bookingId } =
     body: { inquiry_id: inquiryId, booking_id: bookingId },
   });
 }
+
+// Report a problem on a held booking payout (pauses automatic release for admin review).
+export async function reportMarketplaceProblem({ bookingId, reason }) {
+  return api("/api/checkout/marketplace_report_problem", {
+    method: "POST",
+    body: { booking_id: bookingId, reason },
+  });
+}
