@@ -42,7 +42,7 @@ const COORDINATOR_TYPES = [
 ];
 
 export default function EditProposalPage() {
-  return <AuthGate allowedRoles={["coordinator", "customer", "vendor"]}><EditProposalInner /></AuthGate>;
+  return <AuthGate allowedRoles={["coordinator", "admin", "customer", "vendor"]}><EditProposalInner /></AuthGate>;
 }
 
 function EditProposalInner() {

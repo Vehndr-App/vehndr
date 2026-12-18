@@ -87,7 +87,7 @@ function greeting() {
 
 function SkeletonCard() {
   return (
-    <div className="bg-white rounded-2xl overflow-hidden" style={{ boxShadow: "var(--shadow-card)" }}>
+    <div className="clay-card bg-white overflow-hidden">
       <div className="h-[3px] bg-[var(--gray-100)]" />
       <div className="p-4">
         <div className="flex items-center gap-3">
@@ -135,12 +135,9 @@ function ProposalCard({ inquiry, onDelete }) {
     <div className="relative group">
       <Link
         href={`/buyer-dashboard/proposals/${inquiry.id}`}
-        className="block bg-white rounded-2xl overflow-hidden active:scale-[0.985] transition-transform duration-100"
-        style={{
-          boxShadow: needsAction
-            ? "0 0 0 1.5px var(--coral-200), var(--shadow-card)"
-            : "var(--shadow-card)",
-        }}
+        className={`clay-card block bg-white overflow-hidden active:scale-[0.985] transition-transform duration-100 ${
+          needsAction ? "ring-1 ring-[var(--coral-200)]" : ""
+        }`}
       >
         <div className={`h-[3px] w-full ${ACCENT_BAR[color]}`} />
         <div className="p-4">
@@ -211,17 +208,19 @@ function EmptyState({ tab }) {
   };
   const { h, s } = copy[tab] ?? copy.all;
   return (
-    <div className="bg-white rounded-2xl flex flex-col items-center justify-center py-12 px-6 text-center" style={{ boxShadow: "var(--shadow-card)" }}>
-      <div className="w-12 h-12 rounded-2xl mb-3 flex items-center justify-center" style={{ background: "var(--gradient-browse)" }}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--violet-500)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>
-        </svg>
+    <div className="clay-card bg-white flex flex-col items-center justify-center py-12 px-6 text-center">
+      <div
+        className="clay-chip w-16 h-16 rounded-[22px] mb-4 flex items-center justify-center text-[1.75rem]"
+        style={{ background: "linear-gradient(165deg, #ffffff 0%, var(--violet-100) 100%)" }}
+        aria-hidden="true"
+      >
+        📝
       </div>
       <h3 className="text-[15px] font-semibold text-[var(--gray-900)] mb-1">{h}</h3>
       <p className="text-[13px] text-[var(--gray-400)] leading-relaxed max-w-xs mb-5">{s}</p>
       {tab === "all" && (
-        <Link href="/vendors" className="btn btn-gradient text-sm" style={{ height: "40px", padding: "0 20px", fontSize: "13px" }}>
-          Browse vendors
+        <Link href="/vendors" className="clay-btn inline-flex items-center h-10 px-5 rounded-full text-[13px] font-semibold text-[var(--gray-800)]">
+          <span className="relative z-[1]">Browse vendors</span>
         </Link>
       )}
     </div>
@@ -293,66 +292,61 @@ export default function BuyerDashboardHome() {
   }
 
   return (
-    <div className="max-w-lg mx-auto pb-24">
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
 
-      {/* ── Sticky header ── */}
-      <div className="sticky top-14 z-30 bg-[var(--gray-50)]">
-        {/* Title */}
-        <div className="px-4 pt-4 pb-3 flex items-end justify-between">
-          <div>
-            <p className="text-[11px] text-[var(--gray-400)] font-medium leading-none mb-0.5">{greeting()}</p>
-            <h1 className="text-[19px] font-display font-bold text-[var(--gray-900)] leading-tight">
-              {user?.name ? user.name.split(" ")[0] : "My"}&rsquo;s Proposals
-            </h1>
+      {/* ── Header — matches Vendor & Event Dashboard ── */}
+      <div className="px-4 pt-6 pb-4">
+        <div className="max-w-lg mx-auto">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="min-w-0">
+              <p className="text-[var(--gray-500)] text-sm">{greeting()}</p>
+              <h1 className="text-h2 text-[var(--gray-900)] truncate">
+                {user?.name ? `${user.name.split(" ")[0]}’s Proposals` : "Your Proposals"}
+              </h1>
+            </div>
+            <Link
+              href="/vendors"
+              className="clay-btn flex-shrink-0 h-10 px-4 rounded-full flex items-center text-sm font-semibold text-[var(--gray-800)]"
+            >
+              <span className="relative z-[1]">New Proposal</span>
+            </Link>
           </div>
-          <Link
-            href="/vendors"
-            className="flex items-center gap-1.5 h-9 px-4 rounded-full bg-[var(--gray-900)] text-white text-[13px] font-semibold"
-            style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.15)" }}
-          >
-            New Proposal
-          </Link>
-        </div>
 
-        {/* Filter chips */}
-        <div className="relative">
-          <div className="flex gap-2 px-4 pb-3 overflow-x-auto" style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}>
+          {/* Filter tabs — sliding liquid-glass candy toggle matching Vendors / Events */}
+          <div
+            className="clay-mode-toggle clay-mode-toggle--light clay-mode-toggle--3 flex w-full"
+            style={{ "--toggle-index": Math.max(0, TABS.findIndex((t) => t.id === activeTab)) }}
+            role="tablist"
+            aria-label="Proposal filters"
+          >
             {TABS.map(({ id, label }) => {
               const count  = tabCounts[id] ?? 0;
               const active = activeTab === id;
               return (
                 <button
                   key={id}
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => handleTabChange(id)}
-                  className={`flex-shrink-0 flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[13px] font-semibold transition-all duration-150 ${
-                    active
-                      ? "bg-[var(--gray-900)] text-white"
-                      : "bg-white text-[var(--gray-500)] border border-[var(--gray-200)]"
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
+                    active ? "clay-mode-toggle-active" : "clay-mode-toggle-idle"
                   }`}
-                  style={active ? { boxShadow: "0 1px 4px rgba(0,0,0,0.15)" } : {}}
                 >
                   {label}
-                  <span className={`text-[10px] font-bold tabular-nums leading-none ${
-                    count > 0 && !loading
-                      ? active ? "opacity-60" : "text-[var(--gray-400)]"
-                      : "invisible"
-                  }`}>
-                    {count || 0}
-                  </span>
+                  {count > 0 && !loading && (
+                    <span className={`text-[10px] font-bold tabular-nums ${active ? "opacity-90" : "opacity-60"}`}>
+                      {count}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
-          {/* Right fade hint */}
-          <div className="absolute right-0 top-0 bottom-3 w-8 pointer-events-none"
-            style={{ background: "linear-gradient(to left, var(--gray-50), transparent)" }} />
         </div>
-
-        <div className="h-px bg-[var(--gray-200)]" />
       </div>
 
       {/* ── Card list ── */}
-      <div ref={cardListRef} className="px-4 pt-4 space-y-3">
+      <div ref={cardListRef} className="px-4 pb-4 max-w-lg mx-auto space-y-3">
         {loading ? (
           <>
             <SkeletonCard /><SkeletonCard /><SkeletonCard />
@@ -368,11 +362,11 @@ export default function BuyerDashboardHome() {
 
       {/* ── Pagination ── */}
       {!loading && totalPages > 1 && (
-        <div className="px-4 mt-5 flex items-center justify-between gap-3">
+        <div className="px-4 mt-5 max-w-lg mx-auto flex items-center justify-between gap-3">
           <button
             onClick={() => changePage(Math.max(1, page - 1))}
             disabled={page === 1}
-            className="flex items-center gap-1.5 h-11 px-5 rounded-xl border border-[var(--gray-200)] bg-white text-sm font-semibold text-[var(--gray-600)] disabled:opacity-30 disabled:cursor-not-allowed"
+            className="clay-btn flex items-center gap-1.5 h-11 px-5 rounded-xl text-sm font-semibold text-[var(--gray-700)] disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6"/>
@@ -387,7 +381,7 @@ export default function BuyerDashboardHome() {
           <button
             onClick={() => changePage(Math.min(totalPages, page + 1))}
             disabled={page === totalPages}
-            className="flex items-center gap-1.5 h-11 px-5 rounded-xl border border-[var(--gray-200)] bg-white text-sm font-semibold text-[var(--gray-600)] disabled:opacity-30 disabled:cursor-not-allowed"
+            className="clay-btn flex items-center gap-1.5 h-11 px-5 rounded-xl text-sm font-semibold text-[var(--gray-700)] disabled:opacity-30 disabled:cursor-not-allowed"
           >
             Next
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

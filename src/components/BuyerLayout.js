@@ -151,9 +151,10 @@ export default function BuyerLayout({ children }) {
 
   const initial = user?.name?.charAt(0)?.toUpperCase() ?? user?.email?.charAt(0)?.toUpperCase() ?? "U";
   const sidebarW = collapsed ? "w-[68px]" : "w-[240px]";
-  const showMobileNav = !pathname.startsWith("/messages/");
-
   const isAdmin = user?.role === "admin";
+  // Coordinators and admins use the main bottom bar (see BottomNav) instead of this one
+  const isStaff = user?.role === "coordinator" || isAdmin;
+  const showMobileNav = !pathname.startsWith("/messages/") && !isStaff;
 
   return (
     <div className="min-h-screen bg-[var(--gray-50)] flex">

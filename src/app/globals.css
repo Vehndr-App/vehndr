@@ -1108,6 +1108,42 @@ html[data-clay-hero][data-live-preview-banner] .clay-hero-underlap {
   text-shadow: 0 1px 2px rgba(40, 20, 60, 0.28);
 }
 
+/* Light-surface 3-tab variant (e.g. Proposals All / Sent / Booked) */
+.clay-home-experiment .clay-mode-toggle--light {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(245, 240, 255, 0.52) 55%,
+      rgba(255, 255, 255, 0.68) 100%
+    );
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 10px 28px rgba(100, 80, 140, 0.14),
+    0 2px 6px rgba(100, 80, 140, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(160, 140, 200, 0.18);
+}
+
+.clay-home-experiment .clay-mode-toggle--light > button {
+  min-width: 0;
+}
+
+.clay-home-experiment .clay-mode-toggle--light .clay-mode-toggle-idle {
+  color: rgba(45, 40, 65, 0.72) !important;
+  text-shadow: none;
+}
+
+.clay-home-experiment .clay-mode-toggle--light .clay-mode-toggle-idle:hover {
+  color: rgba(30, 25, 50, 0.95) !important;
+}
+
+.clay-home-experiment .clay-mode-toggle--3::after,
+.clay-home-experiment .clay-mode-toggle--3:has(.clay-mode-toggle-active:last-child)::after {
+  width: calc((100% - 14px) / 3);
+  transform: translateX(calc(var(--toggle-index, 0) * (100% + 2px)));
+}
+
 /* Event categories — frosted glass idle / frosted white + holo rim selected */
 .clay-event-pill-frost,
 .clay-event-pill-holo {

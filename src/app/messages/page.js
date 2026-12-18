@@ -369,7 +369,7 @@ function ProposalSidebar({ inquiries, loading }) {
                 <Link
                   key={inquiry.id}
                   href={`/messages/${inquiry.id}/offer`}
-                  className="block bg-white rounded-2xl overflow-hidden hover:shadow-md transition-all group card-premium tap-scale"
+                  className="clay-card block bg-white overflow-hidden group tap-scale"
                 >
                   {expiry?.urgent && (
                     <div className="px-4 py-1.5 bg-[var(--coral-50)] border-b border-[var(--coral-100)] flex items-center gap-1.5">
@@ -544,33 +544,28 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="min-h-screen lg:flex" style={{ background: "var(--background)" }}>
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] lg:flex">
 
       {/* ── Left: conversation list ── */}
-      <div className="lg:w-[460px] xl:w-[520px] lg:flex-shrink-0 lg:border-r lg:border-[var(--gray-100)]">
+      <div className="lg:w-[460px] xl:w-[520px] lg:flex-shrink-0">
 
-        {/* Sticky header */}
-        <div className="bg-white/90 backdrop-blur-xl border-b border-[var(--gray-100)] sticky top-14 z-40">
-          <div className="px-4 sm:px-6 pt-5 pb-0">
-
-            {/* Title row */}
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-[22px] font-display font-bold text-[var(--gray-900)] tracking-tight">Messages</h1>
-                {!loading && messageableInquiries.length > 0 && (
-                  <p className="text-[12px] text-[var(--gray-400)] mt-0.5 tabular-nums">
-                    {messageableInquiries.length} conversation{messageableInquiries.length !== 1 ? "s" : ""}
-                  </p>
-                )}
-              </div>
-              {pendingOffers > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full bg-[var(--coral-50)] text-[var(--coral-600)] border border-[var(--coral-100)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--coral-500)] animate-pulse" />
-                  {pendingOffers} offer{pendingOffers !== 1 ? "s" : ""}
-                </span>
-              )}
+        {/* Header — matches Vendor & Event Dashboard */}
+        <div className="px-4 sm:px-6 pt-6 pb-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[var(--gray-500)] text-sm">
+                {!loading && messageableInquiries.length > 0
+                  ? `${messageableInquiries.length} conversation${messageableInquiries.length !== 1 ? "s" : ""}`
+                  : "Your proposals"}
+              </p>
+              <h1 className="text-h2 text-[var(--gray-900)]">Messages</h1>
             </div>
-
+            {pendingOffers > 0 && (
+              <span className="clay-chip inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full bg-[var(--coral-50)] text-[var(--coral-600)] border border-[var(--coral-100)] flex-shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--coral-500)] animate-pulse" />
+                {pendingOffers} offer{pendingOffers !== 1 ? "s" : ""}
+              </span>
+            )}
           </div>
         </div>
 
@@ -578,9 +573,9 @@ export default function MessagesPage() {
         {!loading && <div className="lg:hidden"><UrgentOffersBanner inquiries={inquiries} /></div>}
 
         {/* List */}
-        <div className={pendingOffers > 0 ? "pt-1 pb-5" : "py-3 sm:px-6 sm:pt-5"}>
+        <div className="px-4 sm:px-6 pt-1 pb-5">
           {loading ? (
-            <div className="bg-white sm:rounded-2xl overflow-hidden divide-y divide-[var(--gray-50)]" style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="clay-card bg-white sm:!rounded-[28px] overflow-hidden divide-y divide-[var(--gray-50)]">
               {[1, 2, 3].map((i) => <SkeletonRow key={i} />)}
             </div>
           ) : error ? (
@@ -593,8 +588,7 @@ export default function MessagesPage() {
           ) : messageableInquiries.length === 0 ? (
             <EmptyState tab="all" />
           ) : (
-            <div className={`bg-white divide-y divide-[var(--gray-50)] overflow-hidden ${pendingOffers > 0 ? "mx-4 sm:mx-6 rounded-2xl mt-2" : "sm:rounded-2xl"}`}
-              style={{ boxShadow: "var(--shadow-card)" }}>
+            <div className="clay-card bg-white divide-y divide-[var(--gray-50)] overflow-hidden">
               {messageableInquiries.map((inquiry, i) => (
                 <ConversationRow key={inquiry.id} inquiry={inquiry} index={i} />
               ))}

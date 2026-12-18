@@ -85,18 +85,20 @@ export default function BottomNav() {
       return [
         { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
         { id: 'events', href: '/events', label: 'Events', icon: EventsIcon },
-        { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon },
+        { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon, alsoMatch: ['/messages'] },
         { id: 'dashboard', href: '/coordinator-dashboard', label: 'Dashboard', icon: DashboardIcon },
         { id: 'profile', href: '/profile', label: 'Account', icon: ProfileIcon },
       ];
     }
 
-    // Admin — same proposal + messages access as a coordinator, plus Admin shortcut
+    // Admin — same proposal/event flow as a coordinator. Admin tools take the
+    // Account slot; Account stays reachable from the dashboard's Manage list.
     if (user?.role === 'admin') {
       return [
         { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
-        { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon },
-        { id: 'messages', href: '/messages', label: 'Messages', icon: MessagesIcon },
+        { id: 'events', href: '/events', label: 'Events', icon: EventsIcon },
+        { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon, alsoMatch: ['/messages'] },
+        { id: 'dashboard', href: '/coordinator-dashboard', label: 'Dashboard', icon: DashboardIcon },
         { id: 'admin', href: '/admin', label: 'Admin', icon: ProfileIcon },
       ];
     }
@@ -135,8 +137,15 @@ export default function BottomNav() {
 
   const isStorePage = pathname?.startsWith("/store/");
 
-  // Admin, buyer-dashboard, messages, and store pages have their own navigation.
-  if (isAdminRoute || isBuyerDashboard || isMessages || isStorePage) {
+  // Coordinators and admins keep this same bottom bar on proposal pages
+  // (/buyer-dashboard and the proposal list at /messages). The open chat
+  // (/messages/[id]) stays bar-free so the message box isn't covered.
+  const isStaff = user?.role === 'coordinator' || user?.role === 'admin';
+  const isMessageThread = pathname?.startsWith("/messages/");
+  const proposalPageUsesOwnNav = (isBuyerDashboard || isMessages) && !(isStaff && !isMessageThread);
+
+  // Admin, customer proposal pages, chat threads, and store pages have their own navigation.
+  if (isAdminRoute || proposalPageUsesOwnNav || isStorePage) {
     return null;
   }
 
