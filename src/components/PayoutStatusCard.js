@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { reportMarketplaceProblem } from "../services/checkout";
+import { reportMarketplaceProblem, cancelMarketplaceProblem } from "../services/checkout";
 
 function formatShortDate(dateStr) {
   if (!dateStr) return null;
@@ -57,6 +57,22 @@ export default function PayoutStatusCard({ booking, role = "coordinator", onUpda
     }
   };
 
+  const handleCancelReport = async () => {
+    if (!confirm("Cancel your problem report? The payout will return to the normal schedule (3 days after the event).")) {
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+    try {
+      await cancelMarketplaceProblem({ bookingId: booking.id });
+      if (onUpdated) await onUpdated();
+    } catch (err) {
+      setError(err.message || "Could not cancel report. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="rounded-2xl border border-[var(--gray-200)] bg-white p-4 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -77,7 +93,7 @@ export default function PayoutStatusCard({ booking, role = "coordinator", onUpda
       )}
 
       {booking.payoutStatus === "on_hold" && (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <p className="text-sm text-rose-800 font-medium">
             Payout is paused while Vehndr support reviews a reported problem.
           </p>
@@ -86,6 +102,19 @@ export default function PayoutStatusCard({ booking, role = "coordinator", onUpda
               <span className="font-semibold capitalize">{booking.disputeReportedByRole || "User"}:</span>{" "}
               {booking.disputeReason}
             </p>
+          )}
+          {booking.disputeReportedByRole === role && (
+            <div className="pt-0.5">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleCancelReport}
+                className="text-xs font-semibold text-[var(--gray-700)] hover:text-black underline underline-offset-2 disabled:opacity-50"
+              >
+                {submitting ? "Cancelling..." : "Cancel report"}
+              </button>
+              {error && <p className="text-xs text-rose-600 mt-1">{error}</p>}
+            </div>
           )}
         </div>
       )}

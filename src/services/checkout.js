@@ -106,3 +106,11 @@ export async function reportMarketplaceProblem({ bookingId, reason }) {
     body: { booking_id: bookingId, reason },
   });
 }
+
+// Cancel your own reported problem (puts the payout back on the normal 3-day schedule).
+export async function cancelMarketplaceProblem({ bookingId }) {
+  return api("/api/checkout/marketplace_cancel_problem", {
+    method: "POST",
+    body: { booking_id: bookingId },
+  });
+}

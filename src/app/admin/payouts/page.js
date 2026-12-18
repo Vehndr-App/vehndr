@@ -81,6 +81,24 @@ export default function AdminPayoutsPage() {
     }
   };
 
+  const handleResume = async (p) => {
+    const ok = confirm(
+      `Resume normal payout schedule for this booking?\n\n` +
+        `This unpauses the booking and clears the problem report. No money moves right now — the vendor will be paid normally 3 days after the event ends.`
+    );
+    if (!ok) return;
+    setBusyId(p.id);
+    setError("");
+    try {
+      await api(`/api/admin/payouts/${p.id}/resume`, { method: "POST" });
+      await load(status);
+    } catch (err) {
+      setError(err.message || "Failed to resume payout");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleRefund = async (p) => {
     const coordName = p.coordinator?.name || p.coordinator?.email || "the coordinator";
     const refundTotal = p.chargedAmountCents ?? ((p.totalAmountCents || 0) + (p.tipCents || 0));
@@ -205,6 +223,16 @@ export default function AdminPayoutsPage() {
 
                 {canAct && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {p.payoutStatus === "on_hold" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleResume(p)}
+                        className="rounded-xl bg-black px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
+                      >
+                        {busy ? "Working..." : "Resume payout"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={busy}
