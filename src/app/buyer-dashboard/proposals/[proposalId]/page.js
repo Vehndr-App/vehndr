@@ -863,7 +863,12 @@ export default function ProposalDetailPage() {
   const canEdit   = !activeOffer && !isPaid && status !== "scheduled" && status !== "completed" && status !== "expired";
   const booking          = inquiry.marketplaceBooking;
   const depositPaid       = booking?.paymentStatus === "deposit_paid";
-  const remainingBalanceDue = depositPaid && (activeOffer?.remainingBalanceCents ?? 0) > 0 && !isCancelled;
+  const remainingBalanceCents = (activeOffer?.remainingBalanceCents ?? 0) > 0
+    ? activeOffer.remainingBalanceCents
+    : booking?.securedWithoutDeposit
+      ? (activeOffer?.totalPriceCents ?? 0)
+      : Math.max((activeOffer?.totalPriceCents ?? 0) - (activeOffer?.depositCents ?? 0), 0);
+  const remainingBalanceDue = depositPaid && remainingBalanceCents > 0 && !isCancelled;
   const isCash           = isCoordinatorPaysOffer(activeOffer, coordinatorType);
   const displayTip       = displayTipCents(inquiry);
   const hasPostPaymentTip = (booking?.tipCents ?? 0) > (tipCents ?? 0);
@@ -994,7 +999,7 @@ export default function ProposalDetailPage() {
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
                 </svg>
-                Pay Remaining Balance — {formatPrice(activeOffer.remainingBalanceCents)}
+                Pay Remaining Balance — {formatPrice(remainingBalanceCents)}
               </Link>
             )}
 
@@ -1144,7 +1149,13 @@ export default function ProposalDetailPage() {
       )}
 
       {/* ── Payout status (held until 3 days after event) ── */}
-      {booking && <PaymentDeadlineNotice booking={booking} role="coordinator" />}
+      {booking && (
+        <PaymentDeadlineNotice
+          booking={booking}
+          role="coordinator"
+          payHref={isCash && !isCancelled ? `/messages/${inquiry.id}/checkout` : null}
+        />
+      )}
       {booking && (
         <PayoutStatusCard booking={booking} role="coordinator" onUpdated={refreshInquiry} />
       )}

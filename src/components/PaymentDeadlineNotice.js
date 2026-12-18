@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 function formatDue(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr);
@@ -14,7 +16,7 @@ function formatDay(dateStr) {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-export default function PaymentDeadlineNotice({ booking, role = "coordinator" }) {
+export default function PaymentDeadlineNotice({ booking, role = "coordinator", payHref = null }) {
   if (!booking || booking.status === "cancelled" || booking.paymentStatus === "fully_paid") return null;
 
   const isVendor = role === "vendor";
@@ -51,11 +53,25 @@ export default function PaymentDeadlineNotice({ booking, role = "coordinator" })
   const cls = tone === "rose"
     ? "border-rose-200 bg-rose-50 text-rose-900"
     : "border-amber-200 bg-amber-50 text-amber-900";
+  const btnCls = tone === "rose"
+    ? "bg-rose-600 hover:bg-rose-700"
+    : "bg-amber-600 hover:bg-amber-700";
+  const payLabel = booking.paymentStatus === "pending"
+    ? (booking.fullPaymentRequired ? "Pay now" : "Pay deposit now")
+    : "Pay remaining balance";
 
   return (
     <div className={`rounded-2xl border px-4 py-3 ${cls}`}>
       <p className="text-sm font-semibold">{title}</p>
       <p className="text-xs mt-0.5 opacity-90">{body}</p>
+      {!isVendor && payHref && (
+        <Link
+          href={payHref}
+          className={`inline-flex items-center mt-2.5 rounded-xl px-4 py-2 text-xs font-bold text-white ${btnCls}`}
+        >
+          {payLabel} →
+        </Link>
+      )}
     </div>
   );
 }

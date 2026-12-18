@@ -353,6 +353,18 @@ function OfferCard({ offer, tipCents, inquiryId, onAccept, onDecline, onRequestC
           </div>
         )}
 
+        {offer.proposalType === "cash" && offer.status === "pending" && (
+          <div className="rounded-xl bg-[var(--violet-50)] border border-[var(--violet-100)] px-3 py-2.5">
+            <p className="text-xs font-semibold text-[var(--violet-700)]">When you&apos;ll pay</p>
+            <p className="text-xs text-[var(--gray-600)] mt-0.5 leading-relaxed">
+              {offer.depositCents > 0
+                ? "The deposit is due within 48 hours of accepting. The rest is due 7 days before the event."
+                : "No deposit needed — accepting secures your booking. The full amount is due 7 days before the event."}
+              {" "}If the event is less than 7 days away, the full amount is due within 48 hours.
+            </p>
+          </div>
+        )}
+
         {offer.expiresAt && expiryInfo && (
           <div className="flex items-center justify-between">
             <span className="text-sm text-[var(--gray-600)]">Offer expires</span>

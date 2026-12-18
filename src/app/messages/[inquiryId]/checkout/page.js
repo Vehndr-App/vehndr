@@ -479,12 +479,23 @@ export default function MarketplaceCheckoutPage() {
   };
   const { collectTax, taxRate } = vendorTaxOptions(taxVendor);
   const depositAvailable = offer?.depositCents > 0 && booking?.paymentStatus === "pending" && !booking?.fullPaymentRequired;
-  const remainingDue    = booking?.paymentStatus === "deposit_paid" && offer?.remainingBalanceCents > 0;
+  const balanceCents    = offer?.remainingBalanceCents > 0
+    ? offer.remainingBalanceCents
+    : booking?.securedWithoutDeposit
+      ? (offer?.totalPriceCents ?? 0)
+      : Math.max((offer?.totalPriceCents ?? 0) - (offer?.depositCents ?? 0), 0);
+  const remainingDue    = booking?.paymentStatus === "deposit_paid" && balanceCents > 0;
   const alreadyPaid     = booking?.paymentStatus === "fully_paid";
+  const balanceDueLabel = booking?.balanceDueAt
+    ? new Date(booking.balanceDueAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+    : null;
+  const initialDueLabel = booking?.initialPaymentDueAt
+    ? new Date(booking.initialPaymentDueAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    : null;
 
   const baseCents = depositAvailable
     ? (payDeposit ? offer.depositCents : offer.totalPriceCents)
-    : offer?.remainingBalanceCents ?? offer?.totalPriceCents ?? 0;
+    : remainingDue ? balanceCents : (offer?.totalPriceCents ?? 0);
 
   const effectiveTipCents = depositAvailable && payDeposit ? 0 : tipCents;
   const deferredTipCents = depositAvailable && payDeposit ? tipCents : 0;
@@ -674,6 +685,38 @@ export default function MarketplaceCheckoutPage() {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-lg px-4 py-5 space-y-4" style={{ paddingBottom: "calc(2rem + env(safe-area-inset-bottom, 0px))" }}>
 
+          {/* ── When is payment due ─────────────────────────────────────── */}
+          {remainingDue && (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5">
+              <p className="text-sm font-bold text-emerald-900">
+                {booking?.securedWithoutDeposit ? "Your booking is secured — no payment needed today" : "Your deposit is paid — your booking is secured"}
+              </p>
+              <p className="text-xs text-emerald-800 mt-1">
+                {balanceDueLabel
+                  ? `You can pay the remaining ${fmtExact(balanceCents)} now, or any time before ${balanceDueLabel} (7 days before the event).`
+                  : `You can pay the remaining ${fmtExact(balanceCents)} now or later from your proposal page.`}
+              </p>
+              <Link
+                href={`/buyer-dashboard/proposals/${inquiryId}`}
+                className="inline-block mt-2.5 rounded-xl bg-white border border-emerald-200 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+              >
+                I&apos;ll pay later
+              </Link>
+            </div>
+          )}
+          {booking?.paymentStatus === "pending" && initialDueLabel && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5">
+              <p className="text-sm font-bold text-amber-900">
+                {booking?.fullPaymentRequired ? "Full payment due" : "Payment due"} by {initialDueLabel}
+              </p>
+              <p className="text-xs text-amber-800 mt-1">
+                {booking?.fullPaymentRequired
+                  ? "Your event is less than 7 days away, so the full amount is due within 48 hours to lock in your booking."
+                  : "Pay the deposit (or the full amount) within 48 hours to lock in your booking. Otherwise the offer is released."}
+              </p>
+            </div>
+          )}
+
           {/* ── Collapsible price breakdown card ─────────────────────────── */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="h-1.5 w-full bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500" />
@@ -694,7 +737,7 @@ export default function MarketplaceCheckoutPage() {
               <div className="flex items-center gap-2 flex-shrink-0">
                 <div className="text-right">
                   <p className="text-lg font-bold text-gray-900">{fmtExact(chargeTotal)}</p>
-                  <p className="text-[10px] text-gray-400">due today</p>
+                  <p className="text-[10px] text-gray-400">{remainingDue ? "if paid today" : "due today"}</p>
                 </div>
                 <svg
                   width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
@@ -721,7 +764,9 @@ export default function MarketplaceCheckoutPage() {
                 {remainingDue && (
                   <div className="flex justify-between text-sm pt-0.5">
                     <span className="text-gray-500">Deposit</span>
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Paid</span>
+                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                      {booking?.securedWithoutDeposit ? "Not required" : "Paid"}
+                    </span>
                   </div>
                 )}
                 {isCash && (
@@ -819,8 +864,11 @@ export default function MarketplaceCheckoutPage() {
               </div>
               <div>
                 <p className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Balance due</p>
-                <p className="text-xl font-bold text-gray-900 tracking-tight">{fmtExact(offer.remainingBalanceCents)}</p>
-                <p className="text-xs text-amber-600 mt-0.5">Deposit was already paid</p>
+                <p className="text-xl font-bold text-gray-900 tracking-tight">{fmtExact(balanceCents)}</p>
+                <p className="text-xs text-amber-600 mt-0.5">
+                  {booking?.securedWithoutDeposit ? "No deposit needed — your booking is secured" : "Deposit was already paid"}
+                  {balanceDueLabel ? ` • Due by ${balanceDueLabel}` : ""}
+                </p>
               </div>
             </div>
           )}
