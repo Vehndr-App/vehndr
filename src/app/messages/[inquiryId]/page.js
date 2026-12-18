@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "../../../contexts/AuthContext";
+import { useVendorProfileImage } from "../../../hooks/useVendorProfileImage";
 import { listMessages, sendMessage, updateInquiryTip } from "../../../services/inquiries";
 import { listOffers, createOffer, updateOffer, acceptOffer, declineOffer } from "../../../services/offers";
 import { getEvent } from "../../../services/events";
@@ -1695,13 +1696,6 @@ export default function InquiryThreadPage() {
 
   const isVendor = inquiry ? inquiry.customer?.id !== user?.id : false;
 
-  // Vendors chat on the inquiry page now (Option B) — send them there.
-  useEffect(() => {
-    if (!inquiry || !user) return;
-    if (inquiry.customer?.id === user.id) return; // buyer stays here
-    router.replace(`/dashboard/inquiries/${inquiryId}#chat`);
-  }, [inquiry, user, inquiryId, router]);
-
   const fetchMessages = useCallback(async (scrollToBottom = false) => {
     try {
       const res = await listMessages(inquiryId);
@@ -1853,16 +1847,33 @@ export default function InquiryThreadPage() {
     }
   }
 
-  if (!user) return null;
+  const vendorProfileImage = useVendorProfileImage(inquiry?.vendor?.id, inquiry?.vendor?.profileImage);
 
-  // Vendor chats are on the inquiry page — avoid flashing this screen while redirecting.
-  if (inquiry && inquiry.customer?.id !== user.id) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="w-7 h-7 border-2 border-[var(--violet-400)] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const isStaffViewer = user?.role === "coordinator" || user?.role === "admin" || user?.role === "vendor";
+  const threadRef = useRef(null);
+  const [threadHeight, setThreadHeight] = useState(null);
+
+  useEffect(() => {
+    if (!isStaffViewer) return;
+    const measure = () => {
+      const el = threadRef.current;
+      if (!el) return;
+      const navEl = document.querySelector("[data-bottom-nav]");
+      const navVisible = navEl && getComputedStyle(navEl).display !== "none";
+      const navHeight = navVisible ? navEl.getBoundingClientRect().height : 0;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      setThreadHeight(Math.max(320, window.innerHeight - top - navHeight));
+    };
+    measure();
+    const t = window.setTimeout(measure, 300);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("resize", measure);
+    };
+  }, [isStaffViewer, inquiry?.id]);
+
+  if (!user) return null;
 
   const status            = inquiry?.status ?? "submitted";
   const activeOffer       = offers.find((o) => o.isActive);
@@ -1871,11 +1882,23 @@ export default function InquiryThreadPage() {
   const effectiveStatus   = !isVendor && offerDeclined ? "offer_declined" : status;
   const otherPartyName    = isVendor ? (inquiry?.customer?.name ?? "Customer") : (inquiry?.vendor?.name ?? "Vendor");
   const otherPartyInitial = otherPartyName.charAt(0).toUpperCase();
+  const vendorAvatar      = vendorProfileImage || null;
+  const customerAvatar    = inquiry?.customer?.profileImage || inquiry?.customer?.avatarUrl || null;
+  const otherPartyAvatar  = isVendor ? customerAvatar : vendorAvatar;
 
   const hasPendingOffer = activeOffer?.status === "pending";
 
+  const isStaff = isStaffViewer;
+
   return (
-    <div className="flex flex-col h-[calc(100dvh-3.5rem)]" style={{ background: "var(--background)" }}>
+    <div
+      ref={threadRef}
+      className={`flex flex-col ${isStaff ? "" : "h-[calc(100dvh-3.5rem)]"}`}
+      style={{
+        background: "var(--background)",
+        ...(isStaff ? { height: threadHeight ? `${threadHeight}px` : "calc(100dvh - 8.25rem)" } : {}),
+      }}
+    >
 
       {/* ── Header ── */}
       <div className="flex-shrink-0 bg-white/90 backdrop-blur-xl border-b border-[var(--gray-100)] sticky top-0 z-40" style={{ boxShadow: "0 1px 0 rgba(0,0,0,0.05)" }}>
@@ -1892,11 +1915,12 @@ export default function InquiryThreadPage() {
           </Link>
 
           {/* Avatar */}
-          <div
-            className="w-9 h-9 rounded-2xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0 overflow-hidden"
-            style={{ background: "var(--gradient-vendor)", boxShadow: "0 2px 8px rgba(139,92,246,0.22)" }}
-          >
-            {otherPartyInitial}
+          <div className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--gray-900)] text-white font-bold text-sm flex-shrink-0 overflow-hidden shadow-xs">
+            {otherPartyAvatar ? (
+              <img src={otherPartyAvatar} alt={otherPartyName} className="w-full h-full object-cover" />
+            ) : (
+              otherPartyInitial
+            )}
           </div>
 
           {/* Name + status */}
@@ -1938,8 +1962,8 @@ export default function InquiryThreadPage() {
           )}
         </div>
 
-        {/* Customer: status timeline */}
-        {!isVendor && inquiry && <StatusTimeline inquiry={inquiry} />}
+        {/* Status timeline */}
+        {inquiry && <StatusTimeline inquiry={inquiry} />}
 
         {/* Customer: always remind until event details are filled */}
         {!isVendor && eventDetails?.id && (() => {
@@ -1997,11 +2021,12 @@ export default function InquiryThreadPage() {
                       </div>
                       <div className={`flex items-end gap-2 mb-0.5 ${isVendor ? "flex-row" : "flex-row-reverse"}`}>
                         {isVendor && (
-                          <div
-                            className="w-7 h-7 rounded-2xl flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 mb-0.5 select-none"
-                            style={{ background: "var(--gradient-vendor)", boxShadow: "0 2px 6px rgba(139,92,246,0.2)" }}
-                          >
-                            {otherPartyInitial}
+                          <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-[var(--gray-900)] text-white text-[10px] font-bold flex-shrink-0 mb-0.5 select-none">
+                            {otherPartyAvatar ? (
+                              <img src={otherPartyAvatar} alt={otherPartyName} className="w-full h-full object-cover" />
+                            ) : (
+                              otherPartyInitial
+                            )}
                           </div>
                         )}
                         <div className="max-w-[78%] space-y-1">
@@ -2016,7 +2041,7 @@ export default function InquiryThreadPage() {
                             }`}
                             style={isVendor
                               ? { boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }
-                              : { background: "var(--gradient-vendor)", boxShadow: "0 2px 10px rgba(139,92,246,0.28)" }
+                              : { background: "var(--gray-900)", boxShadow: "0 1px 4px rgba(0,0,0,0.12)" }
                             }
                           >
                             {inquiry.initialMessage}
@@ -2081,11 +2106,12 @@ export default function InquiryThreadPage() {
 
                         <div className={`flex items-end gap-2 mb-0.5 ${isOwn ? "flex-row-reverse" : "flex-row"}`}>
                           {!isOwn && (
-                            <div
-                              className="w-7 h-7 rounded-2xl flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 mb-0.5 select-none"
-                              style={{ background: "var(--gradient-vendor)", boxShadow: "0 2px 6px rgba(139,92,246,0.2)" }}
-                            >
-                              {otherPartyInitial}
+                            <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-[var(--gray-900)] text-white text-[10px] font-bold flex-shrink-0 mb-0.5 select-none">
+                              {otherPartyAvatar ? (
+                                <img src={otherPartyAvatar} alt={otherPartyName} className="w-full h-full object-cover" />
+                              ) : (
+                                otherPartyInitial
+                              )}
                             </div>
                           )}
 
@@ -2098,7 +2124,7 @@ export default function InquiryThreadPage() {
                                 : "bg-white text-[var(--gray-800)] border border-[var(--gray-100)] rounded-[18px] rounded-bl-[4px]"
                             } ${msg.optimistic ? "opacity-50" : ""}`}
                             style={isOwn
-                              ? { background: "var(--gradient-vendor)", boxShadow: "0 2px 10px rgba(139,92,246,0.28)" }
+                              ? { background: "var(--gray-900)", boxShadow: "0 1px 4px rgba(0,0,0,0.12)" }
                               : { boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }
                             }
                           >
@@ -2164,8 +2190,8 @@ export default function InquiryThreadPage() {
               </div>
             </div>
           ) : (
-            <div className={`flex-shrink-0 bg-white/90 backdrop-blur-xl border-t border-[var(--gray-100)] ${isVendor ? "footer-safe" : ""}`} style={{ boxShadow: "0 -1px 0 rgba(0,0,0,0.04)" }}>
-              {!isVendor && photos.length > 0 && (
+            <div className="flex-shrink-0 bg-white/90 backdrop-blur-xl border-t border-[var(--gray-100)]" style={{ boxShadow: "0 -1px 0 rgba(0,0,0,0.04)" }}>
+              {photos.length > 0 && (
                 <div className="mx-auto max-w-2xl px-3 pt-2.5 flex gap-2 overflow-x-auto">
                   {photos.map((p) => (
                     <div key={p.id} className="relative flex-shrink-0">
@@ -2184,7 +2210,7 @@ export default function InquiryThreadPage() {
                 </div>
               )}
               <form onSubmit={handleSend} className="mx-auto max-w-2xl px-3 py-2.5 flex items-end gap-2">
-                {!isVendor && (
+                {(
                   <>
                     <input
                       ref={photoInputRef}
@@ -2228,8 +2254,8 @@ export default function InquiryThreadPage() {
                   disabled={!hasDraft || sending || preparingPhotos}
                   className="tap-scale flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-white transition-all disabled:opacity-30"
                   style={{
-                    background: hasDraft ? "var(--gradient-vendor)" : "var(--gray-300)",
-                    boxShadow: hasDraft ? "0 2px 12px rgba(139,92,246,0.35)" : "none",
+                    background: hasDraft ? "var(--gray-900)" : "var(--gray-300)",
+                    boxShadow: hasDraft ? "0 2px 8px rgba(0,0,0,0.16)" : "none",
                   }}
                 >
                   {sending ? (
@@ -2275,10 +2301,39 @@ export default function InquiryThreadPage() {
         )}
       </div>
 
-      {/* ── Mobile bottom tab bar (customers only) ── */}
+      {/* ── Mobile bottom tab bar ── */}
+      {isVendor && (
+        <div
+          className="lg:hidden flex-shrink-0 bg-white/95 backdrop-blur-xl border-t border-[var(--gray-100)]"
+          style={{ boxShadow: "0 -2px 16px rgba(0,0,0,0.06)" }}
+        >
+          <div className="flex h-[52px] gap-1.5 px-3 py-1.5">
+            <button
+              type="button"
+              className="tap-scale-sm flex-1 flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold bg-[var(--gray-900)] text-white shadow-sm"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              Chat
+            </button>
+            <Link
+              href={`/dashboard/inquiries/${inquiryId}`}
+              className="tap-scale-sm flex-1 flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-[var(--gray-500)] hover:bg-[var(--gray-100)] transition-all duration-150"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+              </svg>
+              Offer
+            </Link>
+          </div>
+        </div>
+      )}
       {!isVendor && (
         <div
-          className="lg:hidden flex-shrink-0 bg-white/95 backdrop-blur-xl border-t border-[var(--gray-100)] footer-safe"
+          className={`lg:hidden flex-shrink-0 bg-white/95 backdrop-blur-xl border-t border-[var(--gray-100)] ${isStaff ? "" : "footer-safe"}`}
           style={{ boxShadow: "0 -2px 16px rgba(0,0,0,0.06)" }}
         >
           <div className="flex h-[52px] gap-1.5 px-3 py-1.5">

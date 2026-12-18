@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useVendorProfileImage } from "../../hooks/useVendorProfileImage";
 import { listMessages, sendMessage } from "../../services/inquiries";
 
 function formatTime(dateStr) {
@@ -30,9 +31,13 @@ export default function InquiryChatPanel({
   onClose,
   inquiryId,
   customerName,
+  customerAvatar,
+  vendorId,
+  vendorAvatar: vendorAvatarProp,
   initialMessage,
   submittedAt,
 }) {
+  const vendorAvatar = useVendorProfileImage(vendorId, vendorAvatarProp);
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -164,11 +169,12 @@ export default function InquiryChatPanel({
 
         {/* Header */}
         <div className="flex-shrink-0 px-4 sm:px-5 pt-2 sm:pt-4 pb-3 flex items-center gap-3 border-b border-white/70">
-          <div
-            className="w-10 h-10 rounded-2xl flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
-            style={{ background: "var(--gradient-vendor)", boxShadow: "0 2px 8px rgba(139,92,246,0.22)" }}
-          >
-            {otherPartyInitial}
+          <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center bg-[var(--gray-900)] text-white text-sm font-bold flex-shrink-0 shadow-xs">
+            {customerAvatar ? (
+              <img src={customerAvatar} alt={otherPartyName} className="w-full h-full object-cover" />
+            ) : (
+              otherPartyInitial
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Chat</p>
@@ -206,11 +212,12 @@ export default function InquiryChatPanel({
                     </span>
                   </div>
                   <div className="flex items-end gap-2 mb-1">
-                    <div
-                      className="w-7 h-7 rounded-2xl flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0"
-                      style={{ background: "var(--gradient-vendor)" }}
-                    >
-                      {otherPartyInitial}
+                    <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-[var(--gray-900)] text-white text-[10px] font-bold flex-shrink-0">
+                      {customerAvatar ? (
+                        <img src={customerAvatar} alt={otherPartyName} className="w-full h-full object-cover" />
+                      ) : (
+                        otherPartyInitial
+                      )}
                     </div>
                     <div className="max-w-[78%] space-y-1">
                       <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--gray-400)]">
@@ -254,14 +261,19 @@ export default function InquiryChatPanel({
                       </div>
                     )}
                     <div className={`flex items-end gap-2 mb-0.5 ${isOwn ? "flex-row-reverse" : "flex-row"}`}>
-                      {!isOwn && (
-                        <div
-                          className="w-7 h-7 rounded-2xl flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0"
-                          style={{ background: "var(--gradient-vendor)" }}
-                        >
-                          {otherPartyInitial}
+                      {!isOwn ? (
+                        <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-[var(--gray-900)] text-white text-[10px] font-bold flex-shrink-0">
+                          {customerAvatar ? (
+                            <img src={customerAvatar} alt={otherPartyName} className="w-full h-full object-cover" />
+                          ) : (
+                            otherPartyInitial
+                          )}
                         </div>
-                      )}
+                      ) : vendorAvatar ? (
+                        <div className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center bg-[var(--gray-100)] flex-shrink-0 border border-[var(--gray-200)]">
+                          <img src={vendorAvatar} alt="Your profile" className="w-full h-full object-cover" />
+                        </div>
+                      ) : null}
                       <div
                         className={`max-w-[78%] text-[14px] leading-relaxed whitespace-pre-wrap ${
                           msg.images?.length > 0 && !msg.body ? "p-1.5" : "px-4 py-3"
@@ -272,7 +284,7 @@ export default function InquiryChatPanel({
                         } ${msg.optimistic ? "opacity-50" : ""}`}
                         style={
                           isOwn
-                            ? { background: "var(--gradient-vendor)", boxShadow: "0 2px 10px rgba(139,92,246,0.28)" }
+                            ? { background: "var(--gray-900)", boxShadow: "0 1px 4px rgba(0,0,0,0.12)" }
                             : { boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }
                         }
                       >
@@ -331,8 +343,8 @@ export default function InquiryChatPanel({
             disabled={!body.trim() || sending}
             className="tap-scale flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-white transition-all disabled:opacity-30"
             style={{
-              background: body.trim() ? "var(--gradient-vendor)" : "var(--gray-300)",
-              boxShadow: body.trim() ? "0 2px 12px rgba(139,92,246,0.35)" : "none",
+              background: body.trim() ? "var(--gray-900)" : "var(--gray-300)",
+              boxShadow: body.trim() ? "0 2px 8px rgba(0,0,0,0.16)" : "none",
             }}
             aria-label="Send message"
           >

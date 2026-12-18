@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthGate from "../../../../components/AuthGate";
 import CancelBookingModal from "../../../../components/CancelBookingModal";
 import PayoutStatusCard from "../../../../components/PayoutStatusCard";
 import PaymentDeadlineNotice from "../../../../components/PaymentDeadlineNotice";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
-import InquiryChatPanel from "../../../../components/inquiries/InquiryChatPanel";
 import { getInquiry, declineInquiry, requestFinalPayment } from "../../../../services/inquiries";
 import { listOffers, createOffer, withdrawOffer } from "../../../../services/offers";
 import {
@@ -28,11 +27,12 @@ const STATUS_PIPELINE = [
   { key: "discussed",      label: "Chatting"  },
   { key: "actions_needed", label: "Offer Sent"},
   { key: "scheduled",      label: "Booked"    },
+  { key: "completed",      label: "Done"      },
 ];
 
 const STATUS_ORDER_MAP = {
   submitted: 0, viewed: 1, discussed: 2,
-  actions_needed: 3, offer_updated: 3, scheduled: 4, completed: 4,
+  actions_needed: 3, offer_updated: 3, scheduled: 4, completed: 5,
 };
 
 const COORDINATOR_LABELS = {
@@ -851,15 +851,9 @@ function VendorInquiryDetailInner() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [requestingFinalPayment, setRequestingFinalPayment] = useState(false);
   const [finalPaymentRequested,  setFinalPaymentRequested]  = useState(false);
-  const [showChat,       setShowChat]       = useState(false);
+  const router = useRouter();
 
-  const openChat = useCallback(() => setShowChat(true), []);
-  const closeChat = useCallback(() => {
-    setShowChat(false);
-    if (typeof window !== "undefined" && window.location.hash === "#chat") {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
-  }, []);
+  const openChat = useCallback(() => router.push(`/messages/${id}`), [router, id]);
 
   useEffect(() => {
     if (!id) return;
@@ -869,13 +863,12 @@ function VendorInquiryDetailInner() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  // Deep link from /messages/:id redirect → #chat
+  // Old #chat links open the full chat page
   useEffect(() => {
     if (loading || !inquiry) return;
     if (typeof window === "undefined") return;
     if (window.location.hash !== "#chat") return;
-    const t = setTimeout(() => openChat(), 150);
-    return () => clearTimeout(t);
+    openChat();
   }, [loading, inquiry, openChat]);
 
   async function handleDecline() {
@@ -1319,16 +1312,6 @@ function VendorInquiryDetailInner() {
           )}
         </div>
       )}
-
-      {/* Chat slide-up sheet */}
-      <InquiryChatPanel
-        open={showChat}
-        onClose={closeChat}
-        inquiryId={id}
-        customerName={customer?.name}
-        initialMessage={initialMessage}
-        submittedAt={submittedAt}
-      />
 
     </div>
   );

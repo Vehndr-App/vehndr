@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../contexts/AuthContext";
+import VendorAvatar from "../../components/VendorAvatar";
 import { listInquiries } from "../../services/inquiries";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -75,7 +76,6 @@ function UrgentOffersBanner({ inquiries }) {
   const topOffer = urgentOffers[0];
   const offer    = topOffer.activeOffer;
   const hours    = getExpiryHours(offer?.expiresAt);
-  const initial  = topOffer.vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
   const isCritical = hours !== null && hours < 48;
 
   return (
@@ -95,14 +95,7 @@ function UrgentOffersBanner({ inquiries }) {
       >
         <div className="flex items-center gap-3 px-4 py-3.5">
           {/* Icon */}
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: isCritical ? "linear-gradient(135deg,#FF6B6B,#EE5A5A)" : "var(--gradient-vendor)" }}>
-            {topOffer.vendor?.heroImage ? (
-              <img src={topOffer.vendor.heroImage} alt="" className="w-full h-full object-cover rounded-xl" />
-            ) : (
-              <span className="text-white font-bold text-sm">{initial}</span>
-            )}
-          </div>
+          <VendorAvatar vendor={topOffer.vendor} className="w-10 h-10 text-sm" />
 
           {/* Copy */}
           <div className="flex-1 min-w-0">
@@ -174,7 +167,6 @@ function StatusPill({ inquiry }) {
 function ConversationRow({ inquiry, index }) {
   const { vendor, event, lastActivityAt, submittedAt } = inquiry;
   const hasAction = inquiry.activeOffer?.status === "pending" || inquiry.status === "actions_needed";
-  const initial   = vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
 
   return (
     <Link
@@ -189,20 +181,7 @@ function ConversationRow({ inquiry, index }) {
 
       {/* Avatar */}
       <div className="relative flex-shrink-0">
-        {vendor?.heroImage ? (
-          <img
-            src={vendor.heroImage}
-            alt={vendor.name}
-            className="w-12 h-12 rounded-2xl object-cover ring-[1.5px] ring-black/6"
-          />
-        ) : (
-          <div
-            className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-bold text-[15px]"
-            style={{ background: "var(--gradient-vendor)", boxShadow: "0 2px 8px rgba(139,92,246,0.22)" }}
-          >
-            {initial}
-          </div>
-        )}
+        <VendorAvatar vendor={vendor} className="w-12 h-12 text-[15px]" />
         {hasAction && (
           <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-[var(--coral-500)] rounded-full border-2 border-white" />
         )}
@@ -364,7 +343,6 @@ function ProposalSidebar({ inquiries, loading }) {
             {pendingOfferInquiries.map((inquiry) => {
               const offer   = inquiry.activeOffer;
               const expiry  = getExpiryLabel(offer.expiresAt);
-              const initial = inquiry.vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
               return (
                 <Link
                   key={inquiry.id}
@@ -378,15 +356,7 @@ function ProposalSidebar({ inquiries, loading }) {
                     </div>
                   )}
                   <div className="p-4 flex items-start gap-3">
-                    {inquiry.vendor?.heroImage ? (
-                      <img src={inquiry.vendor.heroImage} alt={inquiry.vendor.name}
-                        className="w-10 h-10 rounded-xl object-cover flex-shrink-0" />
-                    ) : (
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs flex-shrink-0"
-                        style={{ background: "var(--gradient-vendor)" }}>
-                        {initial}
-                      </div>
-                    )}
+                    <VendorAvatar vendor={inquiry.vendor} className="w-10 h-10 text-xs" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-bold text-[var(--gray-900)] truncate">{inquiry.vendor?.name ?? "Vendor"}</p>
                       {inquiry.event && (
@@ -418,7 +388,6 @@ function ProposalSidebar({ inquiries, loading }) {
           </h2>
           <div className="space-y-1.5">
             {activeInquiries.map((inquiry) => {
-              const initial = inquiry.vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
               const meta    = STATUS_META[inquiry.status] ?? STATUS_META.submitted;
               return (
                 <Link
@@ -426,15 +395,7 @@ function ProposalSidebar({ inquiries, loading }) {
                   href={`/messages/${inquiry.id}`}
                   className="tap-scale-sm flex items-center gap-3 px-4 py-3 bg-white rounded-xl border border-[var(--gray-100)] hover:border-[var(--violet-200)] hover:bg-[var(--violet-50)] transition-all group"
                 >
-                  {inquiry.vendor?.heroImage ? (
-                    <img src={inquiry.vendor.heroImage} alt={inquiry.vendor.name}
-                      className="w-9 h-9 rounded-xl object-cover flex-shrink-0" />
-                  ) : (
-                    <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                      style={{ background: "var(--gradient-vendor)" }}>
-                      {initial}
-                    </div>
-                  )}
+                  <VendorAvatar vendor={inquiry.vendor} className="w-9 h-9 text-xs" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-[var(--gray-800)] truncate">{inquiry.vendor?.name ?? "Vendor"}</p>
                     <p className="text-[11px] text-[var(--gray-400)] mt-0.5 flex items-center gap-1">
@@ -462,22 +423,13 @@ function ProposalSidebar({ inquiries, loading }) {
           </h2>
           <div className="space-y-1.5">
             {bookedInquiries.map((inquiry) => {
-              const initial = inquiry.vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
               return (
                 <Link
                   key={inquiry.id}
                   href={`/messages/${inquiry.id}`}
                   className="tap-scale-sm flex items-center gap-3 px-4 py-3 bg-[var(--mint-50)] rounded-xl border border-[var(--mint-100)] hover:border-[var(--mint-200)] transition-all group"
                 >
-                  {inquiry.vendor?.heroImage ? (
-                    <img src={inquiry.vendor.heroImage} alt={inquiry.vendor.name}
-                      className="w-9 h-9 rounded-xl object-cover flex-shrink-0" />
-                  ) : (
-                    <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                      style={{ background: "linear-gradient(135deg,var(--mint-500),var(--mint-600))" }}>
-                      {initial}
-                    </div>
-                  )}
+                  <VendorAvatar vendor={inquiry.vendor} className="w-9 h-9 text-xs" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-[var(--mint-800)] truncate">{inquiry.vendor?.name ?? "Vendor"}</p>
                     <p className="text-[11px] text-[var(--mint-600)] mt-0.5 flex items-center gap-1">

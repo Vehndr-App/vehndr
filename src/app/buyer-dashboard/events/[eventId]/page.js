@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../../contexts/AuthContext";
+import VendorAvatar from "../../../../components/VendorAvatar";
 import { getEvent } from "../../../../services/events";
 import { listInquiries } from "../../../../services/inquiries";
 
@@ -167,19 +168,13 @@ const STATUS_META = {
 };
 
 function VendorRow({ inquiry }) {
-  const initial = inquiry.vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
   const meta = STATUS_META[inquiry.status] ?? { label: inquiry.status, dot: "bg-[var(--gray-300)]", bg: "bg-[var(--gray-100)] text-[var(--gray-500)]" };
   return (
     <Link
       href={`/buyer-dashboard/proposals/${inquiry.id}`}
       className="flex items-center gap-3.5 py-3.5 border-b border-[var(--gray-50)] last:border-0 active:opacity-70 transition-opacity"
     >
-      <div
-        className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-[13px] flex-shrink-0"
-        style={{ background: "var(--gradient-vendor)" }}
-      >
-        {initial}
-      </div>
+      <VendorAvatar vendor={inquiry.vendor} className="w-9 h-9 text-[13px]" />
       <div className="flex-1 min-w-0">
         <p className="text-[14px] font-semibold text-[var(--gray-900)] truncate leading-tight">{inquiry.vendor?.name ?? "Vendor"}</p>
         {inquiry.vendor?.location && (

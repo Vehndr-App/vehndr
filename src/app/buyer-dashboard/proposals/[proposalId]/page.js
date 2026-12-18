@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../../contexts/AuthContext";
+import { useVendorProfileImage } from "../../../../hooks/useVendorProfileImage";
 import { getInquiry, deleteInquiry } from "../../../../services/inquiries";
 import { getEvent } from "../../../../services/events";
 import { getCoordinatorStripeAccount } from "../../../../services/coordinators";
@@ -833,6 +834,8 @@ export default function ProposalDetailPage() {
       .finally(() => setLoading(false));
   }, [proposalId, user, authLoading, router]);
 
+  const vendorProfileImage = useVendorProfileImage(inquiry?.vendor?.id, inquiry?.vendor?.profileImage);
+
   if (loading || authLoading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-5 sm:py-8 space-y-4">
@@ -915,12 +918,9 @@ export default function ProposalDetailPage() {
         <div className="p-4 sm:p-6">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3 sm:gap-4">
-              <div
-                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-white font-bold text-base sm:text-xl flex-shrink-0 overflow-hidden"
-                style={{ background: "var(--gradient-vendor)", boxShadow: "0 4px 16px rgba(139,92,246,0.25)" }}
-              >
-                {vendor?.heroImage
-                  ? <img src={vendor.heroImage} alt="" className="w-full h-full object-cover" />
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center bg-[var(--gray-900)] text-white font-bold text-base sm:text-xl flex-shrink-0 overflow-hidden shadow-xs">
+                {vendorProfileImage
+                  ? <img src={vendorProfileImage} alt="" className="w-full h-full object-cover" />
                   : initial
                 }
               </div>

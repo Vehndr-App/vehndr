@@ -137,12 +137,11 @@ export default function BottomNav() {
 
   const isStorePage = pathname?.startsWith("/store/");
 
-  // Coordinators and admins keep this same bottom bar on proposal pages
-  // (/buyer-dashboard and the proposal list at /messages). The open chat
-  // (/messages/[id]) stays bar-free so the message box isn't covered.
+  // Coordinators, admins, and vendors keep this same bottom bar on proposal and message pages
+  // (/buyer-dashboard, /messages, and open threads at /messages/[id]).
   const isStaff = user?.role === 'coordinator' || user?.role === 'admin';
-  const isMessageThread = pathname?.startsWith("/messages/");
-  const proposalPageUsesOwnNav = (isBuyerDashboard || isMessages) && !(isStaff && !isMessageThread);
+  const isVendorUser = user?.role === 'vendor';
+  const proposalPageUsesOwnNav = (isBuyerDashboard || isMessages) && !isStaff && !(isVendorUser && isMessages);
 
   // Admin, customer proposal pages, chat threads, and store pages have their own navigation.
   if (isAdminRoute || proposalPageUsesOwnNav || isStorePage) {
@@ -170,6 +169,7 @@ export default function BottomNav() {
 
   return (
     <nav
+      data-bottom-nav
       className="fixed bottom-0 left-0 right-0 z-40 flex items-end justify-around pt-4 pb-[max(0.65rem,env(safe-area-inset-bottom))] min-h-[4.75rem]"
       aria-label="Primary"
       style={{

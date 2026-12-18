@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../contexts/AuthContext";
+import VendorAvatar from "../../components/VendorAvatar";
 import { listInquiries, deleteInquiry } from "../../services/inquiries";
 import { marketplaceChargeTotalCents } from "../../utils/marketplacePricing";
 import { vendorTaxOptions } from "../../utils/salesTaxRates";
@@ -114,7 +115,6 @@ function ProposalCard({ inquiry, onDelete }) {
   const offer       = inquiry.activeOffer;
   const hasOffer    = offer?.status === "pending";
   const isBooked    = offer?.status === "accepted" || inquiry.status === "scheduled";
-  const initial     = inquiry.vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
   const needsAction = inquiry.status === "actions_needed";
   const isPaid      = offer?.paymentStatus === "deposit_paid" || offer?.paymentStatus === "fully_paid";
 
@@ -143,12 +143,7 @@ function ProposalCard({ inquiry, onDelete }) {
         <div className="p-4">
           {/* Top row: avatar + name + badge */}
           <div className="flex items-center gap-3">
-            <div
-              className="w-10 h-10 rounded-[10px] flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
-              style={{ background: "var(--gradient-vendor)" }}
-            >
-              {initial}
-            </div>
+            <VendorAvatar vendor={inquiry.vendor} className="w-10 h-10 text-sm" />
             <div className="flex-1 min-w-0">
               <p className="text-[15px] font-bold text-[var(--gray-900)] leading-tight truncate">
                 {inquiry.vendor?.name ?? "Vendor"}
