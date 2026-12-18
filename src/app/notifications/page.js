@@ -73,6 +73,9 @@ function groupByDate(notifications) {
 }
 
 function notificationLink(n) {
+  if (n.type === "payout_dispute") {
+    return "/admin/payouts";
+  }
   const { inquiry_id, recipient_role } = n.data ?? {};
   if (!inquiry_id) return null;
   if (n.type === "offer_sent" || n.type === "offer_revised") {
