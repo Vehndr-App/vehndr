@@ -478,7 +478,7 @@ export default function MarketplaceCheckoutPage() {
     salesTaxRate: inquiry?.vendor?.salesTaxRate ?? inquiry?.salesTaxRate,
   };
   const { collectTax, taxRate } = vendorTaxOptions(taxVendor);
-  const depositAvailable = offer?.depositCents > 0 && booking?.paymentStatus === "pending";
+  const depositAvailable = offer?.depositCents > 0 && booking?.paymentStatus === "pending" && !booking?.fullPaymentRequired;
   const remainingDue    = booking?.paymentStatus === "deposit_paid" && offer?.remainingBalanceCents > 0;
   const alreadyPaid     = booking?.paymentStatus === "fully_paid";
 

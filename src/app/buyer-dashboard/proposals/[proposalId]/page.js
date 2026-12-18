@@ -11,6 +11,7 @@ import { addMarketplaceTip, confirmMarketplaceTip, fetchMarketplaceTaxQuote } fr
 import TipSelector from "../../../../components/TipSelector";
 import CancelBookingModal from "../../../../components/CancelBookingModal";
 import PayoutStatusCard from "../../../../components/PayoutStatusCard";
+import PaymentDeadlineNotice from "../../../../components/PaymentDeadlineNotice";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
 import { marketplaceBreakdown, vendorBoothBreakdown } from "../../../../utils/marketplacePricing";
 import { formatSalesTaxLabel, vendorTaxOptions } from "../../../../utils/salesTaxRates";
@@ -1143,6 +1144,7 @@ export default function ProposalDetailPage() {
       )}
 
       {/* ── Payout status (held until 3 days after event) ── */}
+      {booking && <PaymentDeadlineNotice booking={booking} role="coordinator" />}
       {booking && (
         <PayoutStatusCard booking={booking} role="coordinator" onUpdated={refreshInquiry} />
       )}

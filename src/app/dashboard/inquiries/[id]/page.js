@@ -6,6 +6,7 @@ import Link from "next/link";
 import AuthGate from "../../../../components/AuthGate";
 import CancelBookingModal from "../../../../components/CancelBookingModal";
 import PayoutStatusCard from "../../../../components/PayoutStatusCard";
+import PaymentDeadlineNotice from "../../../../components/PaymentDeadlineNotice";
 import CancellationRequestBanner from "../../../../components/CancellationRequestBanner";
 import InquiryChatPanel from "../../../../components/inquiries/InquiryChatPanel";
 import { getInquiry, declineInquiry, requestFinalPayment } from "../../../../services/inquiries";
@@ -1034,6 +1035,7 @@ function VendorInquiryDetailInner() {
         )}
 
         {/* Payout status (held until 3 days after event) */}
+        {marketplaceBooking && <PaymentDeadlineNotice booking={marketplaceBooking} role="vendor" />}
         {marketplaceBooking && (
           <PayoutStatusCard
             booking={marketplaceBooking}
