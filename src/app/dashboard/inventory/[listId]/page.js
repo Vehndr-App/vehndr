@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import AuthGate from "../../../../components/AuthGate";
 import { api } from "../../../../services/api";
+import { listVendorInquiries } from "../../../../services/inquiries";
+import { marketplaceRecipientPayoutCents } from "../../../../utils/marketplacePricing";
+import { vendorTaxOptions, taxVendorFromInquiry } from "../../../../utils/salesTaxRates";
 
 const STATUSES = ["not_tracking", "need_to_buy", "in_stock"];
 const FILTERS = [
@@ -233,6 +236,11 @@ function InventoryListDetail() {
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [togglingBudget, setTogglingBudget] = useState(false);
+  const [eventBudgetDraft, setEventBudgetDraft] = useState("");
+  const [savingEventBudget, setSavingEventBudget] = useState(false);
+  const [vendorEvents, setVendorEvents] = useState([]);
+  const [selectedEventKey, setSelectedEventKey] = useState("");
+  const [budgetSource, setBudgetSource] = useState("manual"); // "event" | "manual"
   const [editingItem, setEditingItem] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [itemForm, setItemForm] = useState(emptyItemForm);
@@ -267,6 +275,20 @@ function InventoryListDetail() {
       const data = await api(`/api/inventory_lists/${listId}`);
       setList(data);
       setNameDraft(data.name || "");
+      const apiBudgetCents = data.eventBudgetCents ?? data.event_budget_cents;
+      if (apiBudgetCents != null) {
+        setEventBudgetDraft(dollarDraftFromCents(apiBudgetCents));
+      } else if (typeof window !== "undefined") {
+        const stored = window.localStorage.getItem(`vehndr_inventory_budget_${listId}`);
+        setEventBudgetDraft(stored ?? "");
+      }
+      if (typeof window !== "undefined") {
+        const storedEvent = window.localStorage.getItem(`vehndr_inventory_event_${listId}`);
+        const storedSource = window.localStorage.getItem(`vehndr_inventory_budget_source_${listId}`);
+        setSelectedEventKey(storedEvent ?? "");
+        // Default to the event's earnings unless the vendor chose a custom amount
+        setBudgetSource(storedEvent && storedSource !== "custom" ? "event" : "manual");
+      }
       applyItemDrafts(data.items || []);
     } catch (err) {
       console.error(err);
@@ -280,6 +302,38 @@ function InventoryListDetail() {
   useEffect(() => {
     loadList();
   }, [loadList]);
+
+  useEffect(() => {
+    listVendorInquiries()
+      .then((inquiries) => {
+        const seen = new Set();
+        const opts = [];
+        (Array.isArray(inquiries) ? inquiries : []).forEach((inq) => {
+          const eventName = inq.event?.name || inq.eventName;
+          if (!eventName) return;
+          const key = String(inq.event?.id ?? inq.id);
+          if (seen.has(key)) return;
+          seen.add(key);
+          // Same math as the vendor's proposal page ("Your payout"): the cash offer
+          // (or the coordinator's budget if no offer yet) minus VEHNDR + Stripe fees.
+          let payoutCents = inq.marketplaceBooking?.vendorPayoutCents ?? null;
+          if (payoutCents == null && inq.coordinatorType !== "charges_fees") {
+            const cashOffer = [inq.activeOffer, inq.lastOffer].find(
+              (o) => o?.proposalType === "cash" && o.totalPriceCents > 0
+            );
+            const baseCents = cashOffer?.totalPriceCents ?? inq.budgetCents ?? 0;
+            if (baseCents > 0) {
+              const { collectTax, taxRate } = vendorTaxOptions(taxVendorFromInquiry(inq));
+              const tipCents = inq.tipCents ?? 0;
+              payoutCents = marketplaceRecipientPayoutCents(baseCents, tipCents, collectTax, taxRate);
+            }
+          }
+          opts.push({ key, name: eventName, payoutCents });
+        });
+        setVendorEvents(opts);
+      })
+      .catch(() => {});
+  }, []);
 
   const items = list?.items || [];
   const budgetEnabled = Boolean(list?.budgetEnabled ?? list?.budget_enabled);
@@ -333,6 +387,32 @@ function InventoryListDetail() {
       alert("Could not rename list");
     } finally {
       setSavingName(false);
+    }
+  };
+
+  const saveEventBudget = async (rawValue) => {
+    if (!listId) return;
+    const cents = centsFromDollarInput(rawValue);
+    const normalized = dollarDraftFromCents(cents);
+    setEventBudgetDraft(normalized);
+    if (typeof window !== "undefined") {
+      if (normalized) {
+        window.localStorage.setItem(`vehndr_inventory_budget_${listId}`, normalized);
+      } else {
+        window.localStorage.removeItem(`vehndr_inventory_budget_${listId}`);
+      }
+    }
+    try {
+      setSavingEventBudget(true);
+      const updated = await api(`/api/inventory_lists/${listId}`, {
+        method: "PATCH",
+        body: { inventory_list: { event_budget_cents: cents } },
+      });
+      setList(updated);
+    } catch {
+      // Keep local value if API migration hasn't been deployed yet
+    } finally {
+      setSavingEventBudget(false);
     }
   };
 
@@ -725,10 +805,26 @@ function InventoryListDetail() {
           </button>
         </div>
 
-        {budgetEnabled ? (
+        {budgetEnabled ? (() => {
+          const shoppingCents = totals.shoppingTotalCents ?? totals.needToBuyCostCents ?? 0;
+          const selectedEvent = vendorEvents.find((ev) => ev.key === selectedEventKey) || null;
+          const selectedEventPayoutCents =
+            selectedEvent?.payoutCents != null && selectedEvent.payoutCents > 0
+              ? selectedEvent.payoutCents
+              : null;
+          const usingEventPayout = budgetSource === "event" && selectedEventPayoutCents != null;
+          const eventBudgetCents = usingEventPayout
+            ? selectedEventPayoutCents
+            : centsFromDollarInput(eventBudgetDraft);
+          const hasEventBudget = eventBudgetCents != null && eventBudgetCents > 0;
+          const profitCents = hasEventBudget ? eventBudgetCents - shoppingCents : null;
+          const profitPct = hasEventBudget ? (profitCents / eventBudgetCents) * 100 : null;
+          const isLoss = profitCents != null && profitCents < 0;
+
+          return (
           <div className="clay-card !rounded-[22px] overflow-hidden">
             <div
-              className="relative z-[1] px-4 py-3.5"
+              className="relative z-[1] px-4 py-3.5 space-y-3"
               style={{
                 background:
                   "linear-gradient(165deg, rgba(16,185,129,0.12) 0%, rgba(255,255,255,0.9) 55%, rgba(42,169,255,0.08) 100%)",
@@ -740,7 +836,7 @@ function InventoryListDetail() {
                     Shopping total
                   </p>
                   <p className="text-[28px] font-bold tracking-tight text-[var(--gray-900)] leading-none mt-1 tabular-nums">
-                    {dollarsFromCents(totals.shoppingTotalCents ?? totals.needToBuyCostCents)}
+                    {dollarsFromCents(shoppingCents)}
                   </p>
                   <p className="text-[11px] text-[var(--gray-500)] mt-1.5">
                     Buy × $/qty · updates as you type
@@ -761,9 +857,171 @@ function InventoryListDetail() {
                   </div>
                 </div>
               </div>
+
+              {/* Event selector (optional) + Event budget input + Profitability */}
+              <div className="pt-3 border-t border-black/5 space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="event-link-select" className="text-[12px] font-bold text-[var(--gray-800)] flex-shrink-0">
+                    Event <span className="font-normal text-[var(--gray-400)]">(optional)</span>
+                  </label>
+                  <select
+                    id="event-link-select"
+                    value={selectedEventKey}
+                    onChange={(e) => {
+                      const nextKey = e.target.value;
+                      setSelectedEventKey(nextKey);
+                      if (typeof window !== "undefined") {
+                        if (nextKey) {
+                          window.localStorage.setItem(`vehndr_inventory_event_${listId}`, nextKey);
+                        } else {
+                          window.localStorage.removeItem(`vehndr_inventory_event_${listId}`);
+                          window.localStorage.removeItem(`vehndr_inventory_budget_source_${listId}`);
+                        }
+                      }
+                      if (nextKey) {
+                        const match = vendorEvents.find((ev) => ev.key === nextKey);
+                        if (match?.payoutCents != null && match.payoutCents > 0) {
+                          setBudgetSource("event");
+                          if (typeof window !== "undefined") {
+                            window.localStorage.setItem(`vehndr_inventory_budget_source_${listId}`, "event");
+                          }
+                          saveEventBudget(dollarDraftFromCents(match.payoutCents));
+                        } else {
+                          setBudgetSource("manual");
+                          if (typeof window !== "undefined") {
+                            window.localStorage.setItem(`vehndr_inventory_budget_source_${listId}`, "custom");
+                          }
+                        }
+                      } else {
+                        setBudgetSource("manual");
+                      }
+                    }}
+                    className="max-w-[210px] w-full h-9 clay-chip !rounded-[12px] px-2.5 text-[12px] font-semibold text-[var(--gray-800)] outline-none truncate"
+                  >
+                    <option value="">No event (manual budget)</option>
+                    {vendorEvents.map((ev) => (
+                      <option key={ev.key} value={ev.key}>
+                        {ev.name}{ev.payoutCents ? ` (${dollarsFromCents(ev.payoutCents)})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {selectedEvent && selectedEventPayoutCents != null ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-[var(--gray-500)] font-medium">Budget source</span>
+                    <div className="inline-flex rounded-full p-0.5 bg-white/80 border border-black/5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBudgetSource("event");
+                          if (typeof window !== "undefined") {
+                            window.localStorage.setItem(`vehndr_inventory_budget_source_${listId}`, "event");
+                          }
+                          saveEventBudget(dollarDraftFromCents(selectedEventPayoutCents));
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          usingEventPayout
+                            ? "bg-[var(--violet-600)] text-white shadow-sm"
+                            : "text-[var(--gray-600)] hover:text-[var(--gray-900)]"
+                        }`}
+                      >
+                        Event earnings
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBudgetSource("manual");
+                          if (typeof window !== "undefined") {
+                            window.localStorage.setItem(`vehndr_inventory_budget_source_${listId}`, "custom");
+                          }
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          !usingEventPayout
+                            ? "bg-[var(--violet-600)] text-white shadow-sm"
+                            : "text-[var(--gray-600)] hover:text-[var(--gray-900)]"
+                        }`}
+                      >
+                        Custom
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="event-budget-input" className="text-[12px] font-bold text-[var(--gray-800)]">
+                    Vendor event budget
+                  </label>
+                  <div className="relative flex items-center w-36">
+                    <span className="absolute left-3 text-[13px] font-semibold text-[var(--gray-400)] pointer-events-none">$</span>
+                    <input
+                      id="event-budget-input"
+                      type="text"
+                      inputMode="decimal"
+                      value={usingEventPayout ? dollarDraftFromCents(selectedEventPayoutCents) : eventBudgetDraft}
+                      disabled={savingEventBudget}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (usingEventPayout) {
+                          setBudgetSource("manual");
+                          if (typeof window !== "undefined") {
+                            window.localStorage.setItem(`vehndr_inventory_budget_source_${listId}`, "custom");
+                          }
+                        }
+                        setEventBudgetDraft(val);
+                        if (typeof window !== "undefined") {
+                          window.localStorage.setItem(`vehndr_inventory_budget_${listId}`, val);
+                        }
+                      }}
+                      onBlur={(e) => saveEventBudget(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.currentTarget.blur();
+                        }
+                      }}
+                      placeholder="0.00"
+                      className="w-full h-9 clay-chip !rounded-[12px] pl-6 pr-3 text-[13px] font-bold text-right text-[var(--gray-900)] outline-none tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {hasEventBudget ? (
+                  <div
+                    className={`rounded-[14px] px-3 py-2.5 flex items-center justify-between gap-3 ${
+                      isLoss
+                        ? "bg-[var(--coral-50)] border border-[var(--coral-100)]"
+                        : "bg-[var(--mint-50)] border border-[var(--mint-100)]"
+                    }`}
+                  >
+                    <div>
+                      <p className={`text-[10px] font-bold uppercase tracking-wide ${isLoss ? "text-[var(--coral-600)]" : "text-[var(--mint-700)]"}`}>
+                        Profitability
+                      </p>
+                      <p className={`text-[18px] font-bold tabular-nums leading-tight mt-0.5 ${isLoss ? "text-[var(--coral-600)]" : "text-[var(--mint-700)]"}`}>
+                        {isLoss ? `-${dollarsFromCents(Math.abs(profitCents))}` : dollarsFromCents(profitCents)}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[13px] font-bold tabular-nums ${
+                        isLoss
+                          ? "bg-white/80 text-[var(--coral-600)]"
+                          : "bg-white/80 text-[var(--mint-700)]"
+                      }`}
+                    >
+                      {profitPct >= 0 ? "+" : ""}
+                      {profitPct.toFixed(1).replace(/\.0$/, "")}%
+                    </span>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-[var(--gray-400)]">
+                    Enter your vendor event budget to see profit in dollars and %.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
-        ) : null}
+          );
+        })() : null}
 
         <div className="px-1 text-[11px] text-[var(--gray-500)] flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span>⚪ Not tracking</span>
