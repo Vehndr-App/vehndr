@@ -29,7 +29,17 @@ export async function listMessages(inquiryId) {
   return await api(`/api/inquiries/${inquiryId}/messages`);
 }
 
-export async function sendMessage(inquiryId, body) {
+export async function sendMessage(inquiryId, body, images = []) {
+  if (images.length > 0) {
+    // Photos need a multipart form upload; text-only messages stay as JSON.
+    const formData = new FormData();
+    formData.append("body", body || "");
+    images.forEach((file) => formData.append("images[]", file));
+    return await api(`/api/inquiries/${inquiryId}/messages`, {
+      method: "POST",
+      body: formData,
+    });
+  }
   return await api(`/api/inquiries/${inquiryId}/messages`, {
     method: "POST",
     body: { body },

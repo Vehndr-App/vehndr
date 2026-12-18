@@ -31,6 +31,7 @@ import {
   offerExpiryTooSoon,
   toDatetimeLocalValue,
 } from "../../../utils/offerExpiry";
+import { prepareImageForUpload, validateFileSize } from "../../../utils/imageResize";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -45,6 +46,10 @@ const STATUS_STEPS = [
 ];
 
 const STATUS_ORDER = STATUS_STEPS.map((s) => s.key);
+
+// Photos per chat message, and max size per photo (after shrinking).
+const MAX_PHOTOS_PER_MESSAGE = 5;
+const MAX_PHOTO_SIZE_MB = 10;
 
 const STATUS_LABELS = {
   submitted:      "Proposal Sent",
@@ -1679,6 +1684,10 @@ export default function InquiryThreadPage() {
   const [body,     setBody]     = useState("");
   const [sending,  setSending]  = useState(false);
   const [error,    setError]    = useState(null);
+  const [photos,   setPhotos]   = useState([]); // [{ id, file, previewUrl }] waiting to send
+  const [preparingPhotos, setPreparingPhotos] = useState(false);
+  const photoInputRef = useRef(null);
+  const hasDraft = body.trim() !== "" || photos.length > 0;
 
   const bottomRef   = useRef(null);
   const textareaRef = useRef(null);
@@ -1740,19 +1749,66 @@ export default function InquiryThreadPage() {
     ta.style.height = Math.min(ta.scrollHeight, 120) + "px";
   }
 
+  // Shrink each picked photo in the browser, then add it to the outgoing list.
+  async function handlePhotosPicked(e) {
+    const picked = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (picked.length === 0) return;
+
+    const room = MAX_PHOTOS_PER_MESSAGE - photos.length;
+    if (room <= 0) {
+      setError(`You can attach up to ${MAX_PHOTOS_PER_MESSAGE} photos per message.`);
+      return;
+    }
+
+    setError(null);
+    setPreparingPhotos(true);
+    try {
+      const toAdd = picked.slice(0, room);
+      const shrunk = await Promise.all(
+        toAdd.map((file) => prepareImageForUpload(file, { maxWidth: 2000, maxHeight: 2000, quality: 0.8 }))
+      );
+      const check = shrunk.map((file) => validateFileSize(file, MAX_PHOTO_SIZE_MB));
+      const bad = check.find((c) => !c.valid);
+      if (bad) setError(bad.message);
+
+      const good = shrunk.filter((_, i) => check[i].valid);
+      setPhotos((prev) => [
+        ...prev,
+        ...good.map((file) => ({ id: `${Date.now()}-${Math.random()}`, file, previewUrl: URL.createObjectURL(file) })),
+      ]);
+      if (picked.length > room) {
+        setError(`Only ${room} more photo${room === 1 ? "" : "s"} fit. The rest were skipped.`);
+      }
+    } catch {
+      setError("Couldn't read that photo. Please try a JPG or PNG.");
+    } finally {
+      setPreparingPhotos(false);
+    }
+  }
+
+  function removePhoto(id) {
+    const target = photos.find((p) => p.id === id);
+    if (target) URL.revokeObjectURL(target.previewUrl);
+    setPhotos((prev) => prev.filter((p) => p.id !== id));
+  }
+
   async function handleSend(e) {
     e.preventDefault();
     const text = body.trim();
-    if (!text || sending) return;
+    const attached = photos;
+    if ((!text && attached.length === 0) || sending || preparingPhotos) return;
 
     setSending(true);
     setError(null);
     setBody("");
+    setPhotos([]);
     if (textareaRef.current) textareaRef.current.style.height = "auto";
 
     const optimistic = {
       id:         `optimistic-${Date.now()}`,
       body:       text,
+      images:     attached.map((p) => ({ id: p.id, url: p.previewUrl })),
       senderType: isVendor ? "vendor" : "customer",
       senderId:   user.id,
       senderName: user.name,
@@ -1763,12 +1819,14 @@ export default function InquiryThreadPage() {
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
 
     try {
-      await sendMessage(inquiryId, text);
+      await sendMessage(inquiryId, text, attached.map((p) => p.file));
       await fetchMessages(false);
+      attached.forEach((p) => URL.revokeObjectURL(p.previewUrl));
     } catch {
       setError("Failed to send. Please try again.");
       setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
       setBody(text);
+      setPhotos(attached);
     } finally {
       setSending(false);
     }
@@ -2039,7 +2097,9 @@ export default function InquiryThreadPage() {
                           )}
 
                           <div
-                            className={`max-w-[78%] px-4 py-3 text-[14px] leading-relaxed ${
+                            className={`max-w-[78%] text-[14px] leading-relaxed ${
+                              msg.images?.length > 0 && !msg.body ? "p-1.5" : "px-4 py-3"
+                            } ${
                               isOwn
                                 ? "text-white rounded-[18px] rounded-br-[4px]"
                                 : "bg-white text-[var(--gray-800)] border border-[var(--gray-100)] rounded-[18px] rounded-bl-[4px]"
@@ -2049,6 +2109,20 @@ export default function InquiryThreadPage() {
                               : { boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }
                             }
                           >
+                            {msg.images?.length > 0 && (
+                              <div className={`flex flex-col gap-1.5 ${msg.body ? "mb-2" : ""}`}>
+                                {msg.images.map((img) => (
+                                  <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer" className="block">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={img.url}
+                                      alt="Photo sent in chat"
+                                      className="rounded-xl max-h-64 max-w-full w-auto object-cover"
+                                    />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
                             {msg.body}
                           </div>
                         </div>
@@ -2098,7 +2172,55 @@ export default function InquiryThreadPage() {
             </div>
           ) : (
             <div className={`flex-shrink-0 bg-white/90 backdrop-blur-xl border-t border-[var(--gray-100)] ${isVendor ? "footer-safe" : ""}`} style={{ boxShadow: "0 -1px 0 rgba(0,0,0,0.04)" }}>
+              {!isVendor && photos.length > 0 && (
+                <div className="mx-auto max-w-2xl px-3 pt-2.5 flex gap-2 overflow-x-auto">
+                  {photos.map((p) => (
+                    <div key={p.id} className="relative flex-shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.previewUrl} alt="Photo to send" className="w-16 h-16 rounded-xl object-cover border border-[var(--gray-200)]" />
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(p.id)}
+                        aria-label="Remove photo"
+                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--gray-800)] text-white text-xs leading-none flex items-center justify-center"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <form onSubmit={handleSend} className="mx-auto max-w-2xl px-3 py-2.5 flex items-end gap-2">
+                {!isVendor && (
+                  <>
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={handlePhotosPicked}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => photoInputRef.current?.click()}
+                      disabled={sending || preparingPhotos || photos.length >= MAX_PHOTOS_PER_MESSAGE}
+                      aria-label="Attach photos"
+                      title="Attach photos"
+                      className="tap-scale flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-[var(--gray-500)] hover:bg-[var(--gray-100)] transition-all disabled:opacity-30"
+                    >
+                      {preparingPhotos ? (
+                        <div className="w-4 h-4 border-2 border-[var(--violet-500)] border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                      )}
+                    </button>
+                  </>
+                )}
                 <textarea
                   ref={textareaRef}
                   rows={1}
@@ -2111,11 +2233,11 @@ export default function InquiryThreadPage() {
                 />
                 <button
                   type="submit"
-                  disabled={!body.trim() || sending}
+                  disabled={!hasDraft || sending || preparingPhotos}
                   className="tap-scale flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-white transition-all disabled:opacity-30"
                   style={{
-                    background: body.trim() ? "var(--gradient-vendor)" : "var(--gray-300)",
-                    boxShadow: body.trim() ? "0 2px 12px rgba(139,92,246,0.35)" : "none",
+                    background: hasDraft ? "var(--gradient-vendor)" : "var(--gray-300)",
+                    boxShadow: hasDraft ? "0 2px 12px rgba(139,92,246,0.35)" : "none",
                   }}
                 >
                   {sending ? (
