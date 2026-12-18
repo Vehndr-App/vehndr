@@ -111,12 +111,46 @@ function isCoordinatorPaysOffer(offer, coordinatorType) {
 
 // ─── Proposal details card (pre-offer) ────────────────────────────────────────
 
-function ProposalDetailsCard({ budgetCents, tipCents, coordinatorType, vendorLoadIn, vendorLoadOut }) {
+function ProposalDetailsCard({
+  budgetCents,
+  vendingFeeCents,
+  tipCents,
+  coordinatorType,
+  vendor,
+  inquiryId,
+  taxAddressKey,
+  vendorLoadIn,
+  vendorLoadOut,
+}) {
+  const [taxQuote, setTaxQuote] = useState(null);
   const budget = budgetCents ?? 0;
+  const vendingFee = vendingFeeCents ?? 0;
   const tip    = tipCents ?? 0;
-  const total  = budget + tip;
-  const hasPricing   = budget > 0 || tip > 0;
+  const { collectTax, taxRate } = vendorTaxOptions(vendor);
+  const pricing = budget > 0 ? marketplaceBreakdown(budget, tip, collectTax, taxRate) : null;
+  const coordinatorFeeCents = taxQuote?.coordinatorFeeCents ?? pricing?.coordinatorFeeCents ?? 0;
+  const taxCents = taxQuote?.taxCents ?? pricing?.taxCents ?? 0;
+  const taxSource = taxQuote?.taxSource;
+  const estimatedTotal = budget > 0
+    ? (taxQuote?.amountCents ?? pricing.totalChargeCents)
+    : tip;
+  const boothPricing = coordinatorType === "charges_fees" && vendingFee > 0
+    ? vendorBoothBreakdown(vendingFee)
+    : null;
+  const hasPricing   = budget > 0 || tip > 0 || Boolean(boothPricing);
   const hasLogistics = vendorLoadIn || vendorLoadOut;
+
+  useEffect(() => {
+    if (!inquiryId || budget <= 0 || !collectTax) {
+      setTaxQuote(null);
+      return;
+    }
+    let cancelled = false;
+    fetchMarketplaceTaxQuote({ inquiryId, subtotalCents: budget, tipCents: tip })
+      .then((data) => { if (!cancelled) setTaxQuote(data); })
+      .catch(() => { if (!cancelled) setTaxQuote(null); });
+    return () => { cancelled = true; };
+  }, [inquiryId, budget, tip, collectTax, taxAddressKey]);
 
   return (
     <div className="bg-white rounded-2xl overflow-hidden animate-spring-up" style={{ boxShadow: "var(--shadow-card)" }}>
@@ -126,10 +160,28 @@ function ProposalDetailsCard({ budgetCents, tipCents, coordinatorType, vendorLoa
       </div>
       <div className="px-4 sm:px-6 py-5 space-y-3">
         {budget > 0 && (
-          <div className="flex justify-between text-sm">
-            <span className="text-[var(--gray-500)]">Budget</span>
-            <span className="font-medium text-[var(--gray-800)]">{fmtC(budget)}</span>
-          </div>
+          <>
+            <div className="flex justify-between text-sm">
+              <span className="text-[var(--gray-500)]">Budget</span>
+              <span className="font-medium text-[var(--gray-800)]">{fmtC(budget)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-[var(--gray-500)]">VEHNDR fee (10%)</span>
+              <span className="font-medium text-[var(--gray-800)]">+{fmtC(coordinatorFeeCents)}</span>
+            </div>
+            {taxCents > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-[var(--gray-500)]">
+                  {formatSalesTaxLabel(vendor, {
+                    taxSource,
+                    taxCents,
+                    taxableBaseCents: budget + coordinatorFeeCents,
+                  })}
+                </span>
+                <span className="font-medium text-[var(--gray-800)]">+{fmtC(taxCents)}</span>
+              </div>
+            )}
+          </>
         )}
         {tip > 0 && (
           <div className="flex justify-between text-sm">
@@ -137,10 +189,30 @@ function ProposalDetailsCard({ budgetCents, tipCents, coordinatorType, vendorLoa
             <span className="font-medium text-[var(--violet-600)]">+{fmtC(tip)}</span>
           </div>
         )}
-        {total > 0 && (
+        {estimatedTotal > 0 && (
           <div className="flex justify-between text-sm pt-2.5 border-t border-[var(--gray-100)]">
-            <span className="font-semibold text-[var(--gray-700)]">Total proposed</span>
-            <span className="font-bold text-[var(--gray-900)]">{fmtC(total)}</span>
+            <span className="font-semibold text-[var(--gray-700)]">Estimated total</span>
+            <span className="font-bold text-[var(--gray-900)]">{fmtC(estimatedTotal)}</span>
+          </div>
+        )}
+        {boothPricing && (
+          <div className={`space-y-2.5 ${budget > 0 || tip > 0 ? "pt-2.5 border-t border-[var(--gray-100)]" : ""}`}>
+            <div className="flex justify-between text-sm">
+              <span className="text-[var(--gray-500)]">Vending fee</span>
+              <span className="font-medium text-[var(--gray-800)]">{fmtC(vendingFee)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-[var(--gray-500)]">VEHNDR fee (10%)</span>
+              <span className="font-medium text-red-400">−{fmtC(boothPricing.ecRecipientFeeCents)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span className="text-[var(--gray-500)]">Processing fee (2.9% + $0.30)</span>
+              <span className="font-medium text-red-400">−{fmtC(boothPricing.stripeFeeCents)}</span>
+            </div>
+            <div className="flex justify-between text-sm pt-2.5 border-t border-[var(--gray-100)]">
+              <span className="font-semibold text-[var(--gray-700)]">Estimated payout</span>
+              <span className="font-bold text-emerald-700">{fmtC(boothPricing.ecPayoutCents)}</span>
+            </div>
           </div>
         )}
         {coordinatorType && (
@@ -1133,11 +1205,15 @@ export default function ProposalDetailPage() {
             taxAddressKey={`${event?.streetAddress ?? inquiry?.event?.streetAddress ?? ""}|${event?.location ?? inquiry?.event?.location ?? ""}`}
           />
         )
-      ) : (budgetCents > 0 || tipCents > 0 || coordinatorType || event?.vendorLoadIn || event?.vendorLoadOut) && (
+      ) : (budgetCents > 0 || inquiry?.vendingFeeCents > 0 || tipCents > 0 || coordinatorType || event?.vendorLoadIn || event?.vendorLoadOut) && (
         <ProposalDetailsCard
           budgetCents={budgetCents}
+          vendingFeeCents={inquiry?.vendingFeeCents}
           tipCents={tipCents}
           coordinatorType={coordinatorType}
+          vendor={vendor}
+          inquiryId={proposalId}
+          taxAddressKey={`${event?.streetAddress ?? inquiry?.event?.streetAddress ?? ""}|${event?.location ?? inquiry?.event?.location ?? ""}`}
           vendorLoadIn={event?.vendorLoadIn}
           vendorLoadOut={event?.vendorLoadOut}
         />
