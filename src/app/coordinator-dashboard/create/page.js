@@ -27,7 +27,7 @@ const COVER_STYLES = [
 
 export default function CreateEventPage() {
   return (
-    <AuthGate allowedRoles={["coordinator"]}>
+    <AuthGate allowedRoles={["coordinator", "admin"]}>
       <CreateEventInner />
     </AuthGate>
   );

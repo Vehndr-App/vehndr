@@ -10,7 +10,7 @@ import { getVendorPlaceholderImage } from "../../../../utils/placeholderImages";
 
 export default function EventDashboardPage() {
   return (
-    <AuthGate allowedRoles={["coordinator"]}>
+    <AuthGate allowedRoles={["coordinator", "admin"]}>
       <EventDashboardInner />
     </AuthGate>
   );
@@ -39,7 +39,7 @@ function EventDashboardInner() {
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
 
   useEffect(() => {
-    if (user && user.role === 'coordinator') {
+    if (user && (user.role === 'coordinator' || user.role === 'admin')) {
       fetchEventDashboard();
       fetchRecommendedVendors();
       fetchVendorRequests();

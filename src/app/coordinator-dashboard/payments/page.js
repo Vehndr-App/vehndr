@@ -9,7 +9,7 @@ import StripeConnectButton from "../../../components/StripeConnectButton";
 
 export default function CoordinatorPaymentsPage() {
   return (
-    <AuthGate allowedRoles={["coordinator"]}>
+    <AuthGate allowedRoles={["coordinator", "admin"]}>
       <PaymentsInner />
     </AuthGate>
   );

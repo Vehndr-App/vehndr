@@ -232,7 +232,7 @@ function NewEventInner() {
           </div>
           <button
             type="button"
-            onClick={() => router.push(user?.role === "coordinator" ? "/coordinator-dashboard" : "/")}
+            onClick={() => router.push(user?.role === "coordinator" || user?.role === "admin" ? "/coordinator-dashboard" : "/")}
             className="text-sm font-medium text-[var(--gray-500)] hover:text-[var(--gray-700)]"
           >
             Cancel

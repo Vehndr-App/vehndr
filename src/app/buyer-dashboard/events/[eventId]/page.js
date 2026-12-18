@@ -282,7 +282,7 @@ export default function EventDetailPage() {
 
         {/* Back button */}
         <Link
-          href={user?.role === "coordinator" ? "/coordinator-dashboard" : "/buyer-dashboard/events"}
+          href={user?.role === "coordinator" || user?.role === "admin" ? "/coordinator-dashboard" : "/buyer-dashboard/events"}
           className="absolute top-4 left-4 w-9 h-9 rounded-full flex items-center justify-center text-white backdrop-blur-sm transition-colors"
           style={{ background: "rgba(255,255,255,0.15)" }}
         >

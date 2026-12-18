@@ -11,7 +11,7 @@ import OnboardingChecklist from "../../components/OnboardingChecklist";
 
 export default function CoordinatorDashboardPage() {
   return (
-    <AuthGate allowedRoles={["coordinator"]}>
+    <AuthGate allowedRoles={["coordinator", "admin"]}>
       <CoordinatorDashboardInner />
     </AuthGate>
   );
@@ -28,13 +28,14 @@ function CoordinatorDashboardInner() {
   const [loadingEvents, setLoadingEvents] = useState(true);
 
   useEffect(() => {
-    // Redirect non-coordinators
-    if (user && user.role !== 'coordinator') {
+    // Redirect non-coordinators (admins have the same event tools)
+    const isOrganizer = user && (user.role === 'coordinator' || user.role === 'admin');
+    if (user && !isOrganizer) {
       router.push('/');
     }
 
     // Fetch coordinator's events
-    if (user && user.role === 'coordinator') {
+    if (isOrganizer) {
       fetchMyEvents();
     }
   }, [user, router]);

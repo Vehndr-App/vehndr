@@ -381,13 +381,22 @@ export default function Navbar() {
                     </>
                   )}
                   {user.role === 'admin' && (
-                    <MenuLink
-                      href="/admin"
-                      emoji="🛡️"
-                      active={pathname.startsWith('/admin')}
-                    >
-                      Admin Dashboard
-                    </MenuLink>
+                    <>
+                      <MenuLink
+                        href="/admin"
+                        emoji="🛡️"
+                        active={pathname.startsWith('/admin')}
+                      >
+                        Admin Dashboard
+                      </MenuLink>
+                      <MenuLink
+                        href="/coordinator-dashboard"
+                        emoji="📅"
+                        active={pathname === '/coordinator-dashboard'}
+                      >
+                        My Events
+                      </MenuLink>
+                    </>
                   )}
 
                   <MenuLink

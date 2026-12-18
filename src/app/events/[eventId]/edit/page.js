@@ -66,7 +66,7 @@ function fmtDayLabel(dateStr) {
 
 export default function EventEditPage() {
   return (
-    <AuthGate allowedRoles={["coordinator", "customer"]}>
+    <AuthGate allowedRoles={["coordinator", "customer", "admin"]}>
       <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm text-[var(--gray-500)]">Loading event...</div>}>
         <EventEditInner />
       </Suspense>
