@@ -153,6 +153,8 @@ export default function BuyerLayout({ children }) {
   const sidebarW = collapsed ? "w-[68px]" : "w-[240px]";
   const showMobileNav = !pathname.startsWith("/messages/");
 
+  const isAdmin = user?.role === "admin";
+
   return (
     <div className="min-h-screen bg-[var(--gray-50)] flex">
 
@@ -217,7 +219,15 @@ export default function BuyerLayout({ children }) {
       </aside>
 
       {/* ── Main content ── */}
-      <div className={`flex-1 flex flex-col transition-[margin] duration-200 ${collapsed ? "md:ml-[68px]" : "md:ml-[240px]"} ${showMobileNav ? "pb-16 md:pb-0" : ""}`}>
+      <div
+        className={`flex-1 flex flex-col transition-[margin] duration-200 ${collapsed ? "md:ml-[68px]" : "md:ml-[240px]"} ${
+          showMobileNav
+            ? isAdmin
+              ? "pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] md:pb-0"
+              : "pb-16 md:pb-0"
+            : ""
+        }`}
+      >
         <main className="flex-1">
           {children}
         </main>
@@ -233,22 +243,75 @@ export default function BuyerLayout({ children }) {
       </div>
 
       {/* ── Mobile bottom tab bar ── */}
-      {showMobileNav && (
-        <nav
-          className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-[var(--gray-100)]"
-          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", boxShadow: "0 -1px 0 0 var(--gray-100)" }}
-        >
-          <div className="flex h-16">
-            {NAV.map((item) => (
-              <MobileTabItem
-                key={item.href}
-                item={item}
-                badge={item.href === "/buyer-dashboard/notifications" ? unreadCount : 0}
-              />
-            ))}
-          </div>
-        </nav>
-      )}
+      {showMobileNav &&
+        (isAdmin ? (
+          <AdminMobileBottomNav pathname={pathname} />
+        ) : (
+          <nav
+            className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-[var(--gray-100)]"
+            style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", boxShadow: "0 -1px 0 0 var(--gray-100)" }}
+          >
+            <div className="flex h-16">
+              {NAV.map((item) => (
+                <MobileTabItem
+                  key={item.href}
+                  item={item}
+                  badge={item.href === "/buyer-dashboard/notifications" ? unreadCount : 0}
+                />
+              ))}
+            </div>
+          </nav>
+        ))}
+    </div>
+  );
+}
+
+const ADMIN_MOBILE_NAV = [
+  { href: "/admin", label: "Dashboard", d: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
+  { href: "/admin/users", label: "Users", d: "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" },
+  { href: "/admin/vendors", label: "Vendors", d: "M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" },
+  { href: "/admin/orders", label: "Orders", d: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" },
+  { href: "/buyer-dashboard", label: "Proposals", d: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
+  { href: "/messages", label: "Messages", d: "M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" },
+  { href: "/admin/vendor-categories", label: "Categories", d: "M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" },
+  { href: "/admin/fees", label: "Fees", d: "M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
+];
+
+function AdminMobileBottomNav({ pathname }) {
+  return (
+    <div
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3"
+      style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)" }}
+    >
+      <nav className="clay-card !rounded-[24px] flex items-center gap-1 overflow-x-auto px-2 pt-2 pb-1.5 bg-white/95 no-scrollbar">
+        {ADMIN_MOBILE_NAV.map((item) => {
+          const active =
+            pathname === item.href ||
+            (item.href !== "/admin" && pathname?.startsWith(item.href));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center px-2 py-1 flex-shrink-0 min-w-[54px] ${
+                active ? "text-black" : "text-[var(--gray-400)]"
+              }`}
+            >
+              <span
+                className={`flex h-8 w-8 items-center justify-center rounded-full ${
+                  active ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] text-white" : ""
+                }`}
+              >
+                <svg className="h-5 w-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={item.d} />
+                </svg>
+              </span>
+              <span className="text-[10px] leading-tight mt-1 truncate max-w-[58px] font-medium">
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

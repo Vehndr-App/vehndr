@@ -91,6 +91,17 @@ export default function BottomNav() {
       ];
     }
 
+    // Admin — same proposal + messages access as a coordinator, plus Admin shortcut
+    if (user?.role === 'admin') {
+      return [
+        { id: 'explore', href: '/', label: 'Explore', icon: ExploreIcon },
+        { id: 'proposals', href: '/buyer-dashboard', label: 'Proposals', icon: BuyerDashboardIcon },
+        { id: 'messages', href: '/messages', label: 'Messages', icon: MessagesIcon },
+        { id: 'vendors', href: '/vendors', label: 'Vendors', icon: VendorsIcon },
+        { id: 'admin', href: '/admin', label: 'Admin', icon: ProfileIcon },
+      ];
+    }
+
     // Not signed in — keep the landing experience simple
     if (!user) {
       return [

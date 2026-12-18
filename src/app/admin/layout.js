@@ -33,6 +33,13 @@ const NAV_GROUPS = [
     items: [{ href: "/admin/orders", label: "Orders", icon: OrdersIcon }],
   },
   {
+    label: "Proposals",
+    items: [
+      { href: "/buyer-dashboard", label: "Proposals", icon: ProposalsIcon },
+      { href: "/messages", label: "Messages", icon: MessagesIcon },
+    ],
+  },
+  {
     label: "Setup",
     items: [
       { href: "/admin/vendor-categories", label: "Categories", icon: CategoriesIcon },
@@ -210,14 +217,14 @@ function AdminLayoutInner({ children }) {
         className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-3"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)" }}
       >
-        <nav className="clay-card !rounded-[24px] flex justify-around pt-2 pb-1.5 bg-white/95">
+        <nav className="clay-card !rounded-[24px] flex items-center gap-1 overflow-x-auto px-2 pt-2 pb-1.5 bg-white/95 no-scrollbar">
           {FLAT_NAV.map((item) => {
             const active = isNavActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center px-1.5 py-1 min-w-0 ${
+                className={`flex flex-col items-center px-2 py-1 flex-shrink-0 min-w-[54px] ${
                   active ? "text-black" : "text-[var(--gray-400)]"
                 }`}
               >
@@ -325,6 +332,22 @@ function CategoriesIcon({ className }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+    </svg>
+  );
+}
+
+function ProposalsIcon({ className }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+    </svg>
+  );
+}
+
+function MessagesIcon({ className }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
     </svg>
   );
 }
