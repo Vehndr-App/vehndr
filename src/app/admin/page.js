@@ -337,7 +337,7 @@ export default function AdminDashboardPage() {
       <div className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-bold text-[var(--gray-900)] tracking-tight">
-            Admin Dashboard
+            Admin
           </h1>
           <p className="text-sm text-[var(--gray-500)] mt-0.5">
             Platform overview

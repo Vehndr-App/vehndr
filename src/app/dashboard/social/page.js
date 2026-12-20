@@ -551,7 +551,7 @@ function StickyNote({ post, compact = false, showDate = false, onClick, classNam
 
 export default function SocialPlannerPage() {
   return (
-    <AuthGate allowedRoles={["vendor"]}>
+    <AuthGate allowedRoles={["vendor", "coordinator", "admin"]}>
       <SocialPlannerInner />
     </AuthGate>
   );
@@ -559,6 +559,16 @@ export default function SocialPlannerPage() {
 
 function SocialPlannerInner() {
   const { user } = useAuth();
+  const ownerKey = user?.vendorId || user?.id;
+  const postsEndpoint = user?.vendorId
+    ? `/api/vendors/${user.vendorId}/social_posts`
+    : "/api/social_posts";
+  const backHref =
+    user?.role === "admin"
+      ? "/admin"
+      : user?.role === "coordinator"
+      ? "/coordinator-dashboard"
+      : "/dashboard";
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -603,24 +613,24 @@ function SocialPlannerInner() {
   const [showDateSortMenu, setShowDateSortMenu] = useState(false);
 
   const loadPosts = useCallback(async () => {
-    if (!user?.vendorId) return;
+    if (!ownerKey) return;
     try {
       setLoading(true);
       setError(null);
-      const data = await api(`/api/vendors/${user.vendorId}/social_posts`);
+      const data = await api(postsEndpoint);
       setUsingLocal(false);
       setPosts(sortPosts((data.posts || []).map(withNormalizedStatus)));
     } catch (err) {
       console.error(err);
       // Live API doesn't have Social Planner yet — use this device for now
-      const local = readLocalPosts(user.vendorId);
+      const local = readLocalPosts(ownerKey);
       setUsingLocal(true);
       setPosts(sortPosts(local));
       setError(null);
     } finally {
       setLoading(false);
     }
-  }, [user?.vendorId]);
+  }, [ownerKey, postsEndpoint]);
 
   useEffect(() => {
     loadPosts();
@@ -791,14 +801,14 @@ function SocialPlannerInner() {
   };
 
   const persistLocal = (nextPosts) => {
-    writeLocalPosts(user.vendorId, nextPosts);
+    writeLocalPosts(ownerKey, nextPosts);
     setPosts(sortPosts(nextPosts));
     setUsingLocal(true);
   };
 
   const savePost = async (e) => {
     e.preventDefault();
-    if (!user?.vendorId || saving) return;
+    if (!ownerKey || saving) return;
     const title = form.title.trim();
     const caption = form.caption.trim() || title;
     if ((!caption && !title) || !form.plannedOn) return;
@@ -865,7 +875,7 @@ function SocialPlannerInner() {
       try {
         if (editingId) {
           const updated = await api(
-            `/api/vendors/${user.vendorId}/social_posts/${editingId}`,
+            `${postsEndpoint}/${editingId}`,
             { method: "PATCH", body }
           );
           setPosts((prev) =>
@@ -873,7 +883,7 @@ function SocialPlannerInner() {
           );
           setSelectedKey(postDateKey(updated) || form.plannedOn);
         } else {
-          const created = await api(`/api/vendors/${user.vendorId}/social_posts`, {
+          const created = await api(postsEndpoint, {
             method: "POST",
             body,
           });
@@ -896,7 +906,7 @@ function SocialPlannerInner() {
   };
 
   const markPosted = async (post) => {
-    if (!user?.vendorId) return;
+    if (!ownerKey) return;
     const applyLocal = () => {
       const next = posts.map((p) =>
         p.id === post.id ? { ...p, status: "posted_scheduled" } : p
@@ -912,7 +922,7 @@ function SocialPlannerInner() {
     try {
       setError(null);
       const updated = await api(
-        `/api/vendors/${user.vendorId}/social_posts/${post.id}`,
+        `${postsEndpoint}/${post.id}`,
         {
           method: "PATCH",
           body: { social_post: { status: "posted_scheduled" } },
@@ -951,7 +961,7 @@ function SocialPlannerInner() {
   };
 
   const deletePost = async (post) => {
-    if (!user?.vendorId || !post?.id) return;
+    if (!ownerKey || !post?.id) return;
     if (!window.confirm("Delete this post? This can’t be undone.")) return;
 
     const applyLocal = () => {
@@ -966,7 +976,7 @@ function SocialPlannerInner() {
 
     try {
       setError(null);
-      await api(`/api/vendors/${user.vendorId}/social_posts/${post.id}`, {
+      await api(`${postsEndpoint}/${post.id}`, {
         method: "DELETE",
       });
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
@@ -979,7 +989,7 @@ function SocialPlannerInner() {
   };
 
   const duplicatePost = async (post) => {
-    if (!user?.vendorId || !post || saving) return;
+    if (!ownerKey || !post || saving) return;
 
     const baseTitle = (post.title || postTitle(post) || "").trim();
     const fields = {
@@ -1025,7 +1035,7 @@ function SocialPlannerInner() {
       }
 
       try {
-        const created = await api(`/api/vendors/${user.vendorId}/social_posts`, {
+        const created = await api(postsEndpoint, {
           method: "POST",
           body,
         });
@@ -1136,7 +1146,7 @@ function SocialPlannerInner() {
       <header className="sticky top-0 z-30 border-b border-white/50 bg-white/70 backdrop-blur-xl px-4 pt-12 pb-4 safe-area-top">
         <div className="mx-auto flex w-full max-w-lg items-center gap-3 lg:max-w-6xl">
           <Link
-            href="/dashboard"
+            href={backHref}
             className="clay-btn clay-icon-btn !w-10 !h-10 !rounded-full flex items-center justify-center"
             aria-label="Back to dashboard"
           >

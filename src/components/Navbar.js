@@ -380,7 +380,7 @@ export default function Navbar() {
                         emoji="🛡️"
                         active={pathname.startsWith('/admin')}
                       >
-                        Admin Dashboard
+                        Admin
                       </MenuLink>
                       <MenuLink
                         href="/coordinator-dashboard"
