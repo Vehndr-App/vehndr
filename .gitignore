@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local AI notes (keep off GitHub)
+.cursor/rules/vehndr-deploy-notes.mdc
