@@ -294,7 +294,7 @@ export default function AdminUsersPage() {
           <div className="flex-1">
             <input
               type="text"
-              placeholder="Search by name or email..."
+              placeholder="Search by name, email, or vendor name..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className={fieldClass}
@@ -356,6 +356,9 @@ export default function AdminUsersPage() {
                       User
                     </th>
                     <th className="text-left px-4 py-3 text-sm font-semibold text-[var(--gray-700)]">
+                      Vendor Name
+                    </th>
+                    <th className="text-left px-4 py-3 text-sm font-semibold text-[var(--gray-700)]">
                       Role
                     </th>
                     <th className="text-left px-4 py-3 text-sm font-semibold text-[var(--gray-700)]">
@@ -392,6 +395,13 @@ export default function AdminUsersPage() {
                             </p>
                           </div>
                         </div>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-[var(--foreground)]">
+                        {user.vendorName ? (
+                          <span className="font-medium">{user.vendorName}</span>
+                        ) : (
+                          <span className="text-[var(--gray-400)]">-</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -493,6 +503,11 @@ export default function AdminUsersPage() {
                         <p className="text-sm text-[var(--gray-500)] break-all">
                           {user.email}
                         </p>
+                        {user.vendorName && (
+                          <p className="text-sm font-medium text-[var(--gray-700)] truncate mt-0.5">
+                            {user.vendorName}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <span
