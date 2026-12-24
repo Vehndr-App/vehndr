@@ -7,6 +7,7 @@ import AuthGate from "../../../../components/AuthGate";
 import { api } from "../../../../services/api";
 import Link from "next/link";
 import { getVendorPlaceholderImage } from "../../../../utils/placeholderImages";
+import EventApplicationsAndGuests from "../../../../components/events/EventApplicationsAndGuests";
 
 export default function EventDashboardPage() {
   return (
@@ -861,6 +862,9 @@ function EventDashboardInner() {
           </div>
         </div>
       )}
+      <div className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
+        <EventApplicationsAndGuests eventId={eventId} />
+      </div>
     </div>
   );
 }

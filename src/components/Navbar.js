@@ -65,6 +65,7 @@ export default function Navbar() {
   const getPageTitle = () => {
     if (pathname === '/') return null; // Show logo on home
     if (pathname === '/events') return 'Events';
+    if (pathname === '/events/new') return 'Create Event';
     if (pathname.startsWith('/events/')) return 'Event Details';
     if (pathname === '/vendors') return 'Vendors';
     if (pathname.startsWith('/store/')) return 'Store';
@@ -103,12 +104,39 @@ export default function Navbar() {
         role="banner"
       >
         <div className="mx-auto max-w-6xl px-4 h-14 flex items-center justify-between gap-4">
-          {/* Left: Back button or Logo */}
-          <div className="flex items-center gap-3 min-w-0">
+          {/* Left: Logo + optional page title + Back button */}
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <Link
+                href="/"
+                className="flex items-center gap-2 shrink-0"
+                aria-label="Vehndr home"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/vehndr-mark.png"
+                  alt=""
+                  width={44}
+                  height={44}
+                  className="h-11 w-11 rounded-full object-cover shrink-0"
+                />
+                <span className="font-display text-xl tracking-tight text-gradient-primary">
+                  vehndr
+                </span>
+                <span className="sr-only">Vehndr</span>
+              </Link>
+              {pageTitle ? (
+                <span className="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-[var(--gray-500)] truncate">
+                  <span aria-hidden className="text-[var(--gray-300)]">/</span>
+                  <span className="text-[var(--gray-900)] truncate">{pageTitle}</span>
+                </span>
+              ) : null}
+            </div>
+
             {showBackButton ? (
               <button
                 onClick={handleBack}
-                className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-[var(--gray-100)] transition-colors -ml-1"
+                className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-[var(--gray-100)] transition-colors shrink-0"
                 aria-label="Go back"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -116,33 +144,6 @@ export default function Navbar() {
                 </svg>
               </button>
             ) : null}
-            
-            {pageTitle ? (
-              <h1 className="text-lg font-semibold text-[var(--gray-900)] truncate">
-                {pageTitle}
-              </h1>
-            ) : (
-              <div className="flex items-center gap-2 min-w-0">
-                <Link 
-                  href="/" 
-                  className="flex items-center gap-2 shrink-0"
-                  aria-label="Vehndr home"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/vehndr-mark.png"
-                    alt=""
-                    width={44}
-                    height={44}
-                    className="h-11 w-11 rounded-full object-cover shrink-0"
-                  />
-                  <span className="font-display text-xl tracking-tight text-gradient-primary">
-                    vehndr
-                  </span>
-                  <span className="sr-only">Vehndr</span>
-                </Link>
-              </div>
-            )}
           </div>
 
           {/* Right: Actions */}

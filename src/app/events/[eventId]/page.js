@@ -4,6 +4,8 @@ import { listVendors } from "../../../services/vendors";
 import VendorRatingBadge from "../../../components/VendorRatingBadge";
 import { getStorefrontPath } from "../../../utils/storefrontLinks";
 import { normalizeVendorCategories } from "../../../constants/categories";
+import EventInteractiveSections from "../../../components/events/EventInteractiveSections";
+import EventCarousel from "../../../components/events/EventCarousel";
 
 function safeReturnPath(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -13,7 +15,7 @@ function safeReturnPath(raw) {
 }
 
 function backLinkFor(returnTo) {
-  if (!returnTo) return { href: "/events", label: "Back to Events" };
+  if (!returnTo) return { href: "/", label: "Back to Home" };
   if (returnTo.startsWith("/dashboard/inquiries/")) return { href: returnTo, label: "Back to Inquiry" };
   if (returnTo.startsWith("/dashboard/requests")) return { href: returnTo, label: "Back to Requests" };
   if (returnTo.startsWith("/messages/")) return { href: returnTo, label: "Back to Messages" };
@@ -71,7 +73,10 @@ export default async function EventDetailPage({ params, searchParams }) {
   // Only use categories that have vendors
   const categories = Object.keys(vendorsByCategory).sort();
 
-  const hasImage = event.image && event.image.length > 0;
+  const carouselImages = [
+    ...(event.image && !String(event.image).startsWith("data:") ? [event.image] : []),
+    ...(event.carouselImages || []).map((img) => img.url),
+  ].filter(Boolean);
   const dateLabel = formatDateRange(event.startDate, event.endDate);
   const attendeesLabel = formatAttendees(event.attendees);
   const description = (event.description || "").trim();
@@ -117,25 +122,25 @@ export default async function EventDetailPage({ params, searchParams }) {
         </Link>
 
         <div className="space-y-4 sm:space-y-5">
-          {/* Hero — title only, so long descriptions never cover it */}
-          <div className="relative h-[190px] overflow-hidden rounded-[26px] shadow-[0_18px_40px_rgba(20,30,50,0.18)] sm:h-[280px]">
-            {hasImage ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={event.image} alt={event.name} className="h-full w-full object-cover" />
-            ) : (
-              <div className="h-full w-full bg-[linear-gradient(135deg,#7ee8ff_0%,#c084fc_45%,#ff5a7a_100%)]" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+          {/* Hero — 4:5 Instagram carousel infographic + title */}
+          <div className="vehndr-glass-panel relative !rounded-[26px] p-5 sm:p-6">
+            <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-[260px_1fr] md:grid-cols-[300px_1fr]">
+              <div className="mx-auto w-full max-w-[300px] sm:mx-0">
+                <EventCarousel images={carouselImages} alt={event.name} />
+              </div>
 
-            {event.category ? (
-              <span className="absolute left-4 top-4 inline-flex rounded-full border border-white/40 bg-white/25 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md">
-                {event.category}
-              </span>
-            ) : null}
+              <div className="flex flex-col items-start gap-3">
+                {event.category ? (
+                  <span className="inline-flex rounded-full border border-black/10 bg-white/85 px-3.5 py-1 text-[12px] font-semibold text-[var(--gray-800)]">
+                    {event.category}
+                  </span>
+                ) : null}
 
-            <h1 className="absolute inset-x-0 bottom-0 line-clamp-2 p-5 font-display text-[28px] leading-tight tracking-tight text-white sm:p-7 sm:text-[40px]">
-              {event.name}
-            </h1>
+                <h1 className="font-display text-[30px] leading-tight tracking-tight text-[var(--gray-900)] sm:text-[42px]">
+                  {event.name}
+                </h1>
+              </div>
+            </div>
           </div>
 
           {/* Quick facts */}
@@ -171,7 +176,7 @@ export default async function EventDetailPage({ params, searchParams }) {
             </div>
           ) : null}
 
-          <VenueLogistics event={event} />
+          <EventInteractiveSections eventId={event.id} initialEvent={event} />
 
           <DailyScheduleSection schedule={event.dailySchedule} />
 

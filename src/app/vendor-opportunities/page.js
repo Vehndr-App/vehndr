@@ -1,0 +1,214 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import AuthGate from "../../components/AuthGate";
+import { api } from "../../services/api";
+
+function VendorOpportunitiesInner() {
+  const [tab, setTab] = useState("open");
+  const [opportunities, setOpportunities] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [search, setSearch] = useState("");
+  const [location, setLocation] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams();
+    if (search.trim()) params.set("search", search.trim());
+    if (location.trim()) params.set("location", location.trim());
+    const qs = params.toString() ? `?${params.toString()}` : "";
+
+    setLoading(true);
+    Promise.all([
+      api(`/api/events/vendor_opportunities${qs}`).catch(() => ({ opportunities: [] })),
+      api("/api/vendor_applications/mine").catch(() => ({ applications: [] })),
+    ])
+      .then(([oppRes, appRes]) => {
+        if (!active) return;
+        setOpportunities(oppRes.opportunities || []);
+        setApplications(appRes.applications || []);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [search, location]);
+
+  return (
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-20">
+      <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 sm:pt-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl tracking-tight text-[var(--gray-900)]">
+              Vendor Opportunities
+            </h1>
+            <p className="mt-1 text-sm text-[var(--gray-500)]">
+              Browse public festivals and private events looking for vendors.
+            </p>
+          </div>
+          <Link
+            href="/events"
+            className="rounded-full border border-black/10 bg-white/80 px-4 py-2 text-xs font-semibold text-[var(--gray-800)] hover:bg-white"
+          >
+            All Events
+          </Link>
+        </div>
+
+        <div className="mb-5 inline-flex rounded-full border border-black/10 bg-white/70 p-0.5 backdrop-blur-md">
+          {[
+            { id: "open", label: `Open opportunities (${opportunities.length})` },
+            { id: "mine", label: `My applications (${applications.length})` },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                tab === t.id
+                  ? "bg-[var(--gray-900)] text-white shadow-sm"
+                  : "text-[var(--gray-600)] hover:text-[var(--gray-900)]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "open" ? (
+          <>
+            <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search events by name or keyword…"
+                className="h-11 rounded-full border border-black/10 bg-white/85 px-4 text-sm text-[var(--gray-900)] outline-none focus:border-[var(--gray-900)]"
+              />
+              <input
+                type="search"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Filter by city or state…"
+                className="h-11 rounded-full border border-black/10 bg-white/85 px-4 text-sm text-[var(--gray-900)] outline-none focus:border-[var(--gray-900)]"
+              />
+            </div>
+
+            {loading ? (
+              <p className="py-12 text-center text-sm text-[var(--gray-500)]">Loading opportunities…</p>
+            ) : opportunities.length === 0 ? (
+              <div className="vehndr-glass-panel !rounded-[22px] p-10 text-center">
+                <p className="text-sm font-semibold text-[var(--gray-700)]">No open vendor opportunities right now.</p>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">Check back soon as organizers post new events.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {opportunities.map((opp) => {
+                  const fee =
+                    opp.vendorFeeNote ||
+                    (opp.vendorFeeCents != null
+                      ? opp.vendorFeeCents === 0
+                        ? "Free"
+                        : `$${(opp.vendorFeeCents / 100).toLocaleString()}`
+                      : null);
+                  return (
+                    <Link
+                      key={opp.id}
+                      href={`/events/${opp.id}`}
+                      className="group flex flex-col overflow-hidden rounded-[22px] border border-black/10 bg-white/90 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                    >
+                      <div className="relative h-36 bg-[var(--gray-100)]">
+                        {opp.image ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={opp.image} alt={opp.name} className="h-full w-full object-cover" />
+                        ) : null}
+                        {!opp.isPublic ? (
+                          <span className="absolute left-3 top-3 rounded-full bg-[var(--gray-900)] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                            Private vendor call
+                          </span>
+                        ) : null}
+                        {opp.myApplicationStatus ? (
+                          <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold capitalize text-[var(--gray-900)]">
+                            {opp.myApplicationStatus}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-1 flex-col p-4">
+                        <h3 className="line-clamp-1 text-base font-bold text-[var(--gray-900)]">{opp.name}</h3>
+                        {opp.location ? (
+                          <p className="mt-0.5 text-xs text-[var(--gray-500)]">{opp.location}</p>
+                        ) : null}
+                        {opp.startDate ? (
+                          <p className="mt-1 text-xs font-semibold text-[var(--gray-700)]">
+                            {new Date(opp.startDate).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}
+                          </p>
+                        ) : null}
+                        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+                          {fee ? (
+                            <span className="rounded-full bg-[var(--gray-100)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--gray-800)]">
+                              {fee}
+                            </span>
+                          ) : null}
+                          {opp.vendorSpots ? (
+                            <span className="rounded-full bg-[var(--gray-100)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--gray-700)]">
+                              {opp.vendorSpots} spots
+                            </span>
+                          ) : null}
+                          {opp.vendorApplicationDeadline ? (
+                            <span className="text-[11px] text-[var(--gray-500)]">
+                              Due {opp.vendorApplicationDeadline}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        ) : applications.length === 0 ? (
+          <div className="vehndr-glass-panel !rounded-[22px] p-10 text-center">
+            <p className="text-sm font-semibold text-[var(--gray-700)]">You haven&apos;t applied to any events yet.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {applications.map((app) => (
+              <Link
+                key={app.id}
+                href={`/events/${app.eventId}`}
+                className="flex items-center justify-between gap-4 rounded-2xl border border-black/10 bg-white/90 p-4 shadow-sm transition hover:bg-white"
+              >
+                <div>
+                  <p className="text-sm font-bold text-[var(--gray-900)]">{app.event?.name || "Event"}</p>
+                  {app.event?.location ? (
+                    <p className="text-xs text-[var(--gray-500)]">{app.event.location}</p>
+                  ) : null}
+                </div>
+                <span className="rounded-full bg-[var(--gray-900)] px-3 py-1 text-xs font-semibold capitalize text-white">
+                  {app.status}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function VendorOpportunitiesPage() {
+  return (
+    <AuthGate allowedRoles={["vendor", "coordinator", "admin", "customer"]}>
+      <VendorOpportunitiesInner />
+    </AuthGate>
+  );
+}

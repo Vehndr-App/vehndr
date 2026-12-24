@@ -290,7 +290,14 @@ function CoordinatorDashboardInner() {
             </div>
           ) : (
             <div className="divide-y divide-[var(--gray-100)]">
-              {myEvents.map((event) => (
+              {(() => {
+                const now = new Date();
+                const upcoming = myEvents
+                  .filter((ev) => !ev.endDate || new Date(ev.endDate) >= now)
+                  .sort((a, b) => new Date(a.startDate || 0) - new Date(b.startDate || 0));
+                const preview = (upcoming.length > 0 ? upcoming : myEvents).slice(0, 3);
+                return preview;
+              })().map((event) => (
                 <Link
                   key={event.id}
                   href={`/buyer-dashboard/events/${event.id}`}
@@ -379,6 +386,14 @@ function CoordinatorDashboardInner() {
                   </div>
                 </Link>
               ))}
+              <div className="p-4 text-center">
+                <Link
+                  href="/events"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--gray-900)] px-5 py-2 text-xs font-semibold text-white transition hover:bg-black"
+                >
+                  View more events →
+                </Link>
+              </div>
             </div>
           )}
         </div>

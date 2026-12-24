@@ -1,26 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getCurrentUser, login } from "../services/auth";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "../contexts/AuthContext";
 
-export default function AuthGate({ children, allowedRoles = ['vendor'] }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const u = await getCurrentUser();
-        setUser(u);
-      } catch (err) {
-        console.error("Auth check failed:", err);
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+export default function AuthGate({ children, allowedRoles = ["vendor"] }) {
+  const { user, loading } = useAuth();
+  const pathname = usePathname();
 
   if (loading) {
     return (
@@ -31,12 +17,13 @@ export default function AuthGate({ children, allowedRoles = ['vendor'] }) {
   }
 
   if (!user) {
+    const loginHref = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login";
     return (
-      <div className="p-6 max-w-md mx-auto rounded-lg border border-black/[.08] bg-white/60">
-        <div className="text-sm mb-3">Log in to access this page.</div>
+      <div className="p-6 max-w-md mx-auto my-12 rounded-2xl border border-black/[.08] bg-white/80 text-center">
+        <div className="text-sm font-medium text-[var(--gray-800)] mb-3">Log in to access this page.</div>
         <Link
-          href="/login"
-          className="inline-flex items-center justify-center rounded-md bg-black text-white px-3 py-2 text-sm hover:opacity-90 w-full"
+          href={loginHref}
+          className="inline-flex items-center justify-center rounded-full bg-[var(--gray-900)] text-white px-4 py-2.5 text-sm font-semibold hover:bg-black w-full"
         >
           Go to Login
         </Link>
@@ -47,9 +34,9 @@ export default function AuthGate({ children, allowedRoles = ['vendor'] }) {
   if (!allowedRoles.includes(user.role)) {
     return (
       <div className="p-8 text-center">
-        <div className="text-red-500 mb-2">Access Denied</div>
+        <div className="text-red-500 mb-2 font-semibold">Access Denied</div>
         <div className="text-sm text-gray-600">
-          You must be logged in as a {allowedRoles.join(' or ')} to view this page.
+          You must be logged in as a {allowedRoles.join(" or ")} to view this page.
         </div>
         <Link
           href="/"

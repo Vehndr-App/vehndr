@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listEvents } from "../../services/events";
-import EventFilters from "../../components/EventFilters";
+import MyEventsSection from "../../components/events/MyEventsSection";
+import EventsCalendar from "../../components/events/EventsCalendar";
 import { EVENT_TYPES, EVENT_TYPE_DISPLAY, normalizeEventType } from "../../constants/categories";
 
 // Force dynamic rendering to always get fresh data
@@ -43,9 +44,6 @@ export default async function EventsPage({ searchParams }) {
     );
   }
 
-  // Get unique categories for filter
-  const allCategories = [...new Set(events.map(e => e.category).filter(Boolean))];
-
   // Group events by month for better organization
   const eventsByMonth = filteredEvents.reduce((acc, event) => {
     const month = new Date(event.startDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -58,66 +56,54 @@ export default async function EventsPage({ searchParams }) {
   const eventVibes = [{ slug: "all", label: "All Events" }, ...EVENT_TYPES];
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="bg-gradient-to-br from-[var(--violet-600)] via-[var(--magenta-500)] to-[var(--coral-500)] relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48cGF0dGVybiBpZD0iYSIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBwYXR0ZXJuVHJhbnNmb3JtPSJyb3RhdGUoNDUpIj48cGF0aCBkPSJNLTEwIDMwaDYwdi0yMGgtNjB6IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDMpIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCBmaWxsPSJ1cmwoI2EpIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIi8+PC9zdmc+')] opacity-50" />
-        
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/20 backdrop-blur-sm text-white text-sm font-medium mb-4">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--mint-400)] animate-pulse" />
-            {events.length} events available
+    <div className="clay-home-experiment w-full min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 sm:pt-10 space-y-8">
+        {/* Header */}
+        <header className="vehndr-glass-panel relative !rounded-[28px] p-6 sm:p-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/80 border border-black/5 text-[var(--gray-700)] text-xs font-semibold mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--mint-500)] animate-pulse" />
+            {events.length} event{events.length === 1 ? "" : "s"} available
           </div>
-          
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-tight text-white mb-3">
-            Discover <span className="text-[var(--amber-300)]">Events</span>
+          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-tight text-[var(--gray-900)] mb-2">
+            Discover Events
           </h1>
-          <p className="text-white/80 text-sm sm:text-base max-w-2xl">
+          <p className="text-[var(--gray-600)] text-sm sm:text-base max-w-2xl">
             Find your festival, market, or gathering and discover all the amazing vendors that will be there.
           </p>
-        </div>
-      </div>
 
-      <div className="bg-white border-b border-[var(--gray-100)]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-5 grid gap-3 sm:grid-cols-3">
-          <PlanningCard href="/events/new" title="Create Event" description="Create and publish a new event." />
-          <PlanningCard href="/events/plan" title="Plan With Recommendations" description="Save a planning request for future recommendations." />
-          <PlanningCard href="/coordinator-dashboard" title="My Events" description="Manage current and past event records." />
-        </div>
-      </div>
-
-      {/* Search & Filters */}
-      <div className="bg-white border-b border-[var(--gray-100)] sticky top-14 z-40">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4">
-          <EventFilters categories={allCategories} eventTypes={EVENT_TYPES} />
-        </div>
-      </div>
-
-      {/* Vibe Quick Filters */}
-      <div className="bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-4">
-          <div className="scroll-horizontal scrollbar-hide gap-2 -mx-4 px-4">
-            {eventVibes.map((vibeItem) => (
-              <Link
-                key={vibeItem.slug}
-                href={vibeItem.slug === 'all' ? '/events' : `/events?event_type=${vibeItem.slug}`}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium whitespace-nowrap transition-all ${
-                  (!eventType && vibeItem.slug === 'all') || eventType === vibeItem.slug
-                    ? 'bg-[var(--violet-600)] text-white shadow-md'
-                    : 'bg-white text-[var(--gray-700)] border border-[var(--gray-200)] hover:border-[var(--violet-300)] hover:bg-[var(--violet-50)]'
-                }`}
-              >
-                {vibeItem.label}
-              </Link>
-            ))}
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <PlanningCard href="/events/new" title="Create Event" description="Create and publish a new event." />
+            <PlanningCard href="/vendor-opportunities" title="Vendor Opportunities" description="Find events accepting vendor applications." />
+            <PlanningCard href="/events/plan" title="Plan With Recommendations" description="Save a planning request for future recommendations." />
           </div>
+        </header>
+
+        <MyEventsSection />
+
+        <EventsCalendar events={events} />
+
+        {/* Vibe Quick Filters */}
+        <div className="scroll-horizontal scrollbar-hide gap-2 -mx-4 px-4">
+          {eventVibes.map((vibeItem) => (
+            <Link
+              key={vibeItem.slug}
+              href={vibeItem.slug === 'all' ? '/events' : `/events?event_type=${vibeItem.slug}`}
+              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all ${
+                (!eventType && vibeItem.slug === 'all') || eventType === vibeItem.slug
+                  ? 'bg-[var(--gray-900)] text-white shadow-md'
+                  : 'bg-white/75 text-[var(--gray-700)] border border-white hover:bg-white shadow-xs'
+              }`}
+            >
+              {vibeItem.label}
+            </Link>
+          ))}
         </div>
       </div>
 
       {/* Active Filters */}
       {(category || startDate || endDate || eventType) && (
-        <div className="bg-white border-b border-[var(--gray-100)]">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3">
+        <div>
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-4">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm text-[var(--gray-500)]">Filters:</span>
               {category && (
@@ -131,7 +117,7 @@ export default async function EventsPage({ searchParams }) {
               )}
               <Link 
                 href="/events" 
-                className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] ml-2"
+                className="text-sm font-semibold text-[var(--gray-900)] underline-offset-2 hover:underline ml-2"
               >
                 Clear all
               </Link>
@@ -141,15 +127,15 @@ export default async function EventsPage({ searchParams }) {
       )}
 
       {/* Events Grid */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 pb-16">
         {Object.keys(eventsByMonth).length > 0 ? (
           <div className="space-y-12">
             {Object.entries(eventsByMonth).map(([month, monthEvents]) => (
               <div key={month}>
                 {/* Month Header */}
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 rounded-full bg-[var(--violet-100)] flex items-center justify-center">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <div className="w-10 h-10 rounded-full bg-white/80 border border-white shadow-xs flex items-center justify-center">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gray-900)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                       <line x1="16" y1="2" x2="16" y2="6"/>
                       <line x1="8" y1="2" x2="8" y2="6"/>
@@ -183,7 +169,7 @@ function FilterBadge({ label, href }) {
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--violet-100)] text-[var(--violet-700)] text-sm font-medium hover:bg-[var(--violet-200)] transition-colors"
+      className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/80 border border-white text-[var(--gray-800)] text-sm font-medium hover:bg-white transition-colors"
     >
       {label}
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -198,7 +184,7 @@ function PlanningCard({ href, title, description }) {
   return (
     <Link
       href={href}
-      className="rounded-[var(--radius-2xl)] border border-[var(--gray-100)] bg-[var(--gray-50)] p-4 hover:border-[var(--violet-300)] hover:bg-[var(--violet-50)] transition-colors"
+      className="rounded-[20px] border border-white bg-white/70 p-4 shadow-xs hover:bg-white hover:-translate-y-0.5 transition-all"
     >
       <p className="font-semibold text-[var(--gray-900)]">{title}</p>
       <p className="mt-1 text-sm text-[var(--gray-500)]">{description}</p>
@@ -212,16 +198,16 @@ function EventCard({ event, index }) {
   // Generate a gradient based on event category
   const getCategoryGradient = (category) => {
     const gradients = {
-      'Market': 'from-[var(--violet-500)] to-[var(--magenta-500)]',
-      'Expo': 'from-[var(--violet-600)] to-[var(--violet-400)]',
-      'Wellness': 'from-[var(--mint-500)] to-[var(--mint-600)]',
-      'Food': 'from-[var(--coral-500)] to-[var(--amber-500)]',
-      'Festival': 'from-[var(--magenta-500)] to-[var(--coral-500)]',
-      'Party': 'from-[var(--magenta-500)] to-[var(--amber-500)]',
-      'Music': 'from-[var(--violet-600)] to-[var(--magenta-500)]',
-      'Educational': 'from-[var(--info)] to-[var(--violet-500)]',
+      'Market': 'from-[#ffe3f2] to-[#fff1d6]',
+      'Expo': 'from-[#e0f2fe] to-[#ede7ff]',
+      'Wellness': 'from-[#dcfce7] to-[#e0f2fe]',
+      'Food': 'from-[#fff1d6] to-[#ffe3f2]',
+      'Festival': 'from-[#ede7ff] to-[#ffe3f2]',
+      'Party': 'from-[#ffe3f2] to-[#ede7ff]',
+      'Music': 'from-[#ede7ff] to-[#e0f2fe]',
+      'Educational': 'from-[#e0f2fe] to-[#dcfce7]',
     };
-    return gradients[category] || 'from-[var(--violet-500)] to-[var(--magenta-500)]';
+    return gradients[category] || 'from-[#e0f2fe] to-[#ffe3f2]';
   };
 
   const getCategoryEmoji = (category) => {
@@ -266,7 +252,7 @@ function EventCard({ event, index }) {
 
           {/* Top Badges */}
           <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r ${getCategoryGradient(event.category)} rounded-full text-xs font-semibold text-white shadow-lg`}>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full text-xs font-semibold text-[var(--gray-900)] shadow-md">
               <span>{getCategoryEmoji(event.category)}</span>
               {event.category}
             </span>
@@ -313,7 +299,7 @@ function EventCard({ event, index }) {
               </svg>
               <span className="font-medium">{(event.attendees / 1000).toFixed(0)}K expected</span>
             </div>
-            <span className="text-xs font-semibold text-[var(--violet-600)] group-hover:text-[var(--violet-700)]">
+            <span className="text-xs font-semibold text-[var(--gray-900)] group-hover:underline">
               View Details →
             </span>
           </div>
@@ -335,7 +321,7 @@ function EmptyState() {
       </p>
       <Link
         href="/events"
-        className="btn btn-gradient inline-flex items-center gap-2"
+        className="inline-flex items-center gap-2 rounded-full bg-[var(--gray-900)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-black"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <polyline points="1 4 1 10 7 10"/>
