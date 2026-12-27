@@ -3278,6 +3278,19 @@ textarea {
   appearance: none;
 }
 
+/*
+  iPhone Safari zooms the page when a focused field's text is smaller than 16px.
+  Keep typing text at 16px on touch devices so the screen stays put.
+  Desktop sizes are unchanged.
+*/
+@media (hover: none) and (pointer: coarse), (max-width: 900px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="file"]):not([type="hidden"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* Tailwind color overrides to match design system */
 .bg-gray-50 { background-color: var(--gray-50); }
 .bg-gray-100 { background-color: var(--gray-100); }
