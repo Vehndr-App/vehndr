@@ -103,7 +103,7 @@ function AdminLayoutInner({ children }) {
                       const active = isNavActive(pathname, item.href);
                       return (
                         <Link
-                          key={item.href}
+                          key={`${item.href}-${item.label}`}
                           href={item.href}
                           title={isSidebarCollapsed ? item.label : undefined}
                           className={`group flex items-center py-2.5 text-sm font-semibold rounded-2xl transition-colors ${
@@ -229,7 +229,7 @@ function AdminLayoutInner({ children }) {
             const active = isNavActive(pathname, item.href);
             return (
               <Link
-                key={item.href}
+                key={`${item.href}-${item.label}`}
                 href={item.href}
                 className={`flex flex-col items-center px-2 py-1 flex-shrink-0 min-w-[54px] ${
                   active ? "text-black" : "text-[var(--gray-400)]"

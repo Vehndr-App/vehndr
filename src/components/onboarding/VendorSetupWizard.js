@@ -27,6 +27,13 @@ import {
   MASCOT_ANIMATIONS,
   setMascotCelebrationActive
 } from "../../constants/mascot";
+import {
+  clearPreviewConciergeRequested,
+  isLocalOnboardingPreview,
+  markPreviewConciergeRequested
+} from "../../utils/previewConciergeSetup";
+import { rememberOnboardingProgress } from "../../utils/onboardingProgress";
+import { isConciergeWaiting } from "../../utils/adminVendorSetup";
 
 const CELEBRATION_CONFETTI = [
   { left: "8%", color: "#F59E0B", delay: "0s", duration: "2.3s", drift: "-18px", size: 9, round: false },
@@ -169,6 +176,12 @@ export default function VendorSetupWizard() {
   const [saving, setSaving] = useState(false);
   const [stepError, setStepError] = useState(null);
 
+  const [setupChoice, setSetupChoice] = useState("");
+  const [setupInfo, setSetupInfo] = useState("");
+  const [conciergeWebsite, setConciergeWebsite] = useState("");
+  const [conciergeInstagram, setConciergeInstagram] = useState("");
+  const [consentContent, setConsentContent] = useState(false);
+  const [consentPackages, setConsentPackages] = useState(false);
   const [name, setName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [phone, setPhone] = useState("");
@@ -272,6 +285,24 @@ export default function VendorSetupWizard() {
       goToStep("stripe");
     }
   }, [searchParams, loading, goToStep]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [stepIndex]);
+
+  useEffect(() => {
+    if (!vendor?.id || !currentStep?.id) return;
+    const setupChosen =
+      currentStep.id !== "welcome" && currentStep.id !== "setupChoice"
+        ? true
+        : isConciergeWaiting(onboarding?.conciergeSetup?.status) ||
+          onboarding?.conciergeSetup?.status === "completed";
+    rememberOnboardingProgress(vendor.id, {
+      welcomeSeen: true,
+      setupChosen
+    });
+  }, [vendor?.id, currentStep?.id, onboarding?.conciergeSetup?.status]);
 
   const loadExistingPackages = useCallback(async () => {
     if (!vendor?.id) return;
@@ -383,13 +414,13 @@ export default function VendorSetupWizard() {
     return u;
   };
 
-  const runStep = async (handler) => {
+  const runStep = async (handler, { advance = true } = {}) => {
     setSaving(true);
     setStepError(null);
     try {
       await handler();
       await refreshOnboarding();
-      goNext();
+      if (advance) goNext();
     } catch (err) {
       setStepError(err.message || "Something went wrong");
     } finally {
@@ -672,12 +703,203 @@ export default function VendorSetupWizard() {
           </div>
         );
 
+      case "setupChoice": {
+        const requested = isConciergeWaiting(onboarding?.conciergeSetup?.status);
+        if (requested) {
+          return (
+            <div className="space-y-4">
+              <OnboardingStepHeader
+                title="We’re setting up your profile"
+                subtitle="This usually takes 1 to 3 business days. Your store stays hidden until it’s ready."
+              />
+              <p className="text-sm text-[var(--gray-600)]">
+                You can connect payments now, or come back and finish that later.
+              </p>
+              {isLocalOnboardingPreview() ? (
+                <p className="text-xs text-[var(--gray-500)]">
+                  Preview only: the live site will save this request after the server is updated.
+                </p>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => goToStep("basics")}
+                className="w-full rounded-full bg-[var(--gray-900)] px-4 py-3 text-sm font-semibold text-white"
+              >
+                Fill out my profile
+              </button>
+              <button
+                type="button"
+                onClick={() => goToStep("stripe")}
+                className="w-full rounded-full border border-black/10 bg-white px-4 py-3 text-sm font-semibold text-[var(--gray-800)]"
+              >
+                Connect payments now
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard")}
+                className="w-full rounded-full border border-black/10 bg-white px-4 py-3 text-sm font-semibold text-[var(--gray-800)]"
+              >
+                I’ll finish payments later
+              </button>
+              <button
+                type="button"
+                onClick={switchToSelfSetup}
+                disabled={saving}
+                className="w-full rounded-full px-4 py-3 text-sm font-semibold text-[var(--gray-700)]"
+              >
+                Cancel request and set it up myself
+              </button>
+            </div>
+          );
+        }
+
+
+        return (
+          <div className="space-y-4">
+            <OnboardingStepHeader
+              title="How do you want to set up?"
+              subtitle="You can fill out your profile yourself, or let us do it for you."
+            >
+              <p className="mt-2 text-[15px] text-[var(--gray-700)] leading-relaxed">
+                Your profile needs to be fully set up before it can show on the vendor search page.
+              </p>
+            </OnboardingStepHeader>
+
+            {[
+              {
+                id: "diy",
+                title: "I’ll set it up myself",
+                info: "You’ll add your photo, business details, photos, and packages step by step."
+              },
+              {
+                id: "help",
+                title: "Please set up my profile for me",
+                info: "We’ll build your profile from your website or Instagram. This usually takes 1 to 3 business days, and your store stays hidden until it’s ready. We’ll send you an email when it’s ready."
+              }
+            ].map((option) => (
+              <div
+                key={option.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  setSetupChoice(option.id);
+                  setStepError(null);
+                  if (vendor?.id) {
+                    rememberOnboardingProgress(vendor.id, { welcomeSeen: true, setupChosen: true });
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSetupChoice(option.id);
+                    setStepError(null);
+                    if (vendor?.id) {
+                      rememberOnboardingProgress(vendor.id, { welcomeSeen: true, setupChosen: true });
+                    }
+                  }
+                }}
+                className={`cursor-pointer rounded-[16px] border p-3 ${
+                  setupChoice === option.id ? "border-[var(--gray-900)] bg-[var(--gray-50)]" : "border-[var(--gray-200)] bg-white"
+                }`}
+              >
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="text-sm font-semibold text-[var(--gray-900)]">
+                      {option.title}
+                    </p>
+                    {option.id === "help" ? (
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--gray-600)]">
+                        We’ll send you an email when it’s ready.
+                      </p>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`What ${option.title} means`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+                      setSetupInfo((open) => (open === option.id ? "" : option.id));
+                    }}
+                    onMouseEnter={() => setSetupInfo(option.id)}
+                    onMouseLeave={() => setSetupInfo((open) => (open === option.id ? "" : open))}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-black/10 text-xs font-bold text-[var(--gray-700)]"
+                  >
+                    i
+                  </button>
+                </div>
+                {setupInfo === option.id ? (
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--gray-600)]">{option.info}</p>
+                ) : null}
+              </div>
+            ))}
+
+            {setupChoice === "help" ? (
+              <div className="space-y-3 rounded-[16px] border border-[var(--gray-200)] bg-[var(--gray-50)] p-3">
+                <p className="text-xs text-[var(--gray-600)]">
+                  Add a website or Instagram. A menu is helpful, but not required.
+                </p>
+                <label className="block text-sm font-medium text-[var(--gray-700)]">
+                  Website
+                  <input
+                    type="text"
+                    value={conciergeWebsite}
+                    onChange={(e) => setConciergeWebsite(e.target.value)}
+                    placeholder="https://"
+                    className="input mt-1 text-base py-3"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-[var(--gray-700)]">
+                  Instagram
+                  <input
+                    type="text"
+                    value={conciergeInstagram}
+                    onChange={(e) => setConciergeInstagram(e.target.value)}
+                    placeholder="@yourbusiness"
+                    className="input mt-1 text-base py-3"
+                  />
+                </label>
+                <label className="flex items-start gap-2 text-sm text-[var(--gray-700)]">
+                  <input
+                    type="checkbox"
+                    checked={consentContent}
+                    onChange={(e) => setConsentContent(e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-[var(--gray-900)]"
+                  />
+                  <span>I give Vehndr permission to use photos, menu details, and business info from my website or Instagram.</span>
+                </label>
+                <label className="flex items-start gap-2 text-sm text-[var(--gray-700)]">
+                  <input
+                    type="checkbox"
+                    checked={consentPackages}
+                    onChange={(e) => setConsentPackages(e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-[var(--gray-900)]"
+                  />
+                  <span>I’m okay with Vehndr creating starter packages for me. I can change them later.</span>
+                </label>
+              </div>
+            ) : null}
+
+            {setupChoice ? (
+              <button
+                type="button"
+                onClick={handleContinueClick}
+                disabled={saving}
+                className="w-full rounded-full bg-[var(--gray-900)] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {saving ? "Saving…" : setupChoice === "help" ? "Send request" : "Continue"}
+              </button>
+            ) : null}
+          </div>
+        );
+      }
+
       case "basics":
         return (
           <>
             <OnboardingStepHeader
               title="Owner profile and basics"
-              subtitle="Add your photo and contact info in one step."
+              subtitle="Add your photo and contact info in one step. Fields with * are required."
             />
             <div className="space-y-4 rounded-[var(--radius-xl)] border border-[var(--gray-200)] p-3 bg-[var(--gray-50)]">
               {!!profilePreview && (
@@ -696,7 +918,7 @@ export default function VendorSetupWizard() {
                 <PhotoUploadField
                   variant="onboarding"
                   aspect="circle"
-                  label="Profile photo"
+                  label="Profile photo *"
                   imageUrl={profileFile ? URL.createObjectURL(profileFile) : profilePreview}
                   onFileSelect={(file) => {
                     const reader = new FileReader();
@@ -708,18 +930,17 @@ export default function VendorSetupWizard() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Your name</label>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Your name *</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="input text-base py-3"
                   placeholder="Your full name"
-                  autoFocus
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Business name</label>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Business name *</label>
                 <input
                   type="text"
                   value={businessName}
@@ -729,7 +950,9 @@ export default function VendorSetupWizard() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Phone</label>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">
+                  Phone <span className="font-normal text-[var(--gray-500)]">(optional, recommended)</span>
+                </label>
                 <input
                   type="tel"
                   value={phone}
@@ -739,7 +962,7 @@ export default function VendorSetupWizard() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Email</label>
+                <label className="block text-sm font-medium text-[var(--gray-700)] mb-2">Email *</label>
                 <input
                   type="email"
                   value={user?.email || ""}
@@ -1586,6 +1809,24 @@ export default function VendorSetupWizard() {
         );
 
       case "celebration": {
+        if (isConciergeWaiting(onboarding?.conciergeSetup?.status)) {
+          return (
+            <div className="py-4 text-center">
+              <h1 className="text-xl font-bold text-[var(--gray-900)]">We’re setting up your profile</h1>
+              <p className="mt-2 text-sm text-[var(--gray-600)]">
+                This usually takes 1 to 3 business days. We’ll email you when your store is ready.
+              </p>
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard")}
+                className="mt-5 w-full rounded-xl bg-[var(--gray-900)] py-3 text-sm font-semibold text-white"
+              >
+                Go to Dashboard
+              </button>
+            </div>
+          );
+        }
+
         const isProfileComplete = Boolean(onboarding?.isComplete);
         const missingSteps = Object.entries(onboarding?.steps || {})
           .filter(([, info]) => info?.required && !info?.complete)
@@ -1727,11 +1968,79 @@ export default function VendorSetupWizard() {
     }
   };
 
+  const switchToSelfSetup = async () => {
+    if (!vendor?.id) return;
+    setSaving(true);
+    setStepError(null);
+    try {
+      try {
+        await api(`/api/vendors/${vendor.id}/concierge_setup`, { method: "DELETE" });
+      } catch (err) {
+        if (!(err.status === 404 && isLocalOnboardingPreview())) throw err;
+      }
+      clearPreviewConciergeRequested(vendor.id);
+      await refreshOnboarding();
+      setSetupChoice("diy");
+      goToStep("setupChoice");
+    } catch (err) {
+      setStepError(err.message || "Could not switch to setting it up yourself");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleContinue = async () => {
     const id = currentStep?.id;
 
     if (id === "welcome") {
       goNext();
+      return;
+    }
+
+    if (id === "setupChoice") {
+      if (isConciergeWaiting(onboarding?.conciergeSetup?.status)) {
+        goToStep("basics");
+        return;
+      }
+      if (setupChoice === "diy") {
+        goNext();
+        return;
+      }
+      if (setupChoice !== "help") {
+        setStepError("Please choose how you want to set up your profile");
+        return;
+      }
+      if (!conciergeWebsite.trim() && !conciergeInstagram.trim()) {
+        setStepError("Please add a website or Instagram account");
+        return;
+      }
+      if (!consentContent || !consentPackages) {
+        setStepError("Please check both boxes so we can set up your profile");
+        return;
+      }
+      await runStep(async () => {
+        try {
+          await api(`/api/vendors/${vendor.id}/concierge_setup`, {
+            method: "POST",
+            body: {
+              website: conciergeWebsite.trim(),
+              instagram: conciergeInstagram.trim(),
+              consentContent: true,
+              consentPackages: true
+            }
+          });
+        } catch (err) {
+          if (err.status === 404 && isLocalOnboardingPreview()) {
+            markPreviewConciergeRequested(vendor.id);
+            return;
+          }
+          if (err.status === 404) {
+            throw new Error("This help request can’t be saved yet. The live site doesn’t have this new option until the server is updated.");
+          }
+          throw err;
+        }
+        await refreshOnboarding();
+      }, { advance: false });
       return;
     }
 
@@ -1748,10 +2057,6 @@ export default function VendorSetupWizard() {
         }
         if (!businessName.trim()) {
           setStepError("Please enter your business name");
-          return;
-        }
-        if (!phone.trim()) {
-          setStepError("Please enter your phone number");
           return;
         }
         if (!profileFile && !vendor?.profileImage) {
@@ -2012,8 +2317,26 @@ export default function VendorSetupWizard() {
   return (
     <OnboardingWizardLayout
       stepIndex={stepIndex}
-      onBack={goBack}
-      onStepBack={goBack}
+      onBack={() => {
+        if (
+          isConciergeWaiting(onboarding?.conciergeSetup?.status) &&
+          (currentStep?.id === "basics" || currentStep?.id === "stripe")
+        ) {
+          goToStep("setupChoice");
+          return;
+        }
+        goBack();
+      }}
+      onStepBack={() => {
+        if (
+          isConciergeWaiting(onboarding?.conciergeSetup?.status) &&
+          (currentStep?.id === "basics" || currentStep?.id === "stripe")
+        ) {
+          goToStep("setupChoice");
+          return;
+        }
+        goBack();
+      }}
       onStepForward={handleContinueClick}
       canStepForward={!saving}
       onSkip={handleSkipFlow}
@@ -2024,6 +2347,13 @@ export default function VendorSetupWizard() {
           {stepError}
         </div>
       )}
+      {isConciergeWaiting(onboarding?.conciergeSetup?.status) &&
+        currentStep?.id !== "setupChoice" &&
+        currentStep?.id !== "celebration" && (
+          <div className="mb-4 rounded-[16px] border border-[var(--gray-200)] bg-[var(--gray-50)] px-3 py-2.5 text-sm text-[var(--gray-700)]">
+            We’re setting up your profile. This usually takes 1 to 3 business days. You can still fill things out yourself.
+          </div>
+        )}
       {renderStep()}
     </OnboardingWizardLayout>
   );

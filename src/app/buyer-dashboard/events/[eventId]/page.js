@@ -7,6 +7,7 @@ import { useAuth } from "../../../../contexts/AuthContext";
 import VendorAvatar from "../../../../components/VendorAvatar";
 import { getEvent } from "../../../../services/events";
 import { listInquiries } from "../../../../services/inquiries";
+import EventDeleteButton from "../../../../components/events/EventDeleteButton";
 
 function fmt(raw) {
   if (!raw) return null;
@@ -304,6 +305,13 @@ export default function EventDetailPage() {
             </svg>
             Edit
           </Link>
+          {(user?.role === "coordinator" || user?.role === "admin") ? (
+            <EventDeleteButton
+              eventId={event.id}
+              eventName={event.name}
+              className="flex h-9 items-center rounded-full bg-white px-3.5 text-[12px] font-bold text-[var(--gray-700)] shadow-sm"
+            />
+          ) : null}
         </div>
 
         {/* Hero content */}

@@ -5,6 +5,29 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "../../../services/api";
 import { EVENT_TYPES, VENDOR_CATEGORIES, normalizeEventType, normalizeVendorCategory, normalizeVendorCategories } from "../../../constants/categories";
+import {
+  conciergeStatusLabel,
+  isConciergeWaiting,
+  markLocalSetupInProgress,
+  resolvedConciergeStatus,
+  vendorSetupProgress
+} from "../../../utils/adminVendorSetup";
+
+function StatusBadge({ status }) {
+  const label = conciergeStatusLabel(status);
+  if (!label) return null;
+  const styles =
+    status === "completed"
+      ? "bg-green-50 text-green-700"
+      : status === "in_progress"
+        ? "bg-amber-50 text-amber-800"
+        : "bg-[var(--gray-100)] text-[var(--gray-700)]";
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${styles}`}>
+      {label}
+    </span>
+  );
+}
 
 export default function AdminVendorsPage() {
   const router = useRouter();
@@ -16,6 +39,8 @@ export default function AdminVendorsPage() {
   // Filters
   const [search, setSearch] = useState("");
   const [stripeFilter, setStripeFilter] = useState("");
+  const [setupFilter, setSetupFilter] = useState("");
+  const [completingId, setCompletingId] = useState(null);
 
   // Edit modal
   const [editingVendor, setEditingVendor] = useState(null);
@@ -37,9 +62,16 @@ export default function AdminVendorsPage() {
       const params = new URLSearchParams({ page: page.toString(), per_page: "20" });
       if (search) params.append("search", search);
       if (stripeFilter) params.append("stripe_enabled", stripeFilter);
+      if (setupFilter === "requests") params.append("concierge_setup", "queue");
 
       const res = await api(`/api/admin/vendors?${params.toString()}`);
-      setVendors(res.vendors || []);
+      const list = res.vendors || [];
+      const hasStatuses = list.some((vendor) => vendor.conciergeSetup?.status);
+      setVendors(
+        setupFilter === "requests" && hasStatuses
+          ? list.filter((vendor) => ["requested", "in_progress", "completed"].includes(resolvedConciergeStatus(vendor)))
+          : list
+      );
       setPagination(res.pagination || { page: 1, totalPages: 1, total: 0 });
       setError(null);
     } catch (err) {
@@ -47,7 +79,13 @@ export default function AdminVendorsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, stripeFilter]);
+  }, [search, stripeFilter, setupFilter]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("setup") === "requests") setSetupFilter("requests");
+  }, []);
 
   useEffect(() => {
     fetchVendors(1);
@@ -116,6 +154,44 @@ export default function AdminVendorsPage() {
     }
   };
 
+  const setupAsVendor = async (vendor) => {
+    if (!vendor.ownerId) {
+      setError("This vendor has no login to open");
+      return;
+    }
+    if (!window.confirm(`Open ${vendor.name} and set up their profile?`)) return;
+    try {
+      markLocalSetupInProgress(vendor.id);
+      try {
+        await api(`/api/admin/vendors/${vendor.id}/start_concierge_setup`, { method: "POST" });
+      } catch {
+        // Preview may not have this saved on the live server yet.
+      }
+      const res = await api(`/api/admin/users/${vendor.ownerId}/impersonate`, { method: "POST" });
+      if (res.token) {
+        const currentToken = localStorage.getItem("vehndr_token");
+        localStorage.setItem("vehndr_admin_token", currentToken);
+        localStorage.setItem("vehndr_token", res.token);
+        window.location.href = "/dashboard/setup";
+      }
+    } catch (err) {
+      setError(err.message || "Could not open this vendor account");
+    }
+  };
+
+  const markReady = async (vendor) => {
+    if (!window.confirm(`Email ${vendor.ownerName || vendor.name} that their profile is ready?`)) return;
+    try {
+      setCompletingId(vendor.id);
+      await api(`/api/admin/vendors/${vendor.id}/complete_concierge_setup`, { method: "POST" });
+      await fetchVendors(pagination.page);
+    } catch (err) {
+      setError(err.message || "Could not email the vendor");
+    } finally {
+      setCompletingId(null);
+    }
+  };
+
   const handleDeleteVendor = async () => {
     if (!deletingVendor) return;
     try {
@@ -160,6 +236,14 @@ export default function AdminVendorsPage() {
           <option value="true">Stripe enabled</option>
           <option value="false">Stripe not enabled</option>
         </select>
+        <select
+          value={setupFilter}
+          onChange={(e) => setSetupFilter(e.target.value)}
+          className="px-3 py-2 border border-[var(--gray-300)] rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--violet-500)]"
+        >
+          <option value="">All vendors</option>
+          <option value="requests">Setup requests</option>
+        </select>
         <button
           type="submit"
           className="px-4 py-2 bg-[var(--violet-600)] text-white rounded-lg text-sm font-medium hover:bg-[var(--violet-700)] transition-colors"
@@ -190,6 +274,7 @@ export default function AdminVendorsPage() {
                   <th className="text-left px-4 py-3 font-semibold text-[var(--gray-700)]">Vendor</th>
                   <th className="text-left px-4 py-3 font-semibold text-[var(--gray-700)]">Owner</th>
                   <th className="text-left px-4 py-3 font-semibold text-[var(--gray-700)]">Location</th>
+                  <th className="text-left px-4 py-3 font-semibold text-[var(--gray-700)]">Profile</th>
                   <th className="text-left px-4 py-3 font-semibold text-[var(--gray-700)]">Stripe</th>
                   <th className="text-left px-4 py-3 font-semibold text-[var(--gray-700)]">Joined</th>
                   <th className="text-right px-4 py-3 font-semibold text-[var(--gray-700)]">Actions</th>
@@ -209,12 +294,35 @@ export default function AdminVendorsPage() {
                           </div>
                         )}
                         <div>
-                          <Link href={`/admin/vendors/${vendor.id}`} className="font-medium text-[var(--violet-600)] hover:underline">
-                            {vendor.name}
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link href={`/admin/vendors/${vendor.id}`} className="font-medium text-[var(--violet-600)] hover:underline">
+                              {vendor.name}
+                            </Link>
+                            <StatusBadge status={resolvedConciergeStatus(vendor)} />
+                          </div>
                           {vendor.categories?.length > 0 && (
                             <p className="text-xs text-[var(--gray-500)]">{vendor.categories.slice(0, 2).join(", ")}</p>
                           )}
+                          {isConciergeWaiting(resolvedConciergeStatus(vendor)) && (
+                            <p className="text-xs text-[var(--gray-500)]">
+                              {vendor.conciergeSetup?.website || vendor.conciergeSetup?.instagram || "Asked for profile help"}
+                            </p>
+                          )}
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            <button
+                              onClick={() => setupAsVendor(vendor)}
+                              className="whitespace-nowrap px-2 py-1 text-xs font-medium text-[var(--gray-700)] hover:bg-[var(--gray-100)] rounded-lg transition-colors"
+                            >
+                              Set up profile
+                            </button>
+                            <button
+                              onClick={() => markReady(vendor)}
+                              disabled={completingId === vendor.id}
+                              className="whitespace-nowrap px-2 py-1 text-xs font-medium text-white bg-[var(--gray-900)] rounded-lg disabled:opacity-50"
+                            >
+                              {completingId === vendor.id ? "Sending…" : "Email ready"}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -223,6 +331,19 @@ export default function AdminVendorsPage() {
                       <p className="text-xs text-[var(--gray-500)]">{vendor.ownerEmail || ""}</p>
                     </td>
                     <td className="px-4 py-3 text-[var(--gray-600)]">{vendor.location || "—"}</td>
+                    <td className="px-4 py-3">
+                      {(() => {
+                        const progress = vendorSetupProgress(vendor);
+                        return (
+                          <div>
+                            <p className="font-medium text-[var(--gray-800)]">{progress.percent}%</p>
+                            <p className="text-xs text-[var(--gray-500)]">
+                              {progress.missing.length ? `Needs ${progress.missing.slice(0, 3).join(", ")}` : "Looks complete"}
+                            </p>
+                          </div>
+                        );
+                      })()}
+                    </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
                         vendor.stripeChargesEnabled
@@ -236,22 +357,22 @@ export default function AdminVendorsPage() {
                       {vendor.createdAt ? new Date(vendor.createdAt).toLocaleDateString() : "—"}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         <button
                           onClick={() => router.push(`/admin/vendors/${vendor.id}`)}
-                          className="px-3 py-1.5 text-xs font-medium text-[var(--violet-600)] hover:bg-[var(--violet-50)] rounded-lg transition-colors"
+                          className="whitespace-nowrap px-3 py-1.5 text-xs font-medium text-[var(--violet-600)] hover:bg-[var(--violet-50)] rounded-lg transition-colors"
                         >
                           View
                         </button>
                         <button
                           onClick={() => openEditModal(vendor)}
-                          className="px-3 py-1.5 text-xs font-medium text-[var(--gray-700)] hover:bg-[var(--gray-100)] rounded-lg transition-colors"
+                          className="whitespace-nowrap px-3 py-1.5 text-xs font-medium text-[var(--gray-700)] hover:bg-[var(--gray-100)] rounded-lg transition-colors"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => setDeletingVendor(vendor)}
-                          className="px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          className="whitespace-nowrap px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                         >
                           Delete
                         </button>
@@ -278,11 +399,22 @@ export default function AdminVendorsPage() {
                       </div>
                     )}
                     <div className="min-w-0">
-                      <Link href={`/admin/vendors/${vendor.id}`} className="font-semibold text-[var(--violet-600)] hover:underline truncate">
-                        {vendor.name}
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={`/admin/vendors/${vendor.id}`} className="font-semibold text-[var(--violet-600)] hover:underline truncate">
+                          {vendor.name}
+                        </Link>
+                        <StatusBadge status={resolvedConciergeStatus(vendor)} />
+                      </div>
                       <p className="text-xs text-[var(--gray-500)]">{vendor.ownerName || "No owner"}</p>
                       {vendor.location && <p className="text-xs text-[var(--gray-500)]">{vendor.location}</p>}
+                      {(() => {
+                        const progress = vendorSetupProgress(vendor);
+                        return (
+                          <p className="text-xs text-[var(--gray-600)] mt-0.5">
+                            {progress.percent}% · {progress.missing.length ? `Needs ${progress.missing.slice(0, 2).join(", ")}` : "Looks complete"}
+                          </p>
+                        );
+                      })()}
                     </div>
                   </div>
                   <span className={`flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -290,6 +422,21 @@ export default function AdminVendorsPage() {
                   }`}>
                     {vendor.stripeChargesEnabled ? "Stripe ✓" : "No Stripe"}
                   </span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => setupAsVendor(vendor)}
+                    className="px-3 py-1.5 text-xs font-medium text-[var(--gray-800)] border border-[var(--gray-200)] rounded-lg"
+                  >
+                    Set up profile
+                  </button>
+                  <button
+                    onClick={() => markReady(vendor)}
+                    disabled={completingId === vendor.id}
+                    className="px-3 py-1.5 text-xs font-semibold text-white bg-[var(--gray-900)] rounded-lg disabled:opacity-50"
+                  >
+                    {completingId === vendor.id ? "Sending…" : "Email ready"}
+                  </button>
                 </div>
                 <div className="mt-3 flex items-center gap-2">
                   <button

@@ -29,6 +29,13 @@ export async function generateMetadata({ params }) {
   const description =
     (vendor?.description || vendor?.tagline || categories || "Event vendor on Vehndr").toString().slice(0, 160);
 
+  if (!vendor) {
+    return {
+      title: "Store not available",
+      robots: { index: false, follow: false },
+    };
+  }
+
   const title = `${name} on Vehndr`;
   const url = `${SITE_URL}/store/${encodeURIComponent(vendorId)}`;
 

@@ -8,6 +8,7 @@ import { api } from "../../../../services/api";
 import Link from "next/link";
 import { getVendorPlaceholderImage } from "../../../../utils/placeholderImages";
 import EventApplicationsAndGuests from "../../../../components/events/EventApplicationsAndGuests";
+import EventDeleteButton from "../../../../components/events/EventDeleteButton";
 
 export default function EventDashboardPage() {
   return (
@@ -341,6 +342,11 @@ function EventDashboardInner() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6h6m-6 6h6m-6 6h6M6 6h.01M6 12h.01M6 18h.01" />
                   </svg>
                 </Link>
+                <EventDeleteButton
+                  eventId={event.id}
+                  eventName={event.name}
+                  className="btn btn-ghost text-sm"
+                />
               </div>
 
               {/* Date and Location */}

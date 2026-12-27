@@ -6,6 +6,7 @@ import Link from "next/link";
 import { api } from "../../../../services/api";
 import { useAdminTimezone } from "../../../../contexts/AdminTimezoneContext";
 import { EVENT_TYPES, VENDOR_CATEGORIES, normalizeEventType, normalizeVendorCategory, normalizeVendorCategories } from "../../../../constants/categories";
+import { conciergeStatusLabel, markLocalSetupInProgress, resolvedConciergeStatus, vendorSetupProgress } from "../../../../utils/adminVendorSetup";
 
 export default function AdminVendorDetailPage() {
   const { id } = useParams();
@@ -25,6 +26,7 @@ export default function AdminVendorDetailPage() {
   // Delete vendor
   const [showDeleteVendor, setShowDeleteVendor] = useState(false);
   const [deletingVendor, setDeletingVendor] = useState(false);
+  const [markingReady, setMarkingReady] = useState(false);
 
   // Fee rates
   const [feeRates, setFeeRates] = useState([]);
@@ -99,6 +101,44 @@ export default function AdminVendorDetailPage() {
         ? (prev.event_types || []).filter((type) => type !== normalizedEventType)
         : [...(prev.event_types || []), normalizedEventType],
     }));
+  };
+
+  const setupAsVendor = async () => {
+    if (!vendor?.ownerId) {
+      alert("This vendor has no login to open");
+      return;
+    }
+    if (!window.confirm(`Open ${vendor.name} and set up their profile?`)) return;
+    try {
+      markLocalSetupInProgress(vendor.id);
+      try {
+        await api(`/api/admin/vendors/${vendor.id}/start_concierge_setup`, { method: "POST" });
+      } catch {
+        // Preview may not have this saved on the live server yet.
+      }
+      const res = await api(`/api/admin/users/${vendor.ownerId}/impersonate`, { method: "POST" });
+      if (res.token) {
+        const currentToken = localStorage.getItem("vehndr_token");
+        localStorage.setItem("vehndr_admin_token", currentToken);
+        localStorage.setItem("vehndr_token", res.token);
+        window.location.href = "/dashboard/setup";
+      }
+    } catch (err) {
+      alert(err.message || "Could not open this vendor account");
+    }
+  };
+
+  const handleMarkReady = async () => {
+    if (!window.confirm(`Email ${vendor.ownerName || vendor.name} that their profile is ready?`)) return;
+    try {
+      setMarkingReady(true);
+      await api(`/api/admin/vendors/${id}/complete_concierge_setup`, { method: "POST" });
+      await fetchVendor();
+    } catch (err) {
+      alert(err.message || "Could not email the vendor");
+    } finally {
+      setMarkingReady(false);
+    }
   };
 
   const handleSaveVendor = async (e) => {
@@ -235,6 +275,58 @@ export default function AdminVendorDetailPage() {
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
         </svg>
         <span className="text-[var(--gray-900)] font-medium">{vendor.name}</span>
+      </div>
+
+      {(() => {
+        const progress = vendorSetupProgress(vendor);
+        return (
+          <div className="mb-6 rounded-2xl border border-[var(--gray-200)] bg-white p-6">
+            <h2 className="text-lg font-semibold text-[var(--gray-900)]">Profile progress</h2>
+            <p className="mt-1 text-sm text-[var(--gray-800)]">{progress.percent}% complete</p>
+            <p className="mt-1 text-sm text-[var(--gray-600)]">
+              {progress.missing.length ? `Still needs: ${progress.missing.join(", ")}` : "Profile looks complete."}
+            </p>
+          </div>
+        );
+      })()}
+
+      <div className="mb-6 rounded-2xl border border-[var(--gray-200)] bg-white p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-[var(--gray-900)]">Profile setup</h2>
+          {conciergeStatusLabel(resolvedConciergeStatus(vendor)) ? (
+            <span className="rounded-full bg-[var(--gray-100)] px-2.5 py-0.5 text-xs font-semibold text-[var(--gray-700)]">
+              {conciergeStatusLabel(resolvedConciergeStatus(vendor))}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1 text-sm text-[var(--gray-600)]">
+          {vendor.conciergeSetup?.status === "requested" || vendor.conciergeSetup?.status === "in_progress"
+            ? "This store stays hidden until you finish setup and email the vendor. They will get their storefront link."
+            : "Set up this profile, then email the vendor when it is ready. They will get their storefront link."}
+        </p>
+        {(vendor.conciergeSetup?.status === "requested" || vendor.conciergeSetup?.status === "in_progress") && (
+          <>
+            <p className="mt-3 text-sm text-[var(--gray-700)]">Website: {vendor.conciergeSetup.website || "—"}</p>
+            <p className="text-sm text-[var(--gray-700)]">Instagram: {vendor.conciergeSetup.instagram || "—"}</p>
+          </>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={setupAsVendor}
+            className="rounded-lg border border-[var(--gray-200)] px-3 py-1.5 text-xs font-medium text-[var(--gray-800)]"
+          >
+            Set up profile
+          </button>
+          <button
+            type="button"
+            onClick={handleMarkReady}
+            disabled={markingReady}
+            className="rounded-lg bg-[var(--gray-900)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            {markingReady ? "Sending…" : "Email: profile is ready"}
+          </button>
+        </div>
       </div>
 
       {/* Vendor Profile Card */}

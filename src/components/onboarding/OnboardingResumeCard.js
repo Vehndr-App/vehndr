@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { STEP_LABELS } from "../../constants/vendorOnboardingSteps";
+import { useDisplayOnboardingPercent } from "../../utils/onboardingProgress";
 
-export default function OnboardingResumeCard({ onboarding, className = "" }) {
+export default function OnboardingResumeCard({ onboarding, vendorId, className = "" }) {
+  const percent = useDisplayOnboardingPercent(onboarding, vendorId);
+
   if (!onboarding) return null;
 
   if (onboarding.isComplete) {
@@ -29,8 +32,10 @@ export default function OnboardingResumeCard({ onboarding, className = "" }) {
     );
   }
 
-  const nextLabel = STEP_LABELS[onboarding.currentStep] || "Continue setup";
-  const percent = onboarding.percentComplete ?? 0;
+  const waitingOnSetup = onboarding.conciergeSetup?.status === "requested" || onboarding.conciergeSetup?.status === "in_progress";
+  const nextLabel = waitingOnSetup
+    ? "Usually 1 to 3 business days. You can still fill out your profile."
+    : (STEP_LABELS[onboarding.currentStep] || "Continue setup");
 
   return (
     <div className={`clay-card bg-white px-4 py-3 ${className}`}>
@@ -38,14 +43,14 @@ export default function OnboardingResumeCard({ onboarding, className = "" }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[var(--gray-900)] truncate">
-              Finish setup
+              {waitingOnSetup ? "We’re setting up your profile" : "Finish setup"}
             </h3>
             <span className="text-xs font-semibold text-[var(--gray-900)] tabular-nums shrink-0">
               {percent}%
             </span>
           </div>
-          <p className="text-xs text-[var(--gray-500)] mt-0.5 truncate">
-            Next: {nextLabel}
+          <p className={`text-xs text-[var(--gray-500)] mt-0.5 ${waitingOnSetup ? "" : "truncate"}`}>
+            {waitingOnSetup ? nextLabel : `Next: ${nextLabel}`}
           </p>
           <div className="h-1.5 rounded-full bg-[var(--gray-100)] overflow-hidden mt-2">
             <div

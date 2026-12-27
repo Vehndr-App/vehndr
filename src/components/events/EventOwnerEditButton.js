@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../contexts/AuthContext";
 import { api } from "../../services/api";
+import EventDeleteButton from "./EventDeleteButton";
 
-export default function EventOwnerEditButton({ eventId }) {
+export default function EventOwnerEditButton({ eventId, eventName }) {
   const { user, loading } = useAuth();
   const [isCreator, setIsCreator] = useState(false);
 
@@ -32,11 +33,14 @@ export default function EventOwnerEditButton({ eventId }) {
   if (!isCreator) return null;
 
   return (
-    <Link
-      href={`/events/${eventId}/edit`}
-      className="inline-flex items-center rounded-full bg-[var(--gray-900)] px-4 py-2 text-sm font-semibold text-white hover:bg-black"
-    >
-      Edit event
-    </Link>
+    <div className="flex flex-wrap items-center gap-2">
+      <Link
+        href={`/events/${eventId}/edit`}
+        className="inline-flex items-center rounded-full bg-[var(--gray-900)] px-4 py-2 text-sm font-semibold text-white hover:bg-black"
+      >
+        Edit event
+      </Link>
+      <EventDeleteButton eventId={eventId} eventName={eventName} />
+    </div>
   );
 }

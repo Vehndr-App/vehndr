@@ -9,6 +9,7 @@ import CarouselEditor, { makeSlideKey } from "./CarouselEditor";
 import AddressAutocomplete from "../AddressAutocomplete";
 import { VENDOR_ARRANGEMENTS, readDealNote, resolveVendorArrangement, writeDealNote } from "../../utils/vendorDeal";
 import { LINK_ICONS, normalizeEventLinks, packEventDescription, suggestLinkIcon, unpackEventLinks } from "../../utils/eventLinks";
+import EventDeleteButton from "./EventDeleteButton";
 
 const EVENT_TYPES = [
   "Festival",
@@ -176,6 +177,7 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
   const { user } = useAuth();
   const isEdit = Boolean(initialEvent?.id);
   const canAcceptVendors = user?.role === "admin" || user?.role === "coordinator";
+  const canDeleteEvent = isEdit && canAcceptVendors;
   const [form, setForm] = useState(() => ({
     name: initialEvent?.name || "",
     description: unpackEventLinks(initialEvent)?.description || "",
@@ -996,6 +998,16 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
                 </div>
               ) : null}
             </section>
+          ) : null}
+
+          {canDeleteEvent ? (
+            <div className="flex justify-start">
+              <EventDeleteButton
+                eventId={initialEvent.id}
+                eventName={form.name || initialEvent.name}
+                className="rounded-full px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+              />
+            </div>
           ) : null}
 
           {/* Sticky bottom Publish bar */}

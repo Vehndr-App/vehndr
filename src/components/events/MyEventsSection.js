@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../contexts/AuthContext";
 import { api } from "../../services/api";
+import EventDeleteButton from "./EventDeleteButton";
 
 export default function MyEventsSection() {
   const { user, loading: authLoading } = useAuth();
@@ -125,6 +126,12 @@ export default function MyEventsSection() {
                   >
                     Dashboard
                   </Link>
+                  <EventDeleteButton
+                    eventId={event.id}
+                    eventName={event.name}
+                    redirectTo="/coordinator-dashboard"
+                    className="rounded-full border border-black/10 px-3 py-1 text-xs font-semibold text-[var(--gray-800)] hover:bg-[var(--gray-50)]"
+                  />
                 </div>
               </div>
               );

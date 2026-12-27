@@ -43,6 +43,7 @@ export default function StorefrontPage() {
   const router = useRouter();
   const preselectedEventId = searchParams.get("event_id");
   const [vendor, setVendor] = useState(null);
+  const [storeUnavailable, setStoreUnavailable] = useState(false);
   const [products, setProducts] = useState([]);
   const [sort, setSort] = useState("recommended");
   const [galleryView, setGalleryView] = useState("closed");
@@ -60,10 +61,18 @@ export default function StorefrontPage() {
 
   useEffect(() => {
     (async () => {
-      const v = await getVendorProfile(vendorId);
-      const p = await getVendorProducts(vendorId);
-      setVendor(v);
-      setProducts(p);
+      try {
+        const v = await getVendorProfile(vendorId);
+        if (!v?.id) {
+          setStoreUnavailable(true);
+          return;
+        }
+        const p = await getVendorProducts(vendorId);
+        setVendor(v);
+        setProducts(p);
+      } catch {
+        setStoreUnavailable(true);
+      }
     })();
   }, [vendorId]);
 
@@ -180,6 +189,20 @@ export default function StorefrontPage() {
       closeGallery();
     }
   };
+
+  if (storeUnavailable) {
+    return (
+      <div className="clay-home-experiment w-full min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+        <div className="mx-auto w-full max-w-lg px-4 py-16 text-center">
+          <h1 className="text-xl font-bold text-[var(--gray-900)]">This store isn’t available</h1>
+          <p className="mt-2 text-sm text-[var(--gray-600)]">The page you opened is closed right now.</p>
+          <Link href="/vendors" className="mt-6 inline-flex rounded-full bg-[var(--gray-900)] px-4 py-2.5 text-sm font-semibold text-white">
+            Browse vendors
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!vendor) {
     return (

@@ -142,7 +142,7 @@ export default async function EventDetailPage({ params, searchParams }) {
 
                 <EventLinks links={event.customLinks} />
 
-                <EventOwnerEditButton eventId={event.id} />
+                <EventOwnerEditButton eventId={event.id} eventName={event.name} />
               </div>
             </div>
           </div>

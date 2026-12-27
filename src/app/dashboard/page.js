@@ -9,6 +9,7 @@ import Link from "next/link";
 import OnboardingResumeCard from "../../components/onboarding/OnboardingResumeCard";
 import ClayHomeChrome from "../../components/ClayHomeChrome";
 import { ONBOARDING_SKIP_STORAGE_KEY } from "../../constants/vendorOnboardingSteps";
+import { useDisplayOnboardingPercent } from "../../utils/onboardingProgress";
 import { isVendorMarketplaceBookable, MARKETPLACE_LIVE_REGIONS_LABEL, stateLabelForCode } from "../../utils/vendorMarketplace";
 
 export default function DashboardPage() {
@@ -116,6 +117,7 @@ function DashboardInner() {
     return orderDate.toDateString() === today.toDateString();
   });
   const pendingOrders = orders.filter(o => o.status === 'pending' || o.status === 'confirmed');
+  const setupProgress = useDisplayOnboardingPercent(onboarding, vendor?.id);
 
   if (loading) {
     return (
@@ -151,8 +153,6 @@ function DashboardInner() {
   }
 
   const isNewVendor = orders.length === 0;
-
-  const setupProgress = onboarding?.percentComplete ?? 0;
 
   return (
     <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
@@ -383,7 +383,7 @@ function DashboardInner() {
             </div>
           )}
           {(showSetupBanner || onboarding) && (
-            <OnboardingResumeCard onboarding={onboarding} />
+            <OnboardingResumeCard onboarding={onboarding} vendorId={vendor?.id} />
           )}
         </div>
       </div>

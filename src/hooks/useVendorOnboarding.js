@@ -8,6 +8,7 @@ import {
   WIZARD_STEPS,
   wizardIndexFromApiStep
 } from "../constants/vendorOnboardingSteps";
+import { applyPreviewConcierge } from "../utils/previewConciergeSetup";
 
 export function useVendorOnboarding() {
   const [user, setUser] = useState(null);
@@ -33,9 +34,10 @@ export function useVendorOnboarding() {
     ]);
 
     const v = vendorData.vendor || vendorData;
+    const onboarding = applyPreviewConcierge(onboardingData, u.vendorId);
     setVendor(v);
-    setOnboarding(onboardingData);
-    return { user: u, vendor: v, onboarding: onboardingData };
+    setOnboarding(onboarding);
+    return { user: u, vendor: v, onboarding };
   }, []);
 
   useEffect(() => {
@@ -48,9 +50,16 @@ export function useVendorOnboarding() {
         const result = await refresh();
         if (cancelled || !result?.user?.vendorId) return;
 
-        const savedStep =
+        const savedRaw =
           typeof window !== "undefined"
-            ? parseInt(window.localStorage.getItem(ONBOARDING_STEP_STORAGE_KEY) || "", 10)
+            ? window.localStorage.getItem(ONBOARDING_STEP_STORAGE_KEY) || ""
+            : "";
+        const savedById = WIZARD_STEPS.findIndex((step) => step.id === savedRaw);
+        const savedNumber = parseInt(savedRaw, 10);
+        const savedStep = savedById >= 0
+          ? savedById
+          : Number.isFinite(savedNumber)
+            ? (savedNumber >= 1 ? savedNumber + 1 : 0)
             : NaN;
 
         const fromApi = wizardIndexFromApiStep(
@@ -59,9 +68,13 @@ export function useVendorOnboarding() {
           result.vendor
         );
 
-        const initial = Number.isFinite(savedStep)
+        let initial = Number.isFinite(savedStep)
           ? Math.min(Math.max(savedStep, 0), WIZARD_STEPS.length - 1)
           : fromApi;
+
+        if (result.onboarding?.conciergeSetup?.status === "requested" || result.onboarding?.conciergeSetup?.status === "in_progress") {
+          initial = WIZARD_STEPS.findIndex((step) => step.id === "setupChoice");
+        }
 
         setStepIndex(initial);
       } catch (err) {
@@ -81,7 +94,7 @@ export function useVendorOnboarding() {
   const persistStepIndex = useCallback((index) => {
     setStepIndex(index);
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(ONBOARDING_STEP_STORAGE_KEY, String(index));
+      window.localStorage.setItem(ONBOARDING_STEP_STORAGE_KEY, WIZARD_STEPS[index]?.id || String(index));
     }
   }, []);
 
@@ -107,7 +120,10 @@ export function useVendorOnboarding() {
 
   const refreshOnboarding = useCallback(async () => {
     if (!user?.vendorId) return;
-    const onboardingData = await api(`/api/vendors/${user.vendorId}/onboarding`);
+    const onboardingData = applyPreviewConcierge(
+      await api(`/api/vendors/${user.vendorId}/onboarding`),
+      user.vendorId
+    );
     setOnboarding(onboardingData);
     return onboardingData;
   }, [user?.vendorId]);

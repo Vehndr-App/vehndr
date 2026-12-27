@@ -1,6 +1,7 @@
 /** Wizard screen order (UI steps). */
 export const WIZARD_STEPS = [
   { id: "welcome", title: "Welcome", skippable: true },
+  { id: "setupChoice", title: "Setup choice", skippable: true },
   { id: "basics", title: "Basics", skippable: false },
   { id: "businessPhotos", title: "Business photos", skippable: false },
   { id: "business", title: "Business details", skippable: false },
@@ -12,17 +13,17 @@ export const WIZARD_STEPS = [
 
 /** Map API onboarding currentStep to wizard index. */
 export const API_STEP_TO_WIZARD_INDEX = {
-  contact: 1,
-  profilePhoto: 1,
-  businessIdentity: 3,
-  coverPhoto: 2,
-  location: 3,
-  gallery: 2,
-  categories: 3,
-  storefront: 4,
-  offerings: 4,
-  availability: 5,
-  stripe: 6
+  contact: 2,
+  profilePhoto: 2,
+  businessIdentity: 4,
+  coverPhoto: 3,
+  location: 4,
+  gallery: 3,
+  categories: 4,
+  storefront: 5,
+  offerings: 5,
+  availability: 6,
+  stripe: 7
 };
 
 export const ONBOARDING_STEP_STORAGE_KEY = "vehndr_onboarding_step";
@@ -46,13 +47,13 @@ export const STEP_LABELS = {
 export function wizardIndexFromApiStep(apiStep, user, vendor) {
   if (!apiStep) return 0;
   if (apiStep === "businessIdentity") {
-    if (!vendor?.name || !vendor?.profileImage) return 1;
-    if (!vendor?.description || !vendor?.location || !vendor?.categories?.length) return 3;
-    return 3;
+    if (!vendor?.name || !vendor?.profileImage) return 2;
+    if (!vendor?.description || !vendor?.location || !vendor?.categories?.length) return 4;
+    return 4;
   }
   if (apiStep === "contact") {
-    if (!user?.name || !user?.phone || !vendor?.profileImage) return 1;
-    return API_STEP_TO_WIZARD_INDEX.contact ?? 1;
+    if (!user?.name || !vendor?.profileImage) return 2;
+    return API_STEP_TO_WIZARD_INDEX.contact ?? 2;
   }
   return API_STEP_TO_WIZARD_INDEX[apiStep] ?? 0;
 }
