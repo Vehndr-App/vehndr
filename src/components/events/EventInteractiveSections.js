@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "../../contexts/AuthContext";
 import { api } from "../../services/api";
+import { vendorDealSummary } from "../../utils/vendorDeal";
 
 const LOGISTICS_ITEMS = [
   { key: "indoorOutdoor", label: "Setting", fmt: (v) => (v === "indoor" ? "Indoor" : v === "both" ? "Indoor & Outdoor" : "Outdoor") },
@@ -26,6 +27,7 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
   const [applyMessage, setApplyMessage] = useState("");
   const [applyBusy, setApplyBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [vendorOpen, setVendorOpen] = useState(false);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -109,13 +111,7 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
   const guestList = Array.isArray(event?.guestList) ? event.guestList : [];
 
   const filledLogistics = LOGISTICS_ITEMS.filter((item) => event?.[item.key]);
-  const feeText =
-    event?.vendorFeeNote ||
-    (event?.vendorFeeCents != null
-      ? event.vendorFeeCents === 0
-        ? "Free"
-        : `$${(event.vendorFeeCents / 100).toLocaleString()}`
-      : null);
+  const deal = vendorDealSummary(event);
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -127,7 +123,7 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
 
       {/* RSVP & Guest List */}
       {event?.rsvpEnabled ? (
-        <section className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
+        <section className="vehndr-glass-panel relative !rounded-[14px] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] font-bold text-[var(--gray-900)]">RSVP</h2>
@@ -205,18 +201,32 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
 
       {/* Vendor Details & Apply (Locked for signed-out users) */}
       {event?.acceptingVendors || (user && filledLogistics.length > 0) ? (
-        <section className="vehndr-glass-panel relative overflow-hidden !rounded-[22px] p-5 sm:p-6">
-          <div className="mb-3 flex items-center justify-between gap-2">
+        <section className="vehndr-glass-panel relative overflow-hidden !rounded-[14px] p-5 sm:p-6">
+          <button
+            type="button"
+            onClick={() => setVendorOpen((open) => !open)}
+            className="flex w-full items-center justify-between gap-3 text-left"
+            aria-expanded={vendorOpen}
+          >
             <h2 className="text-[17px] font-bold text-[var(--gray-900)]">Vendor details &amp; applications</h2>
-            {event?.acceptingVendors ? (
-              <span className="rounded-full bg-[var(--gray-900)] px-2.5 py-1 text-[11px] font-semibold text-white">
-                Open for vendors
+            <span className="flex items-center gap-2">
+              {event?.acceptingVendors ? (
+                <span className="rounded-full bg-[var(--gray-900)] px-2.5 py-1 text-[11px] font-semibold text-white">
+                  Open for vendors
+                </span>
+              ) : null}
+              <span
+                className={`text-lg leading-none text-[var(--gray-400)] transition-transform ${vendorOpen ? "rotate-90" : ""}`}
+                aria-hidden="true"
+              >
+                ›
               </span>
-            ) : null}
-          </div>
+            </span>
+          </button>
 
-          {!user || event?.vendorDetailsLocked ? (
-            <div className="relative mt-2">
+          {vendorOpen ? (
+          !user || event?.vendorDetailsLocked ? (
+            <div className="relative mt-4">
               <div className="pointer-events-none select-none space-y-3 blur-[6px] opacity-60" aria-hidden>
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   <div className="rounded-xl bg-white/80 p-3">
@@ -261,13 +271,14 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
-              {(feeText || event.vendorSpots || event.vendorApplicationDeadline) ? (
+            <div className="mt-4 space-y-4">
+              {(deal || event.vendorSpots || event.vendorApplicationDeadline) ? (
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  {feeText ? (
-                    <div className="rounded-xl border border-black/5 bg-white/80 p-3">
-                      <p className="text-[11px] font-semibold uppercase text-[var(--gray-400)]">Vendor fee</p>
-                      <p className="mt-0.5 text-sm font-bold text-[var(--gray-900)]">{feeText}</p>
+                  {deal ? (
+                    <div className="rounded-xl border border-black/5 bg-white/80 p-3 sm:col-span-3">
+                      <p className="text-[11px] font-semibold uppercase text-[var(--gray-400)]">{deal.title}</p>
+                      <p className="mt-0.5 text-sm font-bold text-[var(--gray-900)]">{deal.detail}</p>
+                      {deal.note ? <p className="mt-1 text-xs text-[var(--gray-600)]">{deal.note}</p> : null}
                     </div>
                   ) : null}
                   {event.vendorSpots ? (
@@ -390,7 +401,8 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
                 </div>
               ) : null}
             </div>
-          )}
+          )
+          ) : null}
         </section>
       ) : null}
     </div>

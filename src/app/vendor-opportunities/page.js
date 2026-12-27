@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import AuthGate from "../../components/AuthGate";
 import { api } from "../../services/api";
+import { vendorDealSummary } from "../../utils/vendorDeal";
 
 function VendorOpportunitiesInner() {
   const [tab, setTab] = useState("open");
@@ -108,13 +109,8 @@ function VendorOpportunitiesInner() {
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {opportunities.map((opp) => {
-                  const fee =
-                    opp.vendorFeeNote ||
-                    (opp.vendorFeeCents != null
-                      ? opp.vendorFeeCents === 0
-                        ? "Free"
-                        : `$${(opp.vendorFeeCents / 100).toLocaleString()}`
-                      : null);
+                  const deal = vendorDealSummary(opp);
+                  const fee = deal ? [deal.title, deal.detail !== deal.title ? deal.detail : null].filter(Boolean).join(" · ") : null;
                   return (
                     <Link
                       key={opp.id}

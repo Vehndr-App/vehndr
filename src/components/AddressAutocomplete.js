@@ -115,7 +115,7 @@ export default function AddressAutocomplete({
         autoComplete="street-address"
       />
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-50 left-0 right-0 mt-1 bg-white rounded-xl shadow-lg border border-[var(--gray-200)] overflow-hidden max-h-60 overflow-y-auto">
+        <ul className="absolute z-50 left-0 right-0 mt-1 bg-white rounded-xl shadow-lg border border-[var(--gray-200)] overflow-hidden max-h-60 overflow-y-auto" style={{ background: "#fff" }}>
           {suggestions.map((item, i) => (
             <li key={i}>
               <button

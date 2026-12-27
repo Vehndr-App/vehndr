@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { unpackEventLinks, unpackEventList } from "../utils/eventLinks";
 
 // Backend does not expose events routes yet; try API first, fallback to mock data.
 
@@ -36,7 +37,7 @@ export async function listEvents(params = {}) {
     if (params.endDate) queryParams.set("end_date", params.endDate);
     const query = queryParams.toString();
     // Disable caching to always get fresh data
-    return await api(`/api/events${query ? `?${query}` : ""}`, { cache: 'no-store' });
+    return unpackEventList(await api(`/api/events${query ? `?${query}` : ""}`, { cache: 'no-store' }));
   } catch (_) {
     return fallbackList();
   }
@@ -44,7 +45,7 @@ export async function listEvents(params = {}) {
 
 export async function getEvent(eventId) {
   try {
-    return await api(`/api/events/${eventId}`);
+    return unpackEventLinks(await api(`/api/events/${eventId}`));
   } catch (_) {
     return fallbackFind(eventId);
   }
@@ -52,7 +53,7 @@ export async function getEvent(eventId) {
 
 export async function getEventsByVendor(vendorId) {
   try {
-    return await api(`/api/events?vendor_id=${encodeURIComponent(vendorId)}`);
+    return unpackEventList(await api(`/api/events?vendor_id=${encodeURIComponent(vendorId)}`));
   } catch (_) {
     return fallbackList().filter((e) => e.vendorIds?.includes(vendorId));
   }
@@ -60,7 +61,7 @@ export async function getEventsByVendor(vendorId) {
 
 export async function getUpcomingEvents(limit = 6) {
   try {
-    return await api(`/api/events?status=upcoming&limit=${limit}`);
+    return unpackEventList(await api(`/api/events?status=upcoming&limit=${limit}`));
   } catch (_) {
     return fallbackList().filter((e) => e.status === "upcoming").slice(0, limit);
   }
@@ -87,5 +88,5 @@ export async function publishEvent(eventId) {
 }
 
 export async function getMyEvents() {
-  return await api("/api/events/my_events");
+  return unpackEventList(await api("/api/events/my_events"));
 }

@@ -8,7 +8,7 @@ export default function EventCarousel({ images = [], alt = "Event infographic" }
 
   if (images.length === 0) {
     return (
-      <div className="flex aspect-[4/5] w-full items-center justify-center rounded-[22px] bg-[linear-gradient(135deg,#e0f2fe_0%,#ede7ff_50%,#ffe3f2_100%)] text-5xl">
+      <div className="flex aspect-[4/5] w-full items-center justify-center rounded-[14px] bg-[linear-gradient(135deg,#e0f2fe_0%,#ede7ff_50%,#ffe3f2_100%)] text-5xl">
         📅
       </div>
     );
@@ -33,7 +33,7 @@ export default function EventCarousel({ images = [], alt = "Event infographic" }
       <div
         ref={trackRef}
         onScroll={handleScroll}
-        className="flex aspect-[4/5] w-full snap-x snap-mandatory overflow-x-auto rounded-[22px] bg-white shadow-[0_14px_32px_rgba(20,30,50,0.12)] scrollbar-hide"
+        className="flex aspect-[4/5] w-full snap-x snap-mandatory overflow-x-auto rounded-[14px] bg-white shadow-[0_14px_32px_rgba(20,30,50,0.12)] scrollbar-hide"
       >
         {images.map((src, i) => (
           <div key={`${src}-${i}`} className="h-full w-full flex-shrink-0 snap-center">

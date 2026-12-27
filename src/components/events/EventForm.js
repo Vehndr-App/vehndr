@@ -6,6 +6,9 @@ import Link from "next/link";
 import { api } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import CarouselEditor, { makeSlideKey } from "./CarouselEditor";
+import AddressAutocomplete from "../AddressAutocomplete";
+import { VENDOR_ARRANGEMENTS, readDealNote, resolveVendorArrangement, writeDealNote } from "../../utils/vendorDeal";
+import { LINK_ICONS, normalizeEventLinks, packEventDescription, suggestLinkIcon, unpackEventLinks } from "../../utils/eventLinks";
 
 const EVENT_TYPES = [
   "Festival",
@@ -20,18 +23,147 @@ const EVENT_TYPES = [
   "Other",
 ];
 
-const YES_NO_OPTIONS = [
-  { value: "", label: "Not specified" },
+const TIME_SLOTS = (() => {
+  const slots = [];
+  for (let h = 0; h < 24; h += 1) {
+    for (const m of [0, 30]) {
+      const hour = h % 12 || 12;
+      const period = h < 12 ? "AM" : "PM";
+      slots.push({
+        label: `${hour}:${m.toString().padStart(2, "0")} ${period}`,
+        value: `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`,
+      });
+    }
+  }
+  return slots;
+})();
+
+const CHIP_YES_NO = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
 ];
+const CHIP_YES_NO_LTD = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+  { value: "limited", label: "Limited" },
+];
+const CHIP_INDOOR_OUT = [
+  { value: "indoor", label: "Indoor" },
+  { value: "outdoor", label: "Outdoor" },
+  { value: "both", label: "Both" },
+];
 
-function toInputDateTime(val) {
-  if (!val) return "";
+function FieldLabel({ children, required, hint }) {
+  return (
+    <div className="mb-1.5">
+      <label className="block text-sm font-semibold text-[var(--gray-800)]">
+        {children}
+        {required ? <span className="ml-0.5 text-[var(--coral-500)]">*</span> : null}
+      </label>
+      {hint ? <p className="mt-0.5 text-xs leading-snug text-[var(--gray-400)]">{hint}</p> : null}
+    </div>
+  );
+}
+
+function ChipGroup({ value, onChange, options }) {
+  return (
+    <div className="mt-0.5 flex flex-wrap gap-2">
+      {options.map((opt) => {
+        const selected = value === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => onChange(selected ? "" : opt.value)}
+            className={`clay-btn rounded-full px-3.5 py-1.5 text-xs font-semibold ${selected ? "clay-btn-active" : ""}`}
+          >
+            <span className="relative z-[1]">{opt.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Toggle({ checked, onChange }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-[26px] w-[46px] flex-shrink-0 cursor-pointer rounded-full transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--gray-400)] focus:ring-offset-2 ${
+        checked
+          ? "bg-[linear-gradient(180deg,#3a3a3a_0%,#111_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_rgba(0,0,0,0.2)]"
+          : "bg-[var(--gray-200)]"
+      }`}
+    >
+      <span
+        className={`mt-[2px] inline-block h-[22px] w-[22px] transform rounded-full bg-white shadow-sm ring-0 transition-all duration-200 ease-in-out ${
+          checked ? "translate-x-[22px]" : "translate-x-[2px]"
+        }`}
+      />
+    </button>
+  );
+}
+
+function splitDateTime(val) {
+  if (!val) return { day: "", time: "" };
   const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return "";
+  if (Number.isNaN(d.getTime())) return { day: "", time: "" };
   const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const minutes = d.getMinutes();
+  const snapped = minutes < 15 ? "00" : minutes < 45 ? "30" : "00";
+  const hour = minutes >= 45 ? (d.getHours() + 1) % 24 : d.getHours();
+  return {
+    day: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(hour)}:${snapped}`,
+  };
+}
+
+function combineDateTime(day, time) {
+  if (!day) return null;
+  const clock = time || "00:00";
+  const d = new Date(`${day}T${clock}:00`);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function loadTimeOptions(current) {
+  const labels = TIME_SLOTS.map((s) => s.label);
+  if (current && !labels.includes(current)) return [current, ...labels];
+  return labels;
+}
+
+function formatLoadDate(day) {
+  if (!day) return "";
+  const date = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function splitLoadValue(value) {
+  const text = String(value || "").trim();
+  if (!text) return { day: "", time: "" };
+  const labeled = text.match(/^([A-Z][a-z]{2} \d{1,2}, \d{4})(?: · (.+))?$/);
+  if (labeled) {
+    const parsed = new Date(`${labeled[1]} 12:00:00`);
+    if (!Number.isNaN(parsed.getTime())) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return {
+        day: `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`,
+        time: labeled[2] || "",
+      };
+    }
+  }
+  const iso = text.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](.+))?$/);
+  if (iso) return { day: iso[1], time: iso[2] || "" };
+  return { day: "", time: text };
+}
+
+function combineLoadValue(day, time) {
+  const dateLabel = formatLoadDate(day);
+  if (dateLabel && time) return `${dateLabel} · ${time}`;
+  return dateLabel || time || null;
 }
 
 function toInputDate(val) {
@@ -46,11 +178,13 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
   const canAcceptVendors = user?.role === "admin" || user?.role === "coordinator";
   const [form, setForm] = useState(() => ({
     name: initialEvent?.name || "",
-    description: initialEvent?.description || "",
-    location: initialEvent?.location || "",
-    streetAddress: initialEvent?.streetAddress || "",
-    startDate: toInputDateTime(initialEvent?.startDate),
-    endDate: toInputDateTime(initialEvent?.endDate),
+    description: unpackEventLinks(initialEvent)?.description || "",
+    links: unpackEventLinks(initialEvent)?.customLinks || [],
+    address: initialEvent?.streetAddress || initialEvent?.location || "",
+    startDay: splitDateTime(initialEvent?.startDate).day,
+    startTime: splitDateTime(initialEvent?.startDate).time || "18:00",
+    endDay: splitDateTime(initialEvent?.endDate).day,
+    endTime: splitDateTime(initialEvent?.endDate).time || "22:00",
     image: initialEvent?.image || "",
     isPublic: initialEvent?.isPublic ?? false,
     category: initialEvent?.category || "",
@@ -62,8 +196,9 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
     applyMethod: initialEvent?.vendorApplicationUrl ? "external" : "vehndr",
     vendorApplicationUrl: initialEvent?.vendorApplicationUrl || "",
     vendorApplicationDeadline: toInputDate(initialEvent?.vendorApplicationDeadline),
-    vendorFeeDollars: initialEvent?.vendorFeeCents != null ? String(initialEvent.vendorFeeCents / 100) : "",
-    vendorFeeNote: initialEvent?.vendorFeeNote || "",
+    vendorArrangement: resolveVendorArrangement(initialEvent),
+    vendorFeeDollars: initialEvent?.vendorFeeCents ? String(initialEvent.vendorFeeCents / 100) : "",
+    vendorFeeNote: readDealNote(initialEvent?.vendorFeeNote).note,
     vendorSpots: initialEvent?.vendorSpots ? String(initialEvent.vendorSpots) : "",
     vendorRequirements: initialEvent?.vendorRequirements || "",
     listForVendors: initialEvent?.listForVendors ?? true,
@@ -76,8 +211,10 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
     parkingAvailable: initialEvent?.parkingAvailable || "",
     securityPresence: initialEvent?.securityPresence || "",
     requiresCoi: Boolean(initialEvent?.requiresCoi),
-    vendorLoadIn: initialEvent?.vendorLoadIn || "",
-    vendorLoadOut: initialEvent?.vendorLoadOut || "",
+    vendorLoadInDate: splitLoadValue(initialEvent?.vendorLoadIn).day,
+    vendorLoadIn: splitLoadValue(initialEvent?.vendorLoadIn).time,
+    vendorLoadOutDate: splitLoadValue(initialEvent?.vendorLoadOut).day,
+    vendorLoadOut: splitLoadValue(initialEvent?.vendorLoadOut).time,
 
     // RSVPs
     rsvpEnabled: Boolean(initialEvent?.rsvpEnabled),
@@ -99,6 +236,8 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
   const [showPublicConfirm, setShowPublicConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [descriptionOpen, setDescriptionOpen] = useState(true);
+  const [vendorOpen, setVendorOpen] = useState(Boolean(initialEvent?.acceptingVendors));
 
   useEffect(() => {
     try {
@@ -116,8 +255,8 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.startDate) {
-      setError("Please add an event title and start date.");
+    if (!form.name.trim() || !form.startDay || !form.startTime) {
+      setError("Please add an event title, start date, and start time.");
       return;
     }
 
@@ -128,11 +267,12 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
       const payload = {
         event: {
           name: form.name.trim(),
-          description: form.description.trim() || null,
-          location: form.location.trim() || null,
-          street_address: form.streetAddress.trim() || null,
-          start_date: new Date(form.startDate).toISOString(),
-          end_date: new Date(form.endDate || form.startDate).toISOString(),
+          description: packEventDescription(form.description, form.links),
+          custom_links: normalizeEventLinks(form.links),
+          location: form.address.trim() || null,
+          street_address: form.address.trim() || null,
+          start_date: combineDateTime(form.startDay, form.startTime),
+          end_date: combineDateTime(form.endDay || form.startDay, form.endTime || form.startTime),
           image: slides.find((s) => s.kind === "link")?.url || null,
           is_public: form.isPublic,
           category: form.category || null,
@@ -147,12 +287,18 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
               : null,
           vendor_application_deadline:
             canAcceptVendors && form.acceptingVendors ? form.vendorApplicationDeadline || null : null,
+          vendor_arrangement:
+            canAcceptVendors && form.acceptingVendors ? form.vendorArrangement || null : null,
           vendor_fee_cents:
-            canAcceptVendors && form.acceptingVendors && Number.isFinite(feeNum)
-              ? Math.round(feeNum * 100)
-              : null,
+            canAcceptVendors && form.acceptingVendors && form.vendorArrangement === "no_fees"
+              ? 0
+              : canAcceptVendors && form.acceptingVendors && Number.isFinite(feeNum)
+                ? Math.round(feeNum * 100)
+                : null,
           vendor_fee_note:
-            canAcceptVendors && form.acceptingVendors ? form.vendorFeeNote.trim() || null : null,
+            canAcceptVendors && form.acceptingVendors
+              ? writeDealNote(form.vendorArrangement, form.vendorFeeNote)
+              : null,
           vendor_spots:
             canAcceptVendors && form.acceptingVendors && form.vendorSpots
               ? parseInt(form.vendorSpots, 10)
@@ -169,8 +315,8 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
           parking_available: form.parkingAvailable || null,
           security_presence: form.securityPresence || null,
           requires_coi: form.requiresCoi,
-          vendor_load_in: form.vendorLoadIn.trim() || null,
-          vendor_load_out: form.vendorLoadOut.trim() || null,
+          vendor_load_in: combineLoadValue(form.vendorLoadInDate, form.vendorLoadIn.trim()),
+          vendor_load_out: combineLoadValue(form.vendorLoadOutDate, form.vendorLoadOut.trim()),
 
           rsvp_enabled: form.rsvpEnabled,
           show_guest_list: form.showGuestList,
@@ -283,98 +429,229 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
             </div>
           </section>
 
-          {/* Quick Facts Card — mirrors the live Event page quick facts */}
-          <section className="vehndr-glass-panel relative !rounded-[22px] p-4 sm:p-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-[16px] bg-white/75 p-3">
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)]">
-                  Starts *
-                </label>
+          {/* Dates, times, and address — same controls as the proposal form */}
+          <section className="vehndr-glass-panel event-address-card relative !rounded-[22px] p-4 sm:p-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <FieldLabel required>Start date</FieldLabel>
                 <input
-                  type="datetime-local"
+                  type="date"
                   required
-                  value={form.startDate}
-                  onChange={(e) => setField("startDate", e.target.value)}
-                  className="mt-1 w-full bg-transparent text-sm font-semibold text-[var(--gray-900)] outline-none"
+                  value={form.startDay}
+                  onChange={(e) => setField("startDay", e.target.value)}
+                  className="input !rounded-[14px] !bg-white/80 !border-white/70"
                 />
               </div>
-
-              <div className="rounded-[16px] bg-white/75 p-3">
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)]">
-                  Ends
-                </label>
+              <div>
+                <FieldLabel required>Start time</FieldLabel>
+                <select
+                  required
+                  value={form.startTime}
+                  onChange={(e) => setField("startTime", e.target.value)}
+                  className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                >
+                  {TIME_SLOTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <FieldLabel>End date</FieldLabel>
                 <input
-                  type="datetime-local"
-                  value={form.endDate}
-                  onChange={(e) => setField("endDate", e.target.value)}
-                  className="mt-1 w-full bg-transparent text-sm font-semibold text-[var(--gray-900)] outline-none"
+                  type="date"
+                  min={form.startDay || undefined}
+                  value={form.endDay}
+                  onChange={(e) => setField("endDay", e.target.value)}
+                  className="input !rounded-[14px] !bg-white/80 !border-white/70"
                 />
               </div>
-
-              <div className="rounded-[16px] bg-white/75 p-3">
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)]">
-                  Location
-                </label>
-                <input
-                  type="text"
-                  value={form.location}
-                  onChange={(e) => setField("location", e.target.value)}
-                  placeholder="City or venue name"
-                  className="mt-1 w-full bg-transparent text-sm font-semibold text-[var(--gray-900)] placeholder:font-normal placeholder:text-[var(--gray-400)] outline-none"
-                />
+              <div>
+                <FieldLabel>End time</FieldLabel>
+                <select
+                  value={form.endTime}
+                  onChange={(e) => setField("endTime", e.target.value)}
+                  className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                >
+                  {TIME_SLOTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
               </div>
+            </div>
 
-              <div className="rounded-[16px] bg-white/75 p-3">
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--gray-500)]">
-                  Expected guests
-                </label>
+            <div className="event-address-field relative mt-4">
+              <FieldLabel hint="Start typing, then pick a suggestion.">Event address</FieldLabel>
+              <AddressAutocomplete
+                value={form.address}
+                onChange={(v) => setField("address", v)}
+                placeholder="Start typing an address…"
+              />
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <FieldLabel>Expected guests</FieldLabel>
                 <input
                   type="number"
                   min="0"
                   value={form.attendees}
                   onChange={(e) => setField("attendees", e.target.value)}
                   placeholder="e.g. 250"
-                  className="mt-1 w-full bg-transparent text-sm font-semibold text-[var(--gray-900)] placeholder:font-normal placeholder:text-[var(--gray-400)] outline-none"
+                  className="input !rounded-[14px] !bg-white/80 !border-white/70"
                 />
               </div>
+              <div className="flex items-end">
+                <label className="flex h-[52px] w-full cursor-pointer items-center gap-2 rounded-[14px] border border-white/70 bg-white/80 px-4 text-sm font-semibold text-[var(--gray-800)]">
+                  <input
+                    type="checkbox"
+                    checked={form.isPublic}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setShowPublicConfirm(true);
+                      } else {
+                        setField("isPublic", false);
+                      }
+                    }}
+                    className="h-4 w-4 accent-[var(--gray-900)]"
+                  />
+                  Public event
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[17px] font-bold text-[var(--gray-900)]">Links</h2>
+                <p className="text-xs text-[var(--gray-500)]">Add up to 3 links, like a playlist, registry, or parking info.</p>
+              </div>
+              {form.links.length < 3 ? (
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({
+                    ...prev,
+                    links: [...prev.links, { url: "", title: "", icon: "🔗", iconChosen: false }],
+                  }))}
+                  className="rounded-full bg-[var(--gray-900)] px-3 py-1.5 text-xs font-semibold text-white"
+                >
+                  Add link
+                </button>
+              ) : null}
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-white/65 px-3.5 py-2.5">
-              <input
-                type="text"
-                value={form.streetAddress}
-                onChange={(e) => setField("streetAddress", e.target.value)}
-                placeholder="Optional street address…"
-                className="min-w-[180px] flex-1 bg-transparent text-xs text-[var(--gray-700)] placeholder:text-[var(--gray-400)] outline-none"
-              />
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--gray-800)]">
-                <input
-                  type="checkbox"
-                  checked={form.isPublic}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setShowPublicConfirm(true);
-                    } else {
-                      setField("isPublic", false);
-                    }
-                  }}
-                  className="h-4 w-4 accent-[var(--gray-900)]"
-                />
-                Public event
-              </label>
-            </div>
+            {form.links.length === 0 ? (
+              <p className="text-sm text-[var(--gray-500)]">No links yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {form.links.map((link, index) => (
+                  <div key={index} className="rounded-[12px] border border-black/10 bg-white/70 p-3">
+                    <div className="mb-2 flex flex-wrap gap-1.5">
+                      {LINK_ICONS.map((icon) => (
+                        <button
+                          key={icon}
+                          type="button"
+                          onClick={() => setForm((prev) => ({
+                            ...prev,
+                            links: prev.links.map((item, itemIndex) => (
+                              itemIndex === index ? { ...item, icon, iconChosen: true } : item
+                            )),
+                          }))}
+                          className={`flex h-8 w-8 items-center justify-center rounded-[8px] text-base ${
+                            link.icon === icon ? "bg-[var(--gray-900)]" : "bg-white"
+                          }`}
+                          aria-label={`Use ${icon} for this link`}
+                        >
+                          {icon}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={link.title}
+                        onChange={(e) => setForm((prev) => ({
+                          ...prev,
+                          links: prev.links.map((item, itemIndex) => (
+                            itemIndex === index ? { ...item, title: e.target.value } : item
+                          )),
+                        }))}
+                        placeholder="Title, like Playlist"
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                      />
+                      <input
+                        type="text"
+                        inputMode="url"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={link.url}
+                        onChange={(e) => {
+                          const url = e.target.value;
+                          setForm((prev) => ({
+                            ...prev,
+                            links: prev.links.map((item, itemIndex) => (
+                              itemIndex === index
+                                ? { ...item, url, icon: item.iconChosen ? item.icon : suggestLinkIcon(url) }
+                                : item
+                            )),
+                          }));
+                        }}
+                        placeholder="https://"
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({
+                        ...prev,
+                        links: prev.links.filter((_, itemIndex) => itemIndex !== index),
+                      }))}
+                      className="mt-2 text-xs font-semibold text-[var(--gray-500)] hover:text-[var(--gray-900)]"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* About this event — mirrors the live Event page About card */}
           <section className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
-            <h2 className="mb-2 text-[17px] font-bold text-[var(--gray-900)]">About this event</h2>
-            <textarea
-              rows={3}
-              value={form.description}
-              onChange={(e) => setField("description", e.target.value)}
-              placeholder="Write a short description, lineup, schedule highlights, or anything guests should know…"
-              className="w-full resize-y rounded-xl bg-white/60 p-3 text-[15px] leading-relaxed text-[var(--gray-800)] placeholder:text-[var(--gray-400)] outline-none focus:bg-white/90"
-            />
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 className="text-[17px] font-bold text-[var(--gray-900)]">About this event</h2>
+              {form.description.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => setDescriptionOpen((open) => !open)}
+                  className="text-xs font-semibold text-[var(--gray-600)] hover:text-[var(--gray-900)]"
+                >
+                  {descriptionOpen ? "Hide full description" : "Show full description"}
+                </button>
+              ) : null}
+            </div>
+            {descriptionOpen || !form.description.trim() ? (
+              <textarea
+                rows={descriptionOpen ? 6 : 3}
+                value={form.description}
+                onChange={(e) => setField("description", e.target.value)}
+                placeholder="Write a short description, lineup, schedule highlights, or anything guests should know…"
+                className="w-full resize-y rounded-xl bg-white/60 p-3 text-[15px] leading-relaxed text-[var(--gray-800)] placeholder:text-[var(--gray-400)] outline-none focus:bg-white/90"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDescriptionOpen(true)}
+                className="w-full rounded-xl bg-white/60 p-3 text-left"
+              >
+                <p className="line-clamp-2 text-[15px] leading-relaxed text-[var(--gray-700)]">{form.description}</p>
+              </button>
+            )}
           </section>
 
           {/* RSVP & Guest List Card */}
@@ -418,185 +695,304 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
           {/* Vendor Details & Applications Card (Admins & Organizers) */}
           {canAcceptVendors ? (
             <section className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
-              <label className="flex cursor-pointer items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setVendorOpen((open) => !open)}
+                className="flex w-full items-center justify-between gap-3 text-left"
+                aria-expanded={vendorOpen}
+              >
                 <div>
                   <h2 className="text-[17px] font-bold text-[var(--gray-900)]">Vendor details &amp; applications</h2>
                   <p className="text-xs text-[var(--gray-500)]">
-                    Accept vendor applications and share setup info (hidden behind sign-in on the live page)
+                    {form.acceptingVendors
+                      ? "Accepting vendor applications"
+                      : "Click to add vendor setup info and applications"}
                   </p>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={form.acceptingVendors}
-                  onChange={(e) => setField("acceptingVendors", e.target.checked)}
-                  className="h-5 w-5 accent-[var(--gray-900)]"
-                />
-              </label>
+                <span
+                  className={`text-[var(--gray-400)] transition-transform ${vendorOpen ? "rotate-90" : ""}`}
+                  aria-hidden="true"
+                >
+                  ›
+                </span>
+              </button>
 
-              {form.acceptingVendors ? (
-                <div className="mt-4 space-y-4 border-t border-black/5 pt-4">
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { id: "vehndr", label: "Apply on Vehndr" },
-                      { id: "external", label: "External link" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setField("applyMethod", opt.id)}
-                        className={`rounded-xl border px-3 py-2 text-sm font-semibold transition ${
-                          form.applyMethod === opt.id
-                            ? "border-[var(--gray-900)] bg-[var(--gray-900)] text-white"
-                            : "border-black/10 bg-white/75 text-[var(--gray-700)]"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
+              {vendorOpen ? (
+                <div className="mt-4 border-t border-black/5 pt-4">
+                  <label className="flex cursor-pointer items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--gray-800)]">Accept vendor applications</p>
+                      <p className="text-xs text-[var(--gray-500)]">
+                        Setup info stays hidden until someone signs in
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={form.acceptingVendors}
+                      onChange={(e) => setField("acceptingVendors", e.target.checked)}
+                      className="h-5 w-5 accent-[var(--gray-900)]"
+                    />
+                  </label>
+                </div>
+              ) : null}
+
+              {vendorOpen && form.acceptingVendors ? (
+                <div className="mt-4 space-y-5 border-t border-black/5 pt-4">
+                  <div>
+                    <FieldLabel>How vendors apply</FieldLabel>
+                    <ChipGroup
+                      value={form.applyMethod}
+                      onChange={(v) => setField("applyMethod", v || "vehndr")}
+                      options={[
+                        { value: "vehndr", label: "Apply on Vehndr" },
+                        { value: "external", label: "External link" },
+                      ]}
+                    />
                   </div>
 
                   {form.applyMethod === "external" ? (
-                    <input
-                      type="url"
-                      value={form.vendorApplicationUrl}
-                      onChange={(e) => setField("vendorApplicationUrl", e.target.value)}
-                      placeholder="External application URL (https://...)"
-                      className="w-full rounded-xl border border-black/10 bg-white/85 px-3.5 py-2.5 text-sm text-[var(--gray-900)] outline-none"
-                    />
+                    <div>
+                      <FieldLabel>Application link</FieldLabel>
+                      <input
+                        type="text"
+                        inputMode="url"
+                        autoCapitalize="off"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        value={form.vendorApplicationUrl}
+                        onChange={(e) => setField("vendorApplicationUrl", e.target.value)}
+                        placeholder="https://..."
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                      />
+                    </div>
                   ) : null}
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <input
-                      type="number"
-                      min="0"
-                      value={form.vendorFeeDollars}
-                      onChange={(e) => setField("vendorFeeDollars", e.target.value)}
-                      placeholder="Vendor fee ($)"
-                      className="rounded-xl border border-black/10 bg-white/85 px-3.5 py-2.5 text-sm text-[var(--gray-900)] outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={form.vendorFeeNote}
-                      onChange={(e) => setField("vendorFeeNote", e.target.value)}
-                      placeholder="Fee note (Free, Host pays…)"
-                      className="rounded-xl border border-black/10 bg-white/85 px-3.5 py-2.5 text-sm text-[var(--gray-900)] outline-none"
-                    />
-                    <input
-                      type="number"
-                      min="1"
-                      value={form.vendorSpots}
-                      onChange={(e) => setField("vendorSpots", e.target.value)}
-                      placeholder="Vendor spots"
-                      className="rounded-xl border border-black/10 bg-white/85 px-3.5 py-2.5 text-sm text-[var(--gray-900)] outline-none"
-                    />
+                  <div>
+                    <FieldLabel hint="Same choices as a booking proposal.">How vendors join</FieldLabel>
+                    <div className="space-y-2">
+                      {VENDOR_ARRANGEMENTS.map((type) => {
+                        const selected = form.vendorArrangement === type.value;
+                        return (
+                          <button
+                            key={type.value}
+                            type="button"
+                            onClick={() => {
+                              setForm((prev) => ({
+                                ...prev,
+                                vendorArrangement: type.value,
+                                vendorFeeDollars: type.value === "no_fees" ? "" : prev.vendorFeeDollars,
+                              }));
+                            }}
+                            className={`w-full rounded-[12px] border px-3.5 py-3 text-left transition ${
+                              selected
+                                ? "border-[var(--gray-900)] bg-white"
+                                : "border-black/10 bg-white/70 hover:bg-white"
+                            }`}
+                          >
+                            <p className="text-sm font-semibold text-[var(--gray-900)]">{type.label}</p>
+                            <p className="mt-0.5 text-xs text-[var(--gray-500)]">{type.description}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {form.vendorArrangement === "hiring_vendor" || form.vendorArrangement === "charges_fees" ? (
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-[var(--gray-500)]">Application deadline</label>
+                      <FieldLabel
+                        hint={
+                          form.vendorArrangement === "hiring_vendor"
+                            ? "Optional — helps vendors know what you can spend."
+                            : "What a vendor pays to sell at this event."
+                        }
+                      >
+                        {form.vendorArrangement === "hiring_vendor" ? "Your budget (USD)" : "Vending fee (USD)"}
+                      </FieldLabel>
+                      <input
+                        type="number"
+                        min="0"
+                        value={form.vendorFeeDollars}
+                        onChange={(e) => setField("vendorFeeDollars", e.target.value)}
+                        placeholder={form.vendorArrangement === "hiring_vendor" ? "500" : "150"}
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <FieldLabel hint="Optional extra detail, like early-bird or sponsor notes.">Fee note</FieldLabel>
+                      <input
+                        type="text"
+                        value={form.vendorFeeNote}
+                        onChange={(e) => setField("vendorFeeNote", e.target.value)}
+                        placeholder="Optional note"
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel>Vendor spots</FieldLabel>
+                      <input
+                        type="number"
+                        min="1"
+                        value={form.vendorSpots}
+                        onChange={(e) => setField("vendorSpots", e.target.value)}
+                        placeholder="e.g. 20"
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <FieldLabel>Application deadline</FieldLabel>
                       <input
                         type="date"
                         value={form.vendorApplicationDeadline}
                         onChange={(e) => setField("vendorApplicationDeadline", e.target.value)}
-                        className="w-full rounded-xl border border-black/10 bg-white/85 px-3.5 py-2 text-sm text-[var(--gray-900)] outline-none"
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-[var(--gray-500)]">Booth / space size</label>
+                      <FieldLabel>Booth / space size</FieldLabel>
                       <input
                         type="text"
                         value={form.boothSize}
                         onChange={(e) => setField("boothSize", e.target.value)}
                         placeholder="e.g. 10x10"
-                        className="w-full rounded-xl border border-black/10 bg-white/85 px-3.5 py-2 text-sm text-[var(--gray-900)] outline-none"
+                        className="input !rounded-[14px] !bg-white/80 !border-white/70"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  <div>
+                    <FieldLabel>Indoor or outdoor?</FieldLabel>
+                    <ChipGroup
+                      value={form.indoorOutdoor}
+                      onChange={(v) => setField("indoorOutdoor", v)}
+                      options={CHIP_INDOOR_OUT}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-[var(--gray-500)]">Setting</label>
-                      <select
-                        value={form.indoorOutdoor}
-                        onChange={(e) => setField("indoorOutdoor", e.target.value)}
-                        className="w-full rounded-xl border border-black/10 bg-white/85 px-2.5 py-2 text-xs text-[var(--gray-900)]"
-                      >
-                        <option value="">Not specified</option>
-                        <option value="indoor">Indoor</option>
-                        <option value="outdoor">Outdoor</option>
-                        <option value="both">Both</option>
-                      </select>
+                      <FieldLabel>Access to power?</FieldLabel>
+                      <ChipGroup value={form.accessToPower} onChange={(v) => setField("accessToPower", v)} options={CHIP_YES_NO_LTD} />
                     </div>
-                    {[
-                      { key: "accessToPower", label: "Power" },
-                      { key: "accessToWater", label: "Water" },
-                      { key: "wifiAvailability", label: "Wi-Fi" },
-                      { key: "canopyAllowed", label: "Canopy" },
-                      { key: "parkingAvailable", label: "Parking" },
-                      { key: "securityPresence", label: "Security" },
-                    ].map((item) => (
-                      <div key={item.key}>
-                        <label className="mb-1 block text-[11px] font-semibold text-[var(--gray-500)]">{item.label}</label>
+                    <div>
+                      <FieldLabel>Access to water?</FieldLabel>
+                      <ChipGroup value={form.accessToWater} onChange={(v) => setField("accessToWater", v)} options={CHIP_YES_NO} />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <FieldLabel>Parking?</FieldLabel>
+                      <ChipGroup value={form.parkingAvailable} onChange={(v) => setField("parkingAvailable", v)} options={CHIP_YES_NO_LTD} />
+                    </div>
+                    <div>
+                      <FieldLabel>Canopy / tent OK?</FieldLabel>
+                      <ChipGroup value={form.canopyAllowed} onChange={(v) => setField("canopyAllowed", v)} options={CHIP_YES_NO} />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <FieldLabel>Wi-Fi available?</FieldLabel>
+                      <ChipGroup value={form.wifiAvailability} onChange={(v) => setField("wifiAvailability", v)} options={CHIP_YES_NO} />
+                    </div>
+                    <div>
+                      <FieldLabel>Security on site?</FieldLabel>
+                      <ChipGroup value={form.securityPresence} onChange={(v) => setField("securityPresence", v)} options={CHIP_YES_NO} />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <FieldLabel hint="Can be a different day than the event.">Vendor load-in</FieldLabel>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <input
+                          type="date"
+                          value={form.vendorLoadInDate}
+                          onChange={(e) => setField("vendorLoadInDate", e.target.value)}
+                          className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                        />
                         <select
-                          value={form[item.key]}
-                          onChange={(e) => setField(item.key, e.target.value)}
-                          className="w-full rounded-xl border border-black/10 bg-white/85 px-2.5 py-2 text-xs text-[var(--gray-900)]"
+                          value={form.vendorLoadIn}
+                          onChange={(e) => setField("vendorLoadIn", e.target.value)}
+                          className="input !rounded-[14px] !bg-white/80 !border-white/70"
                         >
-                          {YES_NO_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
+                          <option value="">Not set</option>
+                          {loadTimeOptions(form.vendorLoadIn).map((label) => (
+                            <option key={label} value={label}>
+                              {label}
                             </option>
                           ))}
                         </select>
                       </div>
-                    ))}
+                    </div>
+                    <div>
+                      <FieldLabel hint="Can be a different day than the event.">Vendor load-out</FieldLabel>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <input
+                          type="date"
+                          value={form.vendorLoadOutDate}
+                          onChange={(e) => setField("vendorLoadOutDate", e.target.value)}
+                          className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                        />
+                        <select
+                          value={form.vendorLoadOut}
+                          onChange={(e) => setField("vendorLoadOut", e.target.value)}
+                          className="input !rounded-[14px] !bg-white/80 !border-white/70"
+                        >
+                          <option value="">Not set</option>
+                          {loadTimeOptions(form.vendorLoadOut).map((label) => (
+                            <option key={label} value={label}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={form.vendorLoadIn}
-                      onChange={(e) => setField("vendorLoadIn", e.target.value)}
-                      placeholder="Load-in time (e.g. 8:00 AM)"
-                      className="rounded-xl border border-black/10 bg-white/85 px-3.5 py-2 text-sm text-[var(--gray-900)] outline-none"
+                  <div>
+                    <FieldLabel>Vendor requirements</FieldLabel>
+                    <textarea
+                      rows={3}
+                      value={form.vendorRequirements}
+                      onChange={(e) => setField("vendorRequirements", e.target.value)}
+                      placeholder="What's included and what vendors need to bring…"
+                      className="w-full resize-none rounded-[18px] border border-white/70 bg-white/80 px-4 py-3 text-sm leading-relaxed text-[var(--gray-900)] placeholder:text-[var(--gray-400)] outline-none"
                     />
+                  </div>
+
+                  <div
+                    className={`flex cursor-pointer items-start justify-between gap-4 rounded-[18px] border p-4 transition-all ${
+                      form.requiresCoi
+                        ? "border-[var(--gray-900)] bg-white/80"
+                        : "border-white/70 bg-white/60 hover:border-[var(--gray-300)]"
+                    }`}
+                    onClick={() => setField("requiresCoi", !form.requiresCoi)}
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-[var(--gray-800)]">Certificate of Insurance required</p>
+                      <p className="mt-0.5 text-xs leading-snug text-[var(--gray-400)]">
+                        Vendors need proof of liability insurance.
+                      </p>
+                    </div>
+                    <Toggle checked={form.requiresCoi} onChange={(v) => setField("requiresCoi", v)} />
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[var(--gray-800)]">
                     <input
-                      type="text"
-                      value={form.vendorLoadOut}
-                      onChange={(e) => setField("vendorLoadOut", e.target.value)}
-                      placeholder="Load-out time (e.g. 6:00 PM)"
-                      className="rounded-xl border border-black/10 bg-white/85 px-3.5 py-2 text-sm text-[var(--gray-900)] outline-none"
+                      type="checkbox"
+                      checked={form.listForVendors}
+                      onChange={(e) => setField("listForVendors", e.target.checked)}
+                      className="h-4 w-4 accent-[var(--gray-900)]"
                     />
-                  </div>
-
-                  <textarea
-                    rows={3}
-                    value={form.vendorRequirements}
-                    onChange={(e) => setField("vendorRequirements", e.target.value)}
-                    placeholder="What's included & vendor requirements (tables provided, COI, bring your own tent…)"
-                    className="w-full rounded-xl border border-black/10 bg-white/85 px-3.5 py-2.5 text-sm text-[var(--gray-900)] outline-none"
-                  />
-
-                  <div className="flex flex-wrap gap-4">
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--gray-800)]">
-                      <input
-                        type="checkbox"
-                        checked={form.requiresCoi}
-                        onChange={(e) => setField("requiresCoi", e.target.checked)}
-                        className="h-4 w-4 accent-[var(--gray-900)]"
-                      />
-                      COI required
-                    </label>
-                    <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--gray-800)]">
-                      <input
-                        type="checkbox"
-                        checked={form.listForVendors}
-                        onChange={(e) => setField("listForVendors", e.target.checked)}
-                        className="h-4 w-4 accent-[var(--gray-900)]"
-                      />
-                      Show in Vendor Opportunities even if private
-                    </label>
-                  </div>
+                    Show in Vendor Opportunities even if private
+                  </label>
                 </div>
               ) : null}
             </section>

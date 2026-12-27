@@ -6,6 +6,11 @@ import { getStorefrontPath } from "../../../utils/storefrontLinks";
 import { normalizeVendorCategories } from "../../../constants/categories";
 import EventInteractiveSections from "../../../components/events/EventInteractiveSections";
 import EventCarousel from "../../../components/events/EventCarousel";
+import EventOwnerEditButton from "../../../components/events/EventOwnerEditButton";
+import EventAboutSection from "../../../components/events/EventAboutSection";
+import EventWhenCard from "../../../components/events/EventWhenCard";
+import EventHostedBy from "../../../components/events/EventHostedBy";
+import EventLinks from "../../../components/events/EventLinks";
 
 function safeReturnPath(raw) {
   if (!raw || typeof raw !== "string") return null;
@@ -77,7 +82,6 @@ export default async function EventDetailPage({ params, searchParams }) {
     ...(event.image && !String(event.image).startsWith("data:") ? [event.image] : []),
     ...(event.carouselImages || []).map((img) => img.url),
   ].filter(Boolean);
-  const dateLabel = formatDateRange(event.startDate, event.endDate);
   const attendeesLabel = formatAttendees(event.attendees);
   const description = (event.description || "").trim();
 
@@ -87,12 +91,6 @@ export default async function EventDetailPage({ params, searchParams }) {
       label: "Location",
       value: event.location,
       icon: <PinIcon />,
-    },
-    dateLabel && {
-      key: "date",
-      label: "Date",
-      value: dateLabel,
-      icon: <CalendarIcon />,
     },
     attendeesLabel && {
       key: "attendees",
@@ -123,7 +121,7 @@ export default async function EventDetailPage({ params, searchParams }) {
 
         <div className="space-y-4 sm:space-y-5">
           {/* Hero — 4:5 Instagram carousel infographic + title */}
-          <div className="vehndr-glass-panel relative !rounded-[26px] p-5 sm:p-6">
+          <div className="vehndr-glass-panel relative !rounded-[14px] p-5 sm:p-6">
             <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-[260px_1fr] md:grid-cols-[300px_1fr]">
               <div className="mx-auto w-full max-w-[300px] sm:mx-0">
                 <EventCarousel images={carouselImages} alt={event.name} />
@@ -139,16 +137,24 @@ export default async function EventDetailPage({ params, searchParams }) {
                 <h1 className="font-display text-[30px] leading-tight tracking-tight text-[var(--gray-900)] sm:text-[42px]">
                   {event.name}
                 </h1>
+
+                <EventHostedBy eventId={event.id} hostedBy={event.hostedBy} />
+
+                <EventLinks links={event.customLinks} />
+
+                <EventOwnerEditButton eventId={event.id} />
               </div>
             </div>
           </div>
 
+          <EventWhenCard event={event} />
+
           {/* Quick facts */}
           {facts.length > 0 ? (
-            <div className="vehndr-glass-panel relative !rounded-[22px] p-2">
+            <div className="vehndr-glass-panel relative !rounded-[14px] p-2">
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                 {facts.map((fact) => (
-                  <div key={fact.key} className="flex items-center gap-3 rounded-[16px] px-3 py-2.5">
+                  <div key={fact.key} className="flex items-center gap-3 rounded-[10px] px-3 py-2.5">
                     <span className="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/80 text-[var(--gray-700)] shadow-[0_1px_3px_rgba(40,35,30,0.08)]">
                       {fact.icon}
                     </span>
@@ -167,14 +173,7 @@ export default async function EventDetailPage({ params, searchParams }) {
           ) : null}
 
           {/* About */}
-          {description ? (
-            <div className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
-              <h2 className="mb-2 text-[17px] font-bold text-[var(--gray-900)]">About this event</h2>
-              <p className="whitespace-pre-line text-[15px] leading-relaxed text-[var(--gray-700)]">
-                {description}
-              </p>
-            </div>
-          ) : null}
+          {description ? <EventAboutSection description={description} /> : null}
 
           <EventInteractiveSections eventId={event.id} initialEvent={event} />
 
@@ -201,28 +200,6 @@ export default async function EventDetailPage({ params, searchParams }) {
   );
 }
 
-function parseDay(value) {
-  if (!value) return null;
-  const str = String(value);
-  const d = /^\d{4}-\d{2}-\d{2}$/.test(str) ? new Date(`${str}T12:00:00`) : new Date(str);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function formatDateRange(start, end) {
-  const s = parseDay(start);
-  if (!s) return "";
-  const e = parseDay(end);
-  const full = { month: "long", day: "numeric", year: "numeric" };
-  if (!e || s.toDateString() === e.toDateString()) {
-    return s.toLocaleDateString("en-US", full);
-  }
-  if (s.getFullYear() === e.getFullYear()) {
-    const short = { month: "short", day: "numeric" };
-    return `${s.toLocaleDateString("en-US", short)} – ${e.toLocaleDateString("en-US", short)}, ${e.getFullYear()}`;
-  }
-  return `${s.toLocaleDateString("en-US", full)} – ${e.toLocaleDateString("en-US", full)}`;
-}
-
 function formatAttendees(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n) || n <= 0) return "";
@@ -238,17 +215,6 @@ function PinIcon() {
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--coral-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
       <circle cx="12" cy="10" r="3" />
-    </svg>
-  );
-}
-
-function CalendarIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--violet-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
     </svg>
   );
 }
@@ -295,7 +261,7 @@ function VendorCard({ vendor, index }) {
   return (
     <Link
       href={getStorefrontPath(vendor)}
-      className="group relative w-[260px] sm:w-[280px] rounded-[var(--radius-2xl)] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-all duration-300 hover:-translate-y-1 block bg-white"
+      className="group relative w-[260px] sm:w-[280px] rounded-[14px] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-all duration-300 hover:-translate-y-1 block bg-white"
       style={{ animationDelay: `${index * 50}ms` }}
     >
       {/* Hero Image */}
@@ -388,7 +354,7 @@ function DailyScheduleSection({ schedule }) {
   if (!hasAnyData) return null;
 
   return (
-    <div className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
+    <div className="vehndr-glass-panel relative !rounded-[14px] p-5 sm:p-6">
       <h2 className="mb-4 text-[17px] font-bold text-[var(--gray-900)]">Daily schedule</h2>
       <div className="space-y-4">
         {schedule.map((day) => {
@@ -396,7 +362,7 @@ function DailyScheduleSection({ schedule }) {
           const hasLoad  = day.vendorLoadIn || day.vendorLoadOut;
           if (!hasHours && !hasLoad) return null;
           return (
-            <div key={day.date} className="overflow-hidden rounded-[16px] border border-white/70 bg-white/60">
+            <div key={day.date} className="overflow-hidden rounded-[10px] border border-white/70 bg-white/60">
               <div className="border-b border-black/5 bg-white/70 px-4 py-2.5">
                 <p className="text-xs font-bold text-[var(--violet-600)] uppercase tracking-wide">{fmtDayLabel(day.date)}</p>
               </div>
@@ -444,7 +410,7 @@ function VenueLogistics({ event }) {
   if (!filled.length && !schedule.length && !hasReqs) return null;
 
   return (
-    <div className="vehndr-glass-panel relative !rounded-[22px] p-5 sm:p-6">
+    <div className="vehndr-glass-panel relative !rounded-[14px] p-5 sm:p-6">
       <h2 className="mb-4 text-[17px] font-bold text-[var(--gray-900)]">Venue &amp; logistics</h2>
 
       {filled.length > 0 && (
@@ -479,7 +445,7 @@ function VenueLogistics({ event }) {
       )}
 
       {schedule.length > 0 && (
-        <div className="mb-4 overflow-hidden rounded-[16px] border border-white/70 bg-white/60 last:mb-0">
+        <div className="mb-4 overflow-hidden rounded-[10px] border border-white/70 bg-white/60 last:mb-0">
           {schedule.map(({ label, value }, i) => (
             <div
               key={label}

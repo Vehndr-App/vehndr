@@ -2535,6 +2535,15 @@ body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer a:hove
   z-index: 1;
 }
 
+/* Address suggestions must sit above the fields that follow them. */
+.vehndr-glass-panel.event-address-card {
+  overflow: visible;
+  z-index: 30;
+}
+.vehndr-glass-panel.event-address-card > .event-address-field {
+  z-index: 6;
+}
+
 /* Native full-screen sheet — stronger fill, no floating card radius */
 .vehndr-glass-panel--sheet {
   border-radius: 0;

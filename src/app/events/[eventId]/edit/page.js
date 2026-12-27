@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import AuthGate from "../../../../components/AuthGate";
 import EventForm from "../../../../components/events/EventForm";
 import { api } from "../../../../services/api";
+import { unpackEventLinks } from "../../../../utils/eventLinks";
 
 function EditEventInner() {
   const { eventId } = useParams();
@@ -16,7 +17,7 @@ function EditEventInner() {
     let active = true;
     api(`/api/events/${eventId}`)
       .then((data) => {
-        if (active) setEvent(data);
+        if (active) setEvent(unpackEventLinks(data));
       })
       .catch((err) => {
         if (active) setError(err?.message || "Could not load event.");
