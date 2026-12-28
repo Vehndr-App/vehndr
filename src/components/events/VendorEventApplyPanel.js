@@ -64,7 +64,8 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
         setOpeningDescription(data.application.openingDescription);
       }
     } catch (e) {
-      setError(e.message || "Could not load application form.");
+      const msg = e.message || "Could not load application form.";
+      setError(msg.includes("500") ? "Something went wrong loading this application. Try refreshing the page." : msg);
     } finally {
       setLoading(false);
     }
@@ -84,6 +85,10 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
   async function handleSubmit(e) {
     e.preventDefault();
     if (busy || !form) return;
+    if (!openingDescription.trim()) {
+      setError("Please describe what's included in your offer.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
