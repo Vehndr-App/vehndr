@@ -160,9 +160,9 @@ export default function EditableInquiryMessage({
         vendorAvatar={vendorAvatar}
         otherPartyInitial={otherPartyInitial}
       >
-        {isOwn && !isOptimistic && (showEditButton || msg.editedAt || hasHistory) && (
+        {!isOptimistic && (showEditButton || msg.editedAt || hasHistory) && (
           <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-0 ${isOwn ? "justify-end" : "justify-start"}`}>
-            {showEditButton && (
+            {isOwn && showEditButton && (
               <button
                 type="button"
                 onClick={onRequestEdit}
@@ -171,14 +171,15 @@ export default function EditableInquiryMessage({
                 Edit
               </button>
             )}
-            {msg.editedAt && (
+            {(msg.editedAt || hasHistory) && (
               <button
                 type="button"
                 onClick={() => hasHistory && setShowHistory((v) => !v)}
+                disabled={!hasHistory}
                 className={`text-[10px] font-medium ${
                   hasHistory
                     ? "text-[var(--gray-400)] hover:text-[var(--gray-600)]"
-                    : "text-[var(--gray-400)] cursor-default"
+                    : "text-[var(--gray-400)] cursor-default opacity-80"
                 }`}
               >
                 Edited
@@ -191,7 +192,7 @@ export default function EditableInquiryMessage({
       {showHistory && hasHistory && (
         <div
           className={`mt-1.5 mb-2 max-w-[85%] rounded-2xl border border-[var(--gray-100)] bg-white/95 p-3 text-xs shadow-sm ${
-            isOwn ? "ml-auto" : ""
+            isOwn ? "ml-auto mr-0" : "mr-auto ml-9"
           }`}
         >
           <p className="font-semibold text-[var(--gray-700)] mb-2 text-[11px]">Previous versions</p>

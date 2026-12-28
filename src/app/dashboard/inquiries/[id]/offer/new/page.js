@@ -231,7 +231,7 @@ function NewProposalInner() {
       } else {
         await createOffer(id, body);
       }
-      router.push(`/dashboard/inquiries/${id}`);
+      router.push(`/dashboard/inquiries?p=${id}`);
     } catch (err) {
       setError(err?.message ?? "Something went wrong. Please try again.");
       setSubmitting(false);
@@ -247,7 +247,7 @@ function NewProposalInner() {
       <div className="bg-white border-b border-[var(--gray-100)]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 py-5">
           <Link
-            href={`/dashboard/inquiries/${id}`}
+            href={`/dashboard/inquiries?p=${id}`}
             className="text-sm text-[var(--gray-500)] hover:text-[var(--gray-700)] flex items-center gap-1 mb-3"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

@@ -82,17 +82,17 @@ function notificationLink(n) {
     return `/messages/${inquiry_id}/offer`;
   }
   if (n.type === "offer_accepted" || n.type === "payment_received") {
-    return `/dashboard/inquiries/${inquiry_id}`;
+    return `/dashboard/inquiries?p=${inquiry_id}`;
   }
   if (n.type === "new_message" || n.type === "booking_cancelled") {
     // Route to the recipient's own thread view.
     return recipient_role === "vendor"
-      ? `/dashboard/inquiries/${inquiry_id}`
+      ? `/dashboard/inquiries?p=${inquiry_id}`
       : `/messages/${inquiry_id}`;
   }
   if (n.type === "tip_updated") {
     return recipient_role === "vendor"
-      ? `/dashboard/inquiries/${inquiry_id}`
+      ? `/dashboard/inquiries?p=${inquiry_id}`
       : `/messages/${inquiry_id}`;
   }
   return `/messages/${inquiry_id}`;

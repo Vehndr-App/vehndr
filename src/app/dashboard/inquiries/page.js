@@ -1,394 +1,234 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import AuthGate from "../../../components/AuthGate";
+import ClayHomeChrome from "../../../components/ClayHomeChrome";
+import { VendorInquiryDetailView } from "../../../components/inquiries/VendorInquiryDetailView";
 import { listVendorInquiries } from "../../../services/inquiries";
-import { listNotifications, markNotificationRead } from "../../../services/notifications";
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const STATUS_META = {
-  submitted:      { label: "New Request",     color: "amber",  dot: "bg-[var(--amber-500)]"  },
-  viewed:         { label: "Viewed",          color: "blue",   dot: "bg-[var(--info)]"        },
-  discussed:      { label: "In Discussion",   color: "violet", dot: "bg-[var(--violet-500)]"  },
-  actions_needed: { label: "Awaiting Reply",  color: "coral",  dot: "bg-[var(--coral-500)]"   },
-  offer_updated:  { label: "Offer Revised",   color: "violet", dot: "bg-[var(--violet-500)]"  },
-  scheduled:      { label: "Booked",          color: "mint",   dot: "bg-[var(--mint-500)]"    },
-  completed:      { label: "Completed",       color: "mint",   dot: "bg-[var(--mint-500)]"    },
-  expired:        { label: "Expired",         color: "gray",   dot: "bg-[var(--gray-300)]"    },
-  cancelled:      { label: "Cancelled",       color: "coral",  dot: "bg-[var(--coral-500)]"   },
-};
-
-const BADGE_STYLES = {
-  amber:  "bg-[var(--amber-50)]  text-[var(--amber-700)]  ring-1 ring-[var(--amber-200)]",
-  blue:   "bg-[var(--info-50)]   text-[var(--info)]        ring-1 ring-[var(--info-100)]",
-  violet: "bg-[var(--violet-50)] text-[var(--violet-700)] ring-1 ring-[var(--violet-200)]",
-  coral:  "bg-[var(--coral-50)]  text-[var(--coral-600)]  ring-1 ring-[var(--coral-100)]",
-  mint:   "bg-[var(--mint-50)]   text-[var(--mint-700)]   ring-1 ring-[var(--mint-100)]",
-  gray:   "bg-[var(--gray-100)]  text-[var(--gray-500)]   ring-1 ring-[var(--gray-200)]",
-};
 
 const TABS = [
-  { id: "all",       label: "All"       },
-  { id: "new",       label: "New"       },
-  { id: "pending",   label: "Pending"   },
-  { id: "booked",    label: "Booked"    },
-  { id: "done",      label: "Done"      },
-  { id: "cancelled", label: "Cancelled" },
+  { id: "all", label: "All" },
+  { id: "new", label: "New" },
+  { id: "pending", label: "Pending" },
+  { id: "booked", label: "Booked" },
 ];
 
-const NEW_STATUSES       = new Set(["submitted", "viewed"]);
-const PENDING_STATUSES   = new Set(["discussed", "actions_needed", "offer_updated"]);
-const BOOKED_STATUSES    = new Set(["scheduled"]);
-const DONE_STATUSES      = new Set(["completed", "expired"]);
-const CANCELLED_STATUSES = new Set(["cancelled"]);
+const NEW_STATUSES = new Set(["submitted", "viewed"]);
+const PENDING_STATUSES = new Set(["discussed", "actions_needed", "offer_updated"]);
+const BOOKED_STATUSES = new Set(["scheduled"]);
 
 function matchTab(inq, tab) {
   const s = inq.status;
-  if (tab === "all")       return true;
-  if (tab === "new")       return NEW_STATUSES.has(s);
-  if (tab === "pending")   return PENDING_STATUSES.has(s) || inq.activeOffer?.status === "pending" || inq.lastOffer?.status === "changes_requested";
-  if (tab === "booked")    return BOOKED_STATUSES.has(s);
-  if (tab === "done")      return DONE_STATUSES.has(s);
-  if (tab === "cancelled") return CANCELLED_STATUSES.has(s);
+  if (tab === "all") return true;
+  if (tab === "new") return NEW_STATUSES.has(s);
+  if (tab === "pending") {
+    return (
+      PENDING_STATUSES.has(s) ||
+      inq.activeOffer?.status === "pending" ||
+      inq.lastOffer?.status === "changes_requested"
+    );
+  }
+  if (tab === "booked") return BOOKED_STATUSES.has(s);
   return true;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const INBOX_SPLIT_MEDIA = "(min-width: 1024px)";
 
-function timeAgo(dateStr) {
+function useInboxSplitLayout() {
+  const [split, setSplit] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(INBOX_SPLIT_MEDIA);
+    const sync = () => setSplit(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  return split;
+}
+
+function formatRelativeTime(dateStr) {
   if (!dateStr) return "";
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const m = Math.floor(diff / 60000);
-  const h = Math.floor(diff / 3600000);
-  const d = Math.floor(diff / 86400000);
-  if (m < 1)  return "Just now";
-  if (m < 60) return `${m}m ago`;
-  if (h < 24) return `${h}h ago`;
-  if (d === 1) return "Yesterday";
-  if (d < 7)  return new Date(dateStr).toLocaleDateString("en-US", { weekday: "short" });
+  const diffMs = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  const hours = Math.floor(diffMs / 3600000);
+  const days = Math.floor(diffMs / 86400000);
+  if (mins < 1) return "Now";
+  if (mins < 60) return `${mins}m`;
+  if (hours < 24) return `${hours}h`;
+  if (days < 7) return `${days}d`;
   return new Date(dateStr).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-function formatDate(raw) {
-  if (!raw) return "—";
-  return new Date(raw).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+function parseEventInstant(raw) {
+  if (raw == null || raw === "") return null;
+  const s = String(raw);
+  try {
+    const d = new Date(s.includes("T") ? s : `${s}T00:00:00`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  } catch {
+    return null;
+  }
 }
 
-function formatPrice(cents) {
-  if (!cents) return null;
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0 }).format(cents / 100);
+function eventRawHasTime(raw) {
+  if (!raw) return false;
+  const s = String(raw);
+  if (!s.includes("T")) return false;
+  const m = s.match(/T(\d{2}):(\d{2})/);
+  if (!m) return false;
+  return m[1] !== "00" || m[2] !== "00";
 }
 
-// ─── Skeleton ─────────────────────────────────────────────────────────────────
+function formatEventScheduleLine(startRaw, endRaw) {
+  const start = parseEventInstant(startRaw);
+  if (!start) return null;
+  const end = endRaw ? parseEventInstant(endRaw) : null;
+  const fmtDate = (d, withWeekday) =>
+    d.toLocaleDateString("en-US", {
+      ...(withWeekday ? { weekday: "short" } : {}),
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  const fmtTime = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const sameDay =
+    !end || !endRaw || String(endRaw) === String(startRaw) || start.toDateString() === end.toDateString();
+  const datePart = sameDay ? fmtDate(start, true) : `${fmtDate(start, true)} – ${fmtDate(end, false)}`;
+  const startHasTime = eventRawHasTime(startRaw);
+  const endHasTime = eventRawHasTime(endRaw);
+  let timePart = null;
+  if (sameDay && startHasTime) {
+    timePart = endHasTime && end ? `${fmtTime(start)} – ${fmtTime(end)}` : fmtTime(start);
+  }
+  return timePart ? `${datePart} · ${timePart}` : datePart;
+}
+
+function formatEventChipParts(event) {
+  if (!event?.name) return null;
+  const schedule = formatEventScheduleLine(
+    event.startDate || event.start_date,
+    event.endDate || event.end_date
+  );
+  return { name: event.name, schedule };
+}
+
+function statusPresentation(inquiry) {
+  const offer = inquiry.activeOffer;
+  const isNew = inquiry.status === "submitted";
+  const hasOffer = offer?.status === "pending";
+  const isBooked = offer?.status === "accepted" || inquiry.status === "scheduled";
+  let label = isNew ? "New" : "Active";
+  if (hasOffer) label = "Offer sent";
+  if (isBooked) label = "Booked";
+  const emphasis = isNew || hasOffer;
+  return { label, emphasis, isNew };
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 function SkeletonRow() {
   return (
-    <div className="flex items-start gap-4 px-6 py-4 border-b border-[var(--gray-50)]">
-      <div className="w-10 h-10 rounded-xl bg-[var(--gray-100)] animate-pulse flex-shrink-0" />
-      <div className="flex-1 space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="h-3.5 bg-[var(--gray-100)] rounded w-1/3 animate-pulse" />
-          <div className="h-5 bg-[var(--gray-100)] rounded-full w-24 animate-pulse" />
-        </div>
-        <div className="h-3 bg-[var(--gray-100)] rounded w-1/2 animate-pulse" />
-        <div className="flex gap-4">
-          <div className="h-3 bg-[var(--gray-100)] rounded w-24 animate-pulse" />
-          <div className="h-3 bg-[var(--gray-100)] rounded w-28 animate-pulse" />
+    <div className="px-3 py-3 rounded-2xl">
+      <div className="flex gap-3">
+        <div className="w-11 h-11 rounded-full bg-[var(--gray-100)] animate-pulse" />
+        <div className="flex-1 space-y-2">
+          <div className="h-3 bg-[var(--gray-100)] rounded w-2/5 animate-pulse" />
+          <div className="h-3 bg-[var(--gray-100)] rounded w-3/5 animate-pulse" />
         </div>
       </div>
     </div>
   );
 }
 
-// ─── Inquiry row ──────────────────────────────────────────────────────────────
-
-function InquiryRow({ inquiry, index }) {
-  const { customer, event, status, lastActivityAt, activeOffer, lastOffer, createdAt } = inquiry;
-  const meta          = STATUS_META[status] ?? { label: status, color: "gray", dot: "bg-[var(--gray-300)]" };
-  const offerPending  = activeOffer?.status === "pending";
-  const offerAccepted = activeOffer?.status === "accepted";
-  const offerDeclined = !activeOffer && lastOffer?.status === "declined";
-  const offerChangesRequested = !activeOffer && lastOffer?.status === "changes_requested";
-  const isNew         = status === "submitted";
-  const initial       = customer?.name?.charAt(0)?.toUpperCase() ?? "?";
-
-  const isCancelled = status === "cancelled";
-
-  const badgeLabel = isCancelled          ? meta.label
-                   : offerPending         ? "Offer sent"
-                   : offerAccepted        ? "Accepted"
-                   : offerDeclined        ? "Offer declined"
-                   : offerChangesRequested ? "Tip updated"
-                   : meta.label;
-  const badgeColor = isCancelled          ? meta.color
-                   : offerPending         ? "violet"
-                   : offerAccepted        ? "mint"
-                   : offerDeclined        ? "coral"
-                   : offerChangesRequested ? "violet"
-                   : meta.color;
-
-  // Show event date if available, else fall back to inquiry created date
-  const displayDate = event?.startDate
-    ? formatDate(event.startDate)
-    : formatDate(createdAt);
-
-  const shortId = inquiry.id ? `#${String(inquiry.id).slice(-5).toUpperCase()}` : null;
+function InquiryInboxRow({ inquiry, selected, onSelect }) {
+  const { label, emphasis, isNew } = statusPresentation(inquiry);
+  const preview =
+    inquiry.lastMessagePreview ||
+    inquiry.initialMessage?.slice(0, 120) ||
+    (isNew ? "New booking request" : "Open to view details");
+  const activityAt = inquiry.lastActivityAt || inquiry.createdAt;
+  const eventChip = formatEventChipParts(inquiry.event);
+  const initial = inquiry.customer?.name?.charAt(0)?.toUpperCase() ?? "?";
 
   return (
-    <Link
-      href={`/dashboard/inquiries/${inquiry.id}`}
-      className="group relative flex items-start gap-4 px-6 py-4 border-b border-[var(--gray-50)] hover:bg-[var(--violet-50)] focus-visible:bg-[var(--violet-50)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--violet-500)] transition-colors duration-150 last:border-0"
-      aria-label={`View inquiry from ${customer?.name ?? "Coordinator"}`}
+    <button
+      type="button"
+      onClick={() => onSelect(inquiry.id)}
+      className={`w-full text-left px-3 py-3 rounded-2xl transition-colors border ${
+        selected
+          ? "bg-white border-[var(--gray-200)] shadow-sm"
+          : "bg-transparent border-transparent hover:bg-white/70"
+      }`}
     >
-      {isNew && (
-        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-10 rounded-r-full bg-[var(--amber-500)]" />
-      )}
-
-      {/* Avatar */}
-      <div
-        className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0 mt-0.5"
-        style={{ background: "linear-gradient(135deg, var(--violet-500), var(--magenta-500))", boxShadow: "0 2px 8px rgba(139,92,246,0.2)" }}
-      >
-        {initial}
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-
-        {/* Top line: name + proposal ref + badge + view button */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2 min-w-0">
-            <p className={`text-sm truncate ${isNew ? "font-bold text-[var(--gray-900)]" : "font-semibold text-[var(--gray-800)]"}`}>
-              {customer?.name ?? "Coordinator"}
-            </p>
-            {shortId && (
-              <span className="text-[11px] font-mono text-[var(--gray-400)] bg-[var(--gray-100)] px-1.5 py-0.5 rounded flex-shrink-0">
-                {shortId}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${BADGE_STYLES[badgeColor]}`}>
-              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${meta.dot}`} />
-              {badgeLabel}
-            </span>
+      <div className="flex gap-3 items-start">
+        <div className="w-11 h-11 rounded-full bg-[var(--gray-900)] text-white text-sm font-bold flex items-center justify-center flex-shrink-0">
+          {initial}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm font-bold text-[var(--gray-900)] truncate">{inquiry.customer?.name ?? "Coordinator"}</p>
             <span
-              className="flex items-center gap-1 h-7 px-2.5 rounded-lg border border-[var(--gray-200)] text-xs font-semibold text-[var(--gray-600)] group-hover:bg-[var(--violet-600)] group-hover:text-white group-hover:border-[var(--violet-600)] transition-all duration-150 whitespace-nowrap"
+              className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 border ${
+                emphasis
+                  ? "bg-[var(--gray-900)] text-white border-[var(--gray-900)]"
+                  : "bg-white/90 text-[var(--gray-600)] border-[var(--gray-200)]"
+              }`}
             >
-              View
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
+              {label}
             </span>
           </div>
-        </div>
-
-        {/* Event title */}
-        {event ? (
-          <p className="text-sm text-[var(--gray-700)] font-medium truncate mt-0.5">{event.name}</p>
-        ) : (
-          <p className="text-xs text-[var(--gray-300)] italic mt-0.5">No event linked</p>
-        )}
-
-        {/* Date + Location row */}
-        <div className="flex items-center gap-4 mt-1.5 flex-wrap">
-          <span className="flex items-center gap-1.5 text-xs text-[var(--gray-400)]">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-            </svg>
-            {displayDate}
-          </span>
-          {event?.location && (
-            <span className="flex items-center gap-1.5 text-xs text-[var(--gray-400)] truncate">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-              </svg>
-              <span className="truncate">{event.location}</span>
-            </span>
-          )}
-          {isNew && (
-            <span className="w-2 h-2 rounded-full bg-[var(--amber-400)] flex-shrink-0" />
+          <span className="text-[11px] text-[var(--gray-400)] tabular-nums block mt-0.5">{formatRelativeTime(activityAt)}</span>
+          <p className="text-xs text-[var(--gray-500)] mt-1 line-clamp-2 leading-snug">{preview}</p>
+          {eventChip && (
+            <div className="mt-2 flex max-w-full gap-1.5 rounded-2xl border border-[var(--gray-200)] bg-[var(--gray-50)] px-2.5 py-1.5">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-[var(--gray-700)] truncate">{eventChip.name}</p>
+                {eventChip.schedule && (
+                  <p className="text-[10px] text-[var(--gray-500)] mt-0.5 leading-snug">{eventChip.schedule}</p>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
-    </Link>
+    </button>
   );
 }
-
-// ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyState({ tab }) {
   const copy = {
-    all:       { h: "No inquiries yet",         s: "When coordinators reach out to book you, they'll appear here." },
-    new:       { h: "No new requests",          s: "New inquiries from coordinators will show up here." },
-    pending:   { h: "No pending offers",        s: "Inquiries where you've sent or are negotiating offers appear here." },
-    booked:    { h: "Nothing booked yet",       s: "Confirmed bookings will appear here." },
-    done:      { h: "No completed inquiries",   s: "Past and expired inquiries will appear here." },
-    cancelled: { h: "No cancelled inquiries",   s: "Inquiries that were cancelled will appear here." },
+    all: { h: "No inquiries yet", s: "When coordinators reach out, they'll show up here." },
+    new: { h: "No new requests", s: "New inquiries will appear here." },
+    pending: { h: "Nothing pending", s: "Active negotiations and offers show here." },
+    booked: { h: "Nothing booked", s: "Confirmed bookings appear here." },
   };
   const { h, s } = copy[tab] ?? copy.all;
   return (
-    <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-      <div
-        className="clay-chip w-16 h-16 rounded-[22px] mb-5 flex items-center justify-center text-[1.75rem]"
-        style={{ background: "linear-gradient(165deg, #ffffff 0%, var(--violet-100) 100%)" }}
-        aria-hidden="true"
-      >
-        💬
-      </div>
-      <h3 className="text-[15px] font-semibold text-[var(--gray-900)] mb-1.5">{h}</h3>
-      <p className="text-[13px] text-[var(--gray-400)] leading-relaxed max-w-xs">{s}</p>
+    <div className="clay-card bg-white flex flex-col items-center justify-center py-12 px-6 text-center">
+      <p className="text-[15px] font-semibold text-[var(--gray-900)] mb-1">{h}</p>
+      <p className="text-[13px] text-[var(--gray-400)] max-w-xs">{s}</p>
     </div>
   );
 }
 
-// ─── Sidebar ──────────────────────────────────────────────────────────────────
-
-function Sidebar({ inquiries }) {
-  const [notifications, setNotifications] = useState([]);
-  const [nLoading, setNLoading] = useState(true);
-
-  useEffect(() => {
-    listNotifications()
-      .then((res) => setNotifications(Array.isArray(res) ? res : (res?.notifications ?? [])))
-      .catch(() => {})
-      .finally(() => setNLoading(false));
-  }, []);
-
-  // Recent messages: inquiries with recent activity, sorted
-  const recentActivity = useMemo(() =>
-    [...inquiries]
-      .filter((i) => i.lastActivityAt)
-      .sort((a, b) => new Date(b.lastActivityAt) - new Date(a.lastActivityAt))
-      .slice(0, 5),
-    [inquiries]
-  );
-
-  // Stats
-  const stats = useMemo(() => ({
-    total:   inquiries.length,
-    newReqs: inquiries.filter((i) => NEW_STATUSES.has(i.status)).length,
-    booked:  inquiries.filter((i) => BOOKED_STATUSES.has(i.status)).length,
-    pending: inquiries.filter((i) => i.activeOffer?.status === "pending" || i.lastOffer?.status === "changes_requested").length,
-  }), [inquiries]);
-
-  const unread = notifications.filter((n) => !n.readAt).length;
-
-  return (
-    <div className="space-y-4">
-
-      {/* Stats */}
-      <div className="clay-card bg-white p-5">
-        <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest mb-3">Overview</p>
-        <div className="grid grid-cols-2 gap-3">
-          {[
-            { label: "Total",   value: stats.total,   color: "var(--gray-700)"   },
-            { label: "New",     value: stats.newReqs, color: "var(--amber-600)"  },
-            { label: "Pending", value: stats.pending, color: "var(--violet-600)" },
-            { label: "Booked",  value: stats.booked,  color: "var(--mint-600)"   },
-          ].map(({ label, value, color }) => (
-            <div key={label} className="clay-btn rounded-xl px-3 py-2.5">
-              <p className="text-[10px] text-[var(--gray-400)] font-medium uppercase tracking-wide relative z-[1]">{label}</p>
-              <p className="text-xl font-bold mt-0.5 relative z-[1]" style={{ color }}>{value}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Notifications */}
-      <div className="clay-card bg-white overflow-hidden">
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-[var(--gray-50)]">
-          <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Notifications</p>
-          {unread > 0 && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--coral-50)] text-[var(--coral-600)]">
-              {unread} new
-            </span>
-          )}
-        </div>
-        {nLoading ? (
-          <div className="px-5 py-4 space-y-3">
-            {[1,2].map(i => <div key={i} className="h-3 bg-[var(--gray-100)] rounded animate-pulse" />)}
-          </div>
-        ) : notifications.length === 0 ? (
-          <p className="px-5 py-4 text-xs text-[var(--gray-400)]">No notifications yet.</p>
-        ) : (
-          <div className="divide-y divide-[var(--gray-50)]">
-            {notifications.slice(0, 5).map((n) => (
-              <div
-                key={n.id}
-                className={`px-5 py-3 flex items-start gap-2.5 ${!n.readAt ? "bg-[var(--violet-50)]" : ""}`}
-              >
-                {!n.readAt && <span className="w-1.5 h-1.5 rounded-full bg-[var(--violet-500)] flex-shrink-0 mt-1.5" />}
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs leading-snug ${!n.readAt ? "font-semibold text-[var(--gray-800)]" : "text-[var(--gray-600)]"}`}>
-                    {n.message ?? n.body ?? n.title ?? "New notification"}
-                  </p>
-                  <p className="text-[10px] text-[var(--gray-400)] mt-0.5">{timeAgo(n.createdAt)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Recent messages */}
-      <div className="clay-card bg-white overflow-hidden">
-        <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest px-5 pt-4 pb-3 border-b border-[var(--gray-50)]">
-          Recent Activity
-        </p>
-        {recentActivity.length === 0 ? (
-          <p className="px-5 py-4 text-xs text-[var(--gray-400)]">No recent activity.</p>
-        ) : (
-          <div className="divide-y divide-[var(--gray-50)]">
-            {recentActivity.map((inq) => {
-              const initial = inq.customer?.name?.charAt(0)?.toUpperCase() ?? "?";
-              const meta    = STATUS_META[inq.status] ?? { dot: "bg-[var(--gray-300)]" };
-              return (
-                <Link
-                  key={inq.id}
-                  href={`/dashboard/inquiries/${inq.id}`}
-                  className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--gray-50)] transition-colors"
-                >
-                  <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                    style={{ background: "linear-gradient(135deg, var(--violet-500), var(--magenta-500))" }}
-                  >
-                    {initial}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-[var(--gray-800)] truncate">{inq.customer?.name ?? "Coordinator"}</p>
-                    <p className="text-[10px] text-[var(--gray-400)] truncate">{inq.event?.name ?? "No event"}</p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                    <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-                    <span className="text-[10px] text-[var(--gray-400)]">{timeAgo(inq.lastActivityAt)}</span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-    </div>
-  );
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
-export default function VendorInquiriesPage() {
-  return <AuthGate><VendorInquiriesInner /></AuthGate>;
-}
-
-function VendorInquiriesInner() {
+function VendorInquiriesInbox() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedId = searchParams.get("p");
+  const detailView = searchParams.get("view") === "chat" ? "chat" : "inquiry";
+  const splitLayout = useInboxSplitLayout();
+
   const [inquiries, setInquiries] = useState([]);
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("all");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     listVendorInquiries()
@@ -399,110 +239,185 @@ function VendorInquiriesInner() {
 
   const filtered = useMemo(() => inquiries.filter((i) => matchTab(i, activeTab)), [inquiries, activeTab]);
 
-  const tabCounts = useMemo(() => {
-    const counts = {};
-    TABS.forEach(({ id }) => {
-      counts[id] = id === "all" ? inquiries.length : inquiries.filter((i) => matchTab(i, id)).length;
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return filtered;
+    return filtered.filter((i) => {
+      const hay = [i.customer?.name, i.event?.name, i.lastMessagePreview, i.initialMessage]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
     });
-    return counts;
+  }, [filtered, search]);
+
+  const tabCounts = useMemo(() => {
+    const c = {};
+    TABS.forEach(({ id }) => {
+      c[id] = id === "all" ? inquiries.length : inquiries.filter((i) => matchTab(i, id)).length;
+    });
+    return c;
   }, [inquiries]);
 
+  const selectInquiry = useCallback(
+    (id) => {
+      if (!id) {
+        router.replace("/dashboard/inquiries", { scroll: false });
+        return;
+      }
+      router.replace(`/dashboard/inquiries?p=${id}`, { scroll: false });
+    },
+    [router]
+  );
+
+  const handleViewChange = useCallback(
+    (nextView) => {
+      if (!selectedId) return;
+      const url =
+        nextView === "chat"
+          ? `/dashboard/inquiries?p=${selectedId}&view=chat`
+          : `/dashboard/inquiries?p=${selectedId}`;
+      router.replace(url, { scroll: false });
+    },
+    [router, selectedId]
+  );
+
+  useEffect(() => {
+    if (loading || !splitLayout || visible.length === 0) return;
+    const hasValid =
+      selectedId && visible.some((i) => String(i.id) === String(selectedId));
+    if (!hasValid) {
+      router.replace(`/dashboard/inquiries?p=${visible[0].id}`, { scroll: false });
+    }
+  }, [loading, splitLayout, visible, selectedId, router]);
+
+  const showList = splitLayout || !selectedId;
+  const showDetail = splitLayout || !!selectedId;
+
   return (
-    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div
+      className={`clay-home-experiment min-h-screen flex flex-col bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-20 ${
+        splitLayout ? "lg:h-[100dvh] lg:max-h-[100dvh] lg:pb-0" : ""
+      }`}
+    >
+      <ClayHomeChrome />
 
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-display font-bold text-[var(--gray-900)]">Inquiries</h1>
-          {!loading && inquiries.length > 0 && (
-            <p className="text-sm text-[var(--gray-400)] mt-0.5">{inquiries.length} inquiry{inquiries.length !== 1 ? "s" : ""} total</p>
-          )}
-        </div>
-        <Link
-          href="/dashboard"
-          className="clay-btn flex items-center gap-1.5 h-9 px-4 rounded-xl text-sm font-semibold"
+      <div
+        className={`flex flex-1 min-h-0 w-full max-w-[1400px] mx-auto lg:border-x border-white/40 ${
+          splitLayout ? "flex-row" : "flex-col"
+        }`}
+      >
+        <aside
+          className={`${showList ? "flex" : "hidden"} ${
+            splitLayout ? "w-[min(400px,38vw)] max-w-[420px] shrink-0" : "w-full"
+          } flex-col min-h-0 border-r border-white/50 bg-white/30 backdrop-blur-sm`}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="relative z-[1]">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-          <span className="relative z-[1]">Dashboard</span>
-        </Link>
-      </div>
+          <div className="flex-shrink-0 px-4 pt-5 pb-3 space-y-3">
+            <div>
+              <p className="text-[var(--gray-500)] text-xs">{greeting()}</p>
+              <h1 className="text-lg font-display font-bold text-[var(--gray-900)]">Inquiries</h1>
+            </div>
 
-      {/* Two-column layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6 items-start">
+            <label className="block relative">
+              <span className="sr-only">Search inquiries</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden>
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+                className="w-full h-11 pl-10 pr-4 rounded-full border border-[var(--gray-200)] bg-white/90 text-sm outline-none focus:border-[var(--gray-400)]"
+              />
+            </label>
 
-        {/* Main card */}
-        <div className="clay-card bg-white overflow-hidden">
-
-          {/* Tabs */}
-          <div className="flex border-b border-[var(--gray-100)] px-2 overflow-x-auto scrollbar-hide">
-            {TABS.map(({ id, label }) => {
-              const count  = tabCounts[id] ?? 0;
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => setActiveTab(id)}
-                  className={`relative flex items-center gap-1.5 px-3.5 py-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 ${
-                    active ? "text-[var(--gray-900)]" : "text-[var(--gray-400)] hover:text-[var(--gray-700)]"
-                  }`}
-                >
-                  {label}
-                  {count > 0 && (
-                    <span
-                      className={`text-[11px] font-semibold tabular-nums ${
-                        active ? "text-[var(--violet-600)]" : "text-[var(--gray-400)]"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                  {active && (
-                    <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-gradient-primary" />
-                  )}
-                </button>
-              );
-            })}
+            <div
+              className="clay-mode-toggle clay-mode-toggle--light clay-mode-toggle--ink clay-mode-toggle--4 flex w-full"
+              style={{ "--toggle-index": Math.max(0, TABS.findIndex((t) => t.id === activeTab)) }}
+              role="tablist"
+            >
+              {TABS.map(({ id, label }) => {
+                const count = tabCounts[id] ?? 0;
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(id)}
+                    className={`flex items-center justify-center gap-1 py-2 px-1.5 rounded-full text-[10px] sm:text-[11px] font-semibold ${
+                      active ? "clay-mode-toggle-active" : "clay-mode-toggle-idle"
+                    }`}
+                  >
+                    {label}
+                    {count > 0 && !loading && <span className="text-[9px] opacity-70">{count}</span>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Column headers */}
-          {!loading && filtered.length > 0 && (
-            <div className="hidden sm:flex items-center gap-4 px-6 py-2.5 bg-[var(--gray-50)] border-b border-[var(--gray-100)]">
-              <div className="w-10 flex-shrink-0" />
-              <div className="flex-1 flex items-center gap-8">
-                <p className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider">Coordinator · Event · Date · Location</p>
+          <div className="flex-1 overflow-y-auto px-2 pb-4 min-h-0">
+            {loading ? (
+              <>
+                <SkeletonRow /><SkeletonRow /><SkeletonRow />
+              </>
+            ) : error ? (
+              <p className="text-sm text-[var(--error)] text-center py-8">{error}</p>
+            ) : visible.length === 0 ? (
+              <div className="px-2">
+                <EmptyState tab={activeTab} />
               </div>
-              <p className="text-[11px] font-semibold text-[var(--gray-400)] uppercase tracking-wider flex-shrink-0">Status · Actions</p>
-            </div>
-          )}
+            ) : (
+              visible.map((inq) => (
+                <InquiryInboxRow
+                  key={inq.id}
+                  inquiry={inq}
+                  selected={selectedId != null && String(inq.id) === String(selectedId)}
+                  onSelect={selectInquiry}
+                />
+              ))
+            )}
+          </div>
+        </aside>
 
-          {/* Rows */}
-          {loading ? (
-            <div><SkeletonRow /><SkeletonRow /><SkeletonRow /></div>
-          ) : error ? (
-            <div className="text-center py-16">
-              <p className="text-sm text-[var(--error)]">{error}</p>
-            </div>
-          ) : filtered.length === 0 ? (
-            <EmptyState tab={activeTab} />
+        <main
+          className={`${showDetail ? "flex" : "hidden"} flex-1 flex-col min-w-0 min-h-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.2)_100%)]`}
+        >
+          {selectedId ? (
+            <VendorInquiryDetailView
+              embedded
+              inquiryId={selectedId}
+              view={detailView}
+              onViewChange={handleViewChange}
+              onBack={() => selectInquiry(null)}
+            />
           ) : (
-            <div>
-              {filtered.map((inq, i) => (
-                <InquiryRow key={inq.id} inquiry={inq} index={i} />
-              ))}
+            <div className="hidden lg:flex flex-1 flex-col items-center justify-center p-8 text-center">
+              <p className="text-sm font-semibold text-[var(--gray-700)]">Select an inquiry</p>
+              <p className="text-xs text-[var(--gray-400)] mt-1">Pick a coordinator on the left to respond.</p>
             </div>
           )}
-        </div>
-
-        {/* Sidebar */}
-        <div className="hidden lg:block">
-          <Sidebar inquiries={inquiries} />
-        </div>
-
+        </main>
       </div>
     </div>
-    </div>
+  );
+}
+
+export default function VendorInquiriesPage() {
+  return (
+    <AuthGate>
+      <Suspense
+        fallback={
+          <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] p-8">
+            <div className="h-10 w-48 bg-white/50 rounded-full animate-pulse" />
+          </div>
+        }
+      >
+        <VendorInquiriesInbox />
+      </Suspense>
+    </AuthGate>
   );
 }

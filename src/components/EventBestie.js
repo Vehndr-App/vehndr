@@ -54,7 +54,8 @@ function EventBestieInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const onProposalScreen =
-    pathname?.startsWith("/buyer-dashboard") && Boolean(searchParams?.get("p"));
+    (pathname?.startsWith("/buyer-dashboard") || pathname?.startsWith("/dashboard/inquiries")) &&
+    Boolean(searchParams?.get("p"));
   /** Move left only while viewing a proposal (chat send is bottom-right). */
   const mascotAnchor = onProposalScreen ? "left" : "right";
 

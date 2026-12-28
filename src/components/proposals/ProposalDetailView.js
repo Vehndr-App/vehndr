@@ -24,6 +24,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import ClayHomeChrome from "../ClayHomeChrome";
 import CoordinatorProposalChat from "../inquiries/CoordinatorProposalChat";
+import ProposalNumberLabel from "../inquiries/ProposalNumberLabel";
 
 const BTN_PRIMARY =
   "inline-flex shrink-0 items-center justify-center gap-2 h-10 px-4 rounded-full bg-[var(--gray-900)] text-white text-sm font-semibold hover:bg-[var(--gray-800)] transition-colors";
@@ -1107,6 +1108,7 @@ function ProposalDetailViewContent({
         <CoordinatorProposalChat
           active={view === "chat"}
           inquiryId={inquiry.id}
+          proposalNumber={inquiry.proposalNumber}
           vendorName={vendor?.name}
           vendorId={vendor?.id}
           vendorAvatar={vendor?.profileImage}
@@ -1133,7 +1135,8 @@ function ProposalDetailViewContent({
               <div>
                 <h1 className="text-[16px] sm:text-lg font-display font-bold text-[var(--gray-900)] leading-tight">{vendor?.name}</h1>
                 {event && <p className="text-[13px] text-[var(--gray-500)] mt-0.5">for {event.name}</p>}
-                <p className="text-[11px] text-[var(--gray-400)] mt-1">Submitted {fmtDateTime(createdAt)}</p>
+                <ProposalNumberLabel number={inquiry.proposalNumber} className="mt-1" />
+                <p className="text-[11px] text-[var(--gray-400)] mt-0.5">Submitted {fmtDateTime(createdAt)}</p>
               </div>
             </div>
             <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full ${statusBadgeClasses(status, { hasOffer, isBooked })}`}>

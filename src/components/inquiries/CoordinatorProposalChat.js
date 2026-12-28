@@ -7,6 +7,7 @@ import { listMessages, sendMessage, updateMessage } from "../../services/inquiri
 import { prepareImageForUpload, validateFileSize } from "../../utils/imageResize";
 import QuickEmojiBar from "./QuickEmojiBar";
 import EditableInquiryMessage from "./EditableInquiryMessage";
+import ProposalNumberLabel from "./ProposalNumberLabel";
 
 const MAX_PHOTOS_PER_MESSAGE = 5;
 const MAX_PHOTO_SIZE_MB = 10;
@@ -31,13 +32,19 @@ function shouldShowTimestamp(messages, index) {
 /** Inline chat on the coordinator proposal page (messages with the vendor). */
 export default function CoordinatorProposalChat({
   inquiryId,
+  proposalNumber,
   vendorName,
   vendorId,
   vendorAvatar: vendorAvatarProp,
   initialMessage,
   submittedAt,
   active = true,
+  /** coordinator = event organizer sent messages; vendor = vendor sent messages */
+  perspective = "coordinator",
+  otherPartyName: otherPartyNameProp,
+  otherPartyInitial: otherPartyInitialProp,
 }) {
+  const ownSenderType = perspective === "vendor" ? "vendor" : "customer";
   const vendorAvatar = useVendorProfileImage(vendorId, vendorAvatarProp);
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
@@ -48,6 +55,8 @@ export default function CoordinatorProposalChat({
   const [photos, setPhotos] = useState([]);
   const [preparingPhotos, setPreparingPhotos] = useState(false);
   const [panelHeight, setPanelHeight] = useState(null);
+  /** Hide message list until we've snapped to the bottom (avoids flash at top). */
+  const [listAnchored, setListAnchored] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   /** When set, the bottom composer saves an edit instead of sending a new message. */
   const [editingMessage, setEditingMessage] = useState(null);
@@ -59,8 +68,9 @@ export default function CoordinatorProposalChat({
   const photoInputRef = useRef(null);
   const pollRef = useRef(null);
 
-  const otherPartyName = vendorName ?? "Vendor";
-  const otherPartyInitial = otherPartyName.charAt(0).toUpperCase();
+  const otherPartyName = otherPartyNameProp ?? vendorName ?? (perspective === "vendor" ? "Coordinator" : "Vendor");
+  const otherPartyInitial =
+    otherPartyInitialProp ?? otherPartyName.charAt(0).toUpperCase();
   const hasDraft = editingMessage ? body.trim() !== "" : body.trim() !== "" || photos.length > 0;
   const composerBusy = sending || preparingPhotos || savingEdit;
 
@@ -68,6 +78,17 @@ export default function CoordinatorProposalChat({
     const el = listRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
+  }, []);
+
+  const measurePanelHeight = useCallback(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const navEl = document.querySelector("[data-bottom-nav]");
+    const navVisible = navEl && getComputedStyle(navEl).display !== "none";
+    const navHeight = navVisible ? navEl.getBoundingClientRect().height : 0;
+    const top = el.getBoundingClientRect().top;
+    const next = Math.max(300, Math.floor(window.innerHeight - top - navHeight - 12));
+    setPanelHeight(next);
   }, []);
 
   const fetchMessages = useCallback(async () => {
@@ -87,43 +108,52 @@ export default function CoordinatorProposalChat({
 
   useEffect(() => {
     if (!inquiryId || !user) return;
-    if (!active) return;
-
-    const isFirstLoad = messages.length === 0;
-    if (isFirstLoad) setLoading(true);
-
+    setLoading(true);
     fetchMessages().finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load thread when inquiry changes
+  }, [inquiryId, user, fetchMessages]);
 
+  useEffect(() => {
+    if (!inquiryId || !user || !active) return;
     pollRef.current = setInterval(() => fetchMessages(), 4000);
     return () => clearInterval(pollRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only refetch when tab opens or inquiry changes
   }, [active, inquiryId, user, fetchMessages]);
 
-  // Snap to latest messages before paint when opening the tab (no animated scroll).
+  useEffect(() => {
+    if (!active) setListAnchored(false);
+  }, [active]);
+
+  // Measure height + snap to bottom before showing the list (no visible scroll jump).
   useLayoutEffect(() => {
     if (!active || loading) return;
-    snapListToBottom();
-  }, [active, loading, panelHeight, snapListToBottom]);
+
+    setListAnchored(false);
+    let cancelled = false;
+
+    const anchor = () => {
+      if (cancelled) return;
+      measurePanelHeight();
+      snapListToBottom();
+    };
+
+    anchor();
+    const raf = requestAnimationFrame(() => {
+      anchor();
+      if (!cancelled) setListAnchored(true);
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [active, loading, inquiryId, measurePanelHeight, snapListToBottom]);
 
   useEffect(() => {
     if (!active) return;
-    const measure = () => {
-      const el = rootRef.current;
-      if (!el) return;
-      const navEl = document.querySelector("[data-bottom-nav]");
-      const navVisible = navEl && getComputedStyle(navEl).display !== "none";
-      const navHeight = navVisible ? navEl.getBoundingClientRect().height : 0;
-      const top = el.getBoundingClientRect().top;
-      setPanelHeight(Math.max(300, Math.floor(window.innerHeight - top - navHeight - 12)));
-    };
-    measure();
-    const t = window.setTimeout(measure, 80);
-    window.addEventListener("resize", measure);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener("resize", measure);
-    };
-  }, [active]);
+    measurePanelHeight();
+    window.addEventListener("resize", measurePanelHeight);
+    return () => window.removeEventListener("resize", measurePanelHeight);
+  }, [active, measurePanelHeight]);
 
   function handleBodyChange(e) {
     setBody(e.target.value);
@@ -155,7 +185,7 @@ export default function CoordinatorProposalChat({
   function beginEditingMessage(msg) {
     if (!msg.body?.trim() || String(msg.id).startsWith("optimistic-")) return;
     const ownsMessage =
-      msg.senderType === "customer" ||
+      msg.senderType === ownSenderType ||
       (msg.senderId != null && user?.id != null && String(msg.senderId) === String(user.id));
     if (!ownsMessage) return;
     setEditingMessage({ id: msg.id, originalBody: msg.body });
@@ -266,7 +296,7 @@ export default function CoordinatorProposalChat({
       id: `optimistic-${Date.now()}`,
       body: text,
       images: attached.map((p) => ({ id: p.id, url: p.previewUrl })),
-      senderType: "customer",
+      senderType: ownSenderType,
       senderId: user?.id,
       senderName: user?.name,
       createdAt: new Date().toISOString(),
@@ -308,15 +338,27 @@ export default function CoordinatorProposalChat({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">Chat with vendor</p>
+          <p className="text-[10px] font-bold text-[var(--gray-400)] uppercase tracking-widest">
+            {perspective === "vendor" ? "Chat with coordinator" : "Chat with vendor"}
+          </p>
           <p className="text-sm font-semibold text-[var(--gray-900)] truncate">{otherPartyName}</p>
+          <ProposalNumberLabel number={proposalNumber} className="mt-0.5" />
         </div>
       </div>
 
       <div
         ref={listRef}
-        className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-0.5 min-h-0 bg-[var(--gray-50)]/60 overscroll-contain"
+        className="relative flex-1 overflow-y-auto overflow-x-hidden min-h-0 bg-[var(--gray-50)]/60 overscroll-contain"
+        aria-busy={active && (!loading && !listAnchored)}
       >
+        {active && !loading && !listAnchored && (
+          <div className="absolute inset-0 z-[1] flex items-center justify-center bg-[var(--gray-50)]/80 pointer-events-none">
+            <div className="w-7 h-7 border-2 border-[var(--gray-400)] border-t-transparent rounded-full animate-spin" />
+          </div>
+        )}
+        <div
+          className={`px-4 py-4 space-y-0.5 ${active && !loading && !listAnchored ? "invisible" : ""}`}
+        >
         {loading ? (
           <div className="flex justify-center py-16">
             <div className="w-7 h-7 border-2 border-[var(--gray-400)] border-t-transparent rounded-full animate-spin" />
@@ -354,7 +396,7 @@ export default function CoordinatorProposalChat({
             )}
 
             {messages.map((msg, i) => {
-              const isOwn = msg.senderType === "customer";
+              const isOwn = msg.senderType === ownSenderType;
               const showTime = shouldShowTimestamp(messages, i);
 
               return (
@@ -371,7 +413,7 @@ export default function CoordinatorProposalChat({
                     isOwn={isOwn}
                     canEdit={
                       isOwn &&
-                      (msg.senderType === "customer" ||
+                      (msg.senderType === ownSenderType ||
                         (msg.senderId != null && user?.id != null && String(msg.senderId) === String(user.id)))
                     }
                     isEditing={editingMessage != null && String(editingMessage.id) === String(msg.id)}
@@ -385,6 +427,7 @@ export default function CoordinatorProposalChat({
             <div ref={bottomRef} aria-hidden className="h-px shrink-0" />
           </>
         )}
+        </div>
       </div>
 
       {error && (
@@ -424,31 +467,35 @@ export default function CoordinatorProposalChat({
         )}
         <QuickEmojiBar onPick={handleEmojiPick} disabled={composerBusy} />
         <form onSubmit={handleSend} className="px-3 py-2.5 pt-0 flex items-end gap-2">
-          <input
-            ref={photoInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={handlePhotosPicked}
-          />
-          <button
-            type="button"
-            onClick={() => photoInputRef.current?.click()}
-            disabled={composerBusy || editingMessage || photos.length >= MAX_PHOTOS_PER_MESSAGE}
-            aria-label="Attach photos"
-            className="tap-scale flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-[var(--gray-500)] hover:bg-[var(--gray-50)] border border-[var(--gray-100)] transition-all disabled:opacity-30"
-          >
-            {preparingPhotos ? (
-              <div className="w-4 h-4 border-2 border-[var(--gray-400)] border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
-              </svg>
-            )}
-          </button>
+          {perspective !== "vendor" && (
+            <>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handlePhotosPicked}
+              />
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={composerBusy || editingMessage || photos.length >= MAX_PHOTOS_PER_MESSAGE}
+                aria-label="Attach photos"
+                className="tap-scale flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center text-[var(--gray-500)] hover:bg-[var(--gray-50)] border border-[var(--gray-100)] transition-all disabled:opacity-30"
+              >
+                {preparingPhotos ? (
+                  <div className="w-4 h-4 border-2 border-[var(--gray-400)] border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                )}
+              </button>
+            </>
+          )}
           <textarea
             ref={textareaRef}
             rows={1}

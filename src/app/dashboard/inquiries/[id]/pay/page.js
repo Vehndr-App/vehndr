@@ -233,7 +233,7 @@ function VendorPayInner() {
       <div className="bg-white border-b border-[var(--gray-100)]">
         <div className="max-w-lg mx-auto px-4 sm:px-6 py-5">
           <Link
-            href={`/dashboard/inquiries/${id}`}
+            href={`/dashboard/inquiries?p=${id}`}
             className="text-sm text-[var(--gray-500)] hover:text-[var(--gray-700)] flex items-center gap-1 mb-3"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -251,7 +251,7 @@ function VendorPayInner() {
       <div className="max-w-lg mx-auto px-4 sm:px-6 py-6 space-y-4">
         {confirmed ? (
           <div className="bg-white rounded-2xl border border-[var(--gray-100)] overflow-hidden">
-            <ConfirmationScreen inquiry={inquiry} onBack={() => router.push(`/dashboard/inquiries/${id}`)} />
+            <ConfirmationScreen inquiry={inquiry} onBack={() => router.push(`/dashboard/inquiries?p=${id}`)} />
           </div>
         ) : (
           <>

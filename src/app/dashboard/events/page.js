@@ -129,7 +129,7 @@ function VendorEventsInner() {
             return (
               <Link
                 key={inq.id}
-                href={`/dashboard/inquiries/${inq.id}`}
+                href={`/dashboard/inquiries?p=${inq.id}`}
                 className="block bg-white rounded-2xl p-5 transition-all hover:shadow-md"
                 style={{ boxShadow: "var(--shadow-card)" }}
               >

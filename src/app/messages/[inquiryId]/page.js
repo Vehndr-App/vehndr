@@ -1949,7 +1949,7 @@ export default function InquiryThreadPage() {
               )}
               {inquiry && (
                 <Link
-                  href={`/dashboard/inquiries/${inquiryId}`}
+                  href={`/dashboard/inquiries?p=${inquiryId}`}
                   className="flex-shrink-0 px-3 py-1.5 rounded-xl border border-[var(--gray-200)] text-xs font-semibold text-[var(--gray-600)] hover:bg-[var(--gray-50)] hover:border-[var(--violet-200)] hover:text-[var(--violet-600)] transition-all"
                 >
                   View Inquiry
@@ -2328,7 +2328,7 @@ export default function InquiryThreadPage() {
               Chat
             </button>
             <Link
-              href={`/dashboard/inquiries/${inquiryId}`}
+              href={`/dashboard/inquiries?p=${inquiryId}`}
               className="tap-scale-sm flex-1 flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold text-[var(--gray-500)] hover:bg-[var(--gray-100)] transition-all duration-150"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
