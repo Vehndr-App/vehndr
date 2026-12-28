@@ -130,16 +130,40 @@ function combineDateTime(day, time) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-function vendorOpportunityStatusMessage(event) {
-  if (!event || event.visibleInVendorOpportunities) return null;
-  const labels = {
-    accepting_vendors_off: "Turn on “Accept vendor applications”.",
-    event_ended: "The event end date/time is in the past — set a future end date.",
-    application_deadline_passed: "The vendor application deadline has passed — clear it or pick a future date.",
-  };
-  const blockers = event.vendorOpportunityBlockers || [];
-  const tips = blockers.map((key) => labels[key]).filter(Boolean);
-  return tips.length ? tips.join(" ") : "This event is not eligible for Vendor Opportunities yet.";
+function startOfLocalDay(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+/** Live hint from the form — not the last server snapshot (avoids scary false warnings). */
+function vendorOpportunityHint(form, canAcceptVendors) {
+  if (!canAcceptVendors) return null;
+
+  const accepting = form.acceptingVendors || (!form.isPublic && form.listForVendors);
+  const tips = [];
+  if (!accepting) {
+    tips.push("Turn on “Accept vendor applications” (private events also need this).");
+  }
+
+  const endIso = combineDateTime(form.endDay || form.startDay, form.endTime || form.startTime);
+  if (endIso) {
+    const endAt = new Date(endIso);
+    if (!Number.isNaN(endAt.getTime()) && endAt < startOfLocalDay(new Date())) {
+      tips.push("The event end date is in the past — set a future end date and save.");
+    }
+  } else if (form.startDay) {
+    tips.push("Add an end date and time for the event.");
+  }
+
+  if (form.vendorApplicationDeadline) {
+    const deadline = new Date(`${form.vendorApplicationDeadline}T12:00:00`);
+    if (!Number.isNaN(deadline.getTime()) && deadline < startOfLocalDay(new Date())) {
+      tips.push("The vendor application deadline has passed — clear it or pick a future date.");
+    }
+  }
+
+  return tips.length ? tips.join(" ") : null;
 }
 
 function loadTimeOptions(current) {
@@ -273,6 +297,15 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
     if (!form.name.trim() || !form.startDay || !form.startTime) {
       setError("Please add an event title, start date, and start time.");
       return;
+    }
+    if (form.vendorApplicationDeadline) {
+      const deadline = new Date(`${form.vendorApplicationDeadline}T12:00:00`);
+      if (!Number.isNaN(deadline.getTime()) && deadline < startOfLocalDay(new Date())) {
+        setError(
+          "The vendor application deadline is in the past, so vendors won’t see this event. Clear that date or choose a future day."
+        );
+        return;
+      }
     }
 
     setSaving(true);
@@ -734,10 +767,16 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
 
               {vendorOpen ? (
                 <div className="mt-4 border-t border-black/5 pt-4">
-                  {isEdit && vendorOpportunityStatusMessage(initialEvent) ? (
+                  {vendorOpportunityHint(form, canAcceptVendors) ? (
                     <p className="mb-4 rounded-[14px] border border-amber-200/80 bg-amber-50/90 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950">
                       <span className="font-semibold">Not on Vendor Opportunities yet: </span>
-                      {vendorOpportunityStatusMessage(initialEvent)}
+                      {vendorOpportunityHint(form, canAcceptVendors)}
+                    </p>
+                  ) : canAcceptVendors &&
+                    (form.acceptingVendors || (!form.isPublic && form.listForVendors)) ? (
+                    <p className="mb-4 rounded-[14px] border border-emerald-200/80 bg-emerald-50/90 px-3.5 py-2.5 text-xs text-emerald-950">
+                      After you save, vendors will see this on <strong>Vendor Opportunities</strong> (not the public
+                      Events page if it is private).
                     </p>
                   ) : null}
                   <label className="flex cursor-pointer items-center justify-between gap-3">
@@ -905,7 +944,9 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <FieldLabel>Application deadline</FieldLabel>
+                      <FieldLabel hint="Optional. Past dates hide the event from Vendor Opportunities.">
+                        Application deadline
+                      </FieldLabel>
                       <input
                         type="date"
                         value={form.vendorApplicationDeadline}

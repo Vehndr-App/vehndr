@@ -119,7 +119,7 @@ function VendorOpportunitiesInner() {
                 <p className="mt-1 text-xs text-[var(--gray-500)]">
                   {search.trim() || location.trim()
                     ? "Try clearing the search boxes above."
-                    : "Events need “Accept vendor applications” and “Show in Vendor Opportunities” (for private events), plus a future end date."}
+                    : "Events need vendor applications turned on, a future end date, and no past application deadline."}
                 </p>
               </div>
             ) : (
