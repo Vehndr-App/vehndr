@@ -41,7 +41,7 @@ const NAV_GROUPS = [
   {
     label: "Proposals",
     items: [
-      { href: "/coordinator-dashboard", label: "My Events", icon: EventsIcon },
+      { href: "/events", label: "My Events", icon: EventsIcon },
       { href: "/buyer-dashboard", label: "Proposals", icon: ProposalsIcon },
       { href: "/dashboard/social", label: "Social Planner", icon: SocialIcon },
     ],

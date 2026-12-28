@@ -275,7 +275,10 @@ export default function InviteVendorsPage() {
       <div className="flex items-center gap-2 text-sm text-[var(--gray-400)]">
         <Link href="/buyer-dashboard/events" className="hover:text-[var(--violet-600)]">Events</Link>
         <span>/</span>
-        <Link href={`/buyer-dashboard/events/${eventId}`} className="hover:text-[var(--violet-600)] truncate max-w-[140px]">
+        <Link
+          href={`/events/${eventId}?returnTo=${encodeURIComponent(`/buyer-dashboard/events/${eventId}/invite`)}`}
+          className="hover:text-[var(--gray-800)] truncate max-w-[140px]"
+        >
           {event.name}
         </Link>
         <span>/</span>
@@ -539,7 +542,7 @@ export default function InviteVendorsPage() {
             )}
           </div>
           <Link
-            href={`/buyer-dashboard/events/${eventId}`}
+            href={`/events/${eventId}?returnTo=${encodeURIComponent("/buyer-dashboard/events")}`}
             className="btn btn-outline px-4 hidden sm:inline-flex"
           >
             Cancel

@@ -1,44 +1,119 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useMemo, useCallback, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ProposalDetailView } from "../../components/proposals/ProposalDetailView";
 import Link from "next/link";
 import { useAuth } from "../../contexts/AuthContext";
 import VendorAvatar from "../../components/VendorAvatar";
 import { listInquiries, deleteInquiry } from "../../services/inquiries";
 import { marketplaceChargeTotalCents } from "../../utils/marketplacePricing";
 import { vendorTaxOptions } from "../../utils/salesTaxRates";
+import ClayHomeChrome from "../../components/ClayHomeChrome";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const STATUS_META = {
-  submitted:      { label: "Sent",      color: "amber",  dot: "bg-[var(--amber-500)]"  },
-  viewed:         { label: "Viewed",    color: "blue",   dot: "bg-[var(--info)]"        },
-  discussed:      { label: "Active",    color: "violet", dot: "bg-[var(--violet-500)]"  },
-  actions_needed: { label: "Offer",     color: "coral",  dot: "bg-[var(--coral-500)]"   },
-  offer_updated:  { label: "Revised",   color: "coral",  dot: "bg-[var(--coral-500)]"   },
-  scheduled:      { label: "Booked",    color: "mint",   dot: "bg-[var(--mint-500)]"    },
-  completed:      { label: "Completed", color: "mint",   dot: "bg-[var(--mint-500)]"    },
-  expired:        { label: "Expired",   color: "gray",   dot: "bg-[var(--gray-300)]"    },
+  submitted:      { label: "Sent" },
+  viewed:         { label: "Viewed" },
+  discussed:      { label: "Active" },
+  actions_needed: { label: "Offer" },
+  offer_updated:  { label: "Revised" },
+  scheduled:      { label: "Booked" },
+  completed:      { label: "Completed" },
+  expired:        { label: "Expired" },
 };
 
-const BADGE_STYLES = {
-  amber:  "bg-[var(--amber-50)]  text-[var(--amber-700)]",
-  blue:   "bg-[var(--info-50)]   text-[var(--info)]",
-  violet: "bg-[var(--violet-50)] text-[var(--violet-700)]",
-  coral:  "bg-[var(--coral-50)]  text-[var(--coral-600)]",
-  mint:   "bg-[var(--mint-50)]   text-[var(--mint-700)]",
-  gray:   "bg-[var(--gray-100)]  text-[var(--gray-500)]",
-};
+function statusPresentation(inquiry) {
+  const offer = inquiry.activeOffer;
+  const hasOffer = offer?.status === "pending";
+  const isBooked = offer?.status === "accepted" || inquiry.status === "scheduled";
+  const needsAction = inquiry.status === "actions_needed";
+  const meta = STATUS_META[inquiry.status] ?? { label: inquiry.status };
+  let label = meta.label;
+  if (hasOffer) label = "Offer";
+  if (isBooked) label = "Booked";
+  const emphasis = needsAction || hasOffer;
+  return { label, emphasis, needsAction };
+}
 
-const ACCENT_BAR = {
-  amber:  "bg-[var(--amber-400)]",
-  blue:   "bg-[var(--info)]",
-  violet: "bg-[var(--violet-500)]",
-  coral:  "bg-[var(--coral-500)]",
-  mint:   "bg-[var(--mint-500)]",
-  gray:   "bg-[var(--gray-200)]",
-};
+function dealDirection(inquiry) {
+  const offer = inquiry.activeOffer;
+  const coord = inquiry.coordinatorType;
+  const pType = offer?.proposalType;
+  if (coord === "no_fees") return "no_fee";
+  if (coord === "charges_fees" || pType === "product") return "vendor_pays_you";
+  if (coord === "hiring_vendor" || pType === "cash") return "you_pay_vendor";
+  if (pType === "both") return "you_pay_vendor";
+  return "you_pay_vendor";
+}
+
+function remainingOwedCents(offer, booking) {
+  if (!offer) return 0;
+  if ((offer.remainingBalanceCents ?? 0) > 0) return offer.remainingBalanceCents;
+  if (booking?.securedWithoutDeposit) return offer.totalPriceCents ?? 0;
+  return Math.max((offer.totalPriceCents ?? 0) - (offer.depositCents ?? 0), 0);
+}
+
+/** High-level payment label for booked proposals (coordinator view). */
+function paymentPresentation(inquiry) {
+  const offer = inquiry.activeOffer;
+  const booking = inquiry.marketplaceBooking;
+  const status = inquiry.status;
+  const isCancelled = booking?.status === "cancelled" || status === "cancelled";
+  if (isCancelled) return null;
+
+  const isBooked =
+    status === "scheduled" || status === "completed" || offer?.status === "accepted";
+  if (!isBooked) return null;
+
+  const direction = dealDirection(inquiry);
+
+  if (direction === "no_fee") {
+    return { label: "No fee — nothing to pay on Vehndr", variant: "settled" };
+  }
+
+  const payStatus = booking?.paymentStatus ?? offer?.paymentStatus;
+  const remaining = remainingOwedCents(offer, booking);
+  const vendorPays = direction === "vendor_pays_you";
+
+  if (payStatus === "fully_paid") {
+    return {
+      label: vendorPays ? "Vendor paid you in full" : "You paid vendor in full",
+      variant: "settled",
+    };
+  }
+
+  if (!payStatus || payStatus === "pending" || payStatus === "none") {
+    return {
+      label: vendorPays ? "Vendor owes you — payment pending" : "You owe vendor — payment due",
+      variant: vendorPays ? "waiting" : "due",
+    };
+  }
+
+  if (payStatus === "deposit_paid") {
+    if (remaining > 0) {
+      return {
+        label: vendorPays ? "Vendor owes you — balance left" : "You owe vendor — balance left",
+        detail: formatPrice(remaining),
+        variant: "due",
+      };
+    }
+    return {
+      label: vendorPays ? "Partial payment from vendor" : "Deposit paid to vendor",
+      variant: "partial",
+    };
+  }
+
+  if (!booking && direction !== "no_fee") {
+    return {
+      label: vendorPays ? "Vendor owes you — payment pending" : "You owe vendor — payment due",
+      variant: vendorPays ? "waiting" : "due",
+    };
+  }
+
+  return null;
+}
 
 const TABS = [
   { id: "all",    label: "All"    },
@@ -49,7 +124,6 @@ const TABS = [
 const SENT_STATUSES   = new Set(["submitted", "viewed"]);
 const BOOKED_STATUSES = new Set(["scheduled"]);
 
-const PAGE_SIZE = 6;
 
 function matchTab(inq, tab) {
   const s = inq.status;
@@ -89,8 +163,7 @@ function greeting() {
 function SkeletonCard() {
   return (
     <div className="clay-card bg-white overflow-hidden">
-      <div className="h-[3px] bg-[var(--gray-100)]" />
-      <div className="p-4">
+      <div className="p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[10px] bg-[var(--gray-100)] animate-pulse flex-shrink-0" />
           <div className="flex-1 min-w-0 space-y-2">
@@ -111,15 +184,19 @@ function SkeletonCard() {
 // ─── Proposal Card ────────────────────────────────────────────────────────────
 
 function ProposalCard({ inquiry, onDelete }) {
-  const meta        = STATUS_META[inquiry.status] ?? { label: inquiry.status, color: "gray", dot: "bg-[var(--gray-300)]" };
   const offer       = inquiry.activeOffer;
   const hasOffer    = offer?.status === "pending";
   const isBooked    = offer?.status === "accepted" || inquiry.status === "scheduled";
-  const needsAction = inquiry.status === "actions_needed";
-  const isPaid      = offer?.paymentStatus === "deposit_paid" || offer?.paymentStatus === "fully_paid";
+  const { label: statusLabel, emphasis, needsAction } = statusPresentation(inquiry);
+  const payment = paymentPresentation(inquiry);
+  const booking = inquiry.marketplaceBooking;
+  const isPaid =
+    booking?.paymentStatus === "deposit_paid" ||
+    booking?.paymentStatus === "fully_paid" ||
+    offer?.paymentStatus === "deposit_paid" ||
+    offer?.paymentStatus === "fully_paid";
 
   const tip   = displayTipCents(inquiry);
-  const color = hasOffer ? "coral" : isBooked ? "mint" : meta.color;
   const price = (hasOffer || isBooked) && offer?.totalPriceCents
     ? formatPrice(
         offer.proposalType === "cash"
@@ -136,40 +213,65 @@ function ProposalCard({ inquiry, onDelete }) {
       <Link
         href={`/buyer-dashboard/proposals/${inquiry.id}`}
         className={`clay-card block bg-white overflow-hidden active:scale-[0.985] transition-transform duration-100 ${
-          needsAction ? "ring-1 ring-[var(--coral-200)]" : ""
+          emphasis ? "ring-1 ring-[var(--gray-900)]/10" : ""
         }`}
       >
-        <div className={`h-[3px] w-full ${ACCENT_BAR[color]}`} />
-        <div className="p-4">
-          {/* Top row: avatar + name + badge */}
+        <div className="p-4 sm:p-5">
           <div className="flex items-center gap-3">
-            <VendorAvatar vendor={inquiry.vendor} className="w-10 h-10 text-sm" />
+            <VendorAvatar vendor={inquiry.vendor} className="w-11 h-11 text-sm flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-bold text-[var(--gray-900)] leading-tight truncate">
+              <p className="text-[15px] font-semibold text-[var(--gray-900)] leading-tight truncate">
                 {inquiry.vendor?.name ?? "Vendor"}
               </p>
-              <p className="text-xs text-[var(--gray-400)] mt-0.5 truncate">
+              <p className="text-xs text-[var(--gray-500)] mt-0.5 truncate">
                 {inquiry.event?.name ?? "No event linked"}
               </p>
+              {payment && (
+                <p
+                  className={`text-[11px] font-medium mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 ${
+                    payment.variant === "due"
+                      ? "text-[var(--gray-900)]"
+                      : payment.variant === "settled"
+                        ? "text-[var(--gray-500)]"
+                        : "text-[var(--gray-600)]"
+                  }`}
+                >
+                  {payment.variant === "due" && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--gray-900)] flex-shrink-0" aria-hidden />
+                  )}
+                  <span>{payment.label}</span>
+                  {payment.detail && (
+                    <span className="tabular-nums font-semibold">{payment.detail}</span>
+                  )}
+                </p>
+              )}
             </div>
-            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full flex-shrink-0 ${BADGE_STYLES[color]}`}>
-              <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${meta.dot}`} />
-              {meta.label}
+            <span
+              className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full flex-shrink-0 border ${
+                emphasis
+                  ? "bg-[var(--gray-900)] text-white border-[var(--gray-900)]"
+                  : "bg-white/90 text-[var(--gray-600)] border-[var(--gray-200)]"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                  emphasis ? "bg-white/90" : "bg-[var(--gray-400)]"
+                }`}
+              />
+              {statusLabel}
             </span>
           </div>
 
-          {/* Bottom row: date left, price/action right — stacks if needed */}
-          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-3 pt-2.5 border-t border-[var(--gray-50)]">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mt-4 pt-3 border-t border-[var(--gray-100)]">
             <span className="text-[11px] text-[var(--gray-400)] tabular-nums">{formatDate(inquiry.createdAt)}</span>
             <div className="flex items-center gap-2 flex-wrap justify-end">
               {needsAction && (
-                <span className="flex items-center gap-1 text-[11px] font-semibold text-[var(--coral-600)]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--coral-500)] animate-pulse inline-block" />
-                  Action needed
+                <span className="text-[11px] font-medium text-[var(--gray-600)]">
+                  Review offer
                 </span>
               )}
               {price && (
-                <span className={`text-[13px] font-bold ${needsAction ? "text-[var(--coral-600)]" : "text-[var(--gray-800)]"}`}>
+                <span className="text-[13px] font-semibold text-[var(--gray-900)] tabular-nums">
                   {price}
                 </span>
               )}
@@ -193,11 +295,180 @@ function ProposalCard({ inquiry, onDelete }) {
   );
 }
 
+function formatRelativeTime(dateStr) {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now - date;
+  const mins = Math.floor(diffMs / 60000);
+  const hours = Math.floor(diffMs / 3600000);
+  const days = Math.floor(diffMs / 86400000);
+  if (mins < 1) return "Now";
+  if (mins < 60) return `${mins}m`;
+  if (hours < 24) return `${hours}h`;
+  if (days < 7) return `${days}d`;
+  if (days < 45) return `${Math.floor(days / 7)}w`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo`;
+  return `${Math.floor(months / 12)}y`;
+}
+
+function parseEventInstant(raw) {
+  if (raw == null || raw === "") return null;
+  const s = String(raw);
+  try {
+    const d = new Date(s.includes("T") ? s : `${s}T00:00:00`);
+    return Number.isNaN(d.getTime()) ? null : d;
+  } catch {
+    return null;
+  }
+}
+
+function eventRawHasTime(raw) {
+  if (!raw) return false;
+  const s = String(raw);
+  if (!s.includes("T")) return false;
+  const m = s.match(/T(\d{2}):(\d{2})/);
+  if (!m) return false;
+  return m[1] !== "00" || m[2] !== "00";
+}
+
+/** Date + time line for inbox event chips (matches stored event start/end datetimes). */
+function formatEventScheduleLine(startRaw, endRaw) {
+  const start = parseEventInstant(startRaw);
+  if (!start) return null;
+  const end = endRaw ? parseEventInstant(endRaw) : null;
+
+  const fmtDate = (d, withWeekday) =>
+    d.toLocaleDateString("en-US", {
+      ...(withWeekday ? { weekday: "short" } : {}),
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+
+  const fmtTime = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+  const sameDay =
+    !end || !endRaw || String(endRaw) === String(startRaw) || start.toDateString() === end.toDateString();
+
+  const datePart = sameDay ? fmtDate(start, true) : `${fmtDate(start, true)} – ${fmtDate(end, false)}`;
+
+  const startHasTime = eventRawHasTime(startRaw);
+  const endHasTime = eventRawHasTime(endRaw);
+
+  let timePart = null;
+  if (sameDay && startHasTime) {
+    timePart = endHasTime && end ? `${fmtTime(start)} – ${fmtTime(end)}` : fmtTime(start);
+  } else if (!sameDay && (startHasTime || endHasTime)) {
+    const bits = [];
+    if (startHasTime) bits.push(`from ${fmtTime(start)}`);
+    if (endHasTime && end) bits.push(`to ${fmtTime(end)}`);
+    if (bits.length) timePart = bits.join(" ");
+  }
+
+  return timePart ? `${datePart} · ${timePart}` : datePart;
+}
+
+function formatEventChipParts(event) {
+  if (!event?.name) return null;
+  const schedule = formatEventScheduleLine(
+    event.startDate || event.start_date,
+    event.endDate || event.end_date
+  );
+  return { name: event.name, schedule };
+}
+
+function PaymentStatusLine({ payment }) {
+  if (!payment) return null;
+  return (
+    <p
+      className={`text-[11px] font-medium mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 ${
+        payment.variant === "due"
+          ? "text-[var(--gray-900)]"
+          : payment.variant === "settled"
+            ? "text-[var(--gray-500)]"
+            : "text-[var(--gray-600)]"
+      }`}
+    >
+      {payment.variant === "due" && (
+        <span className="w-1.5 h-1.5 rounded-full bg-[var(--gray-900)] flex-shrink-0" aria-hidden />
+      )}
+      <span>{payment.label}</span>
+      {payment.detail && <span className="tabular-nums font-semibold">{payment.detail}</span>}
+    </p>
+  );
+}
+
+function ProposalInboxRow({ inquiry, selected, onSelect }) {
+  const { label: statusLabel, emphasis, needsAction } = statusPresentation(inquiry);
+  const payment = paymentPresentation(inquiry);
+  const preview =
+    inquiry.lastMessagePreview ||
+    (needsAction ? "Offer waiting for your review" : "Proposal sent — open to view details");
+  const activityAt = inquiry.lastActivityAt || inquiry.createdAt;
+  const eventChip = formatEventChipParts(inquiry.event);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(inquiry.id)}
+      className={`w-full text-left px-3 py-3 rounded-2xl transition-colors border ${
+        selected
+          ? "bg-white border-[var(--gray-200)] shadow-sm"
+          : "bg-transparent border-transparent hover:bg-white/70"
+      }`}
+    >
+      <div className="flex gap-3 items-start">
+        <VendorAvatar vendor={inquiry.vendor} className="w-11 h-11 text-sm flex-shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-sm font-bold text-[var(--gray-900)] truncate min-w-0">{inquiry.vendor?.name ?? "Vendor"}</p>
+            <span
+              className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 border ${
+                emphasis
+                  ? "bg-[var(--gray-900)] text-white border-[var(--gray-900)]"
+                  : "bg-white/90 text-[var(--gray-600)] border-[var(--gray-200)]"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                  emphasis ? "bg-white/90" : "bg-[var(--gray-400)]"
+                }`}
+                aria-hidden
+              />
+              {statusLabel}
+            </span>
+          </div>
+          <span className="text-[11px] text-[var(--gray-400)] tabular-nums block mt-0.5">
+            {formatRelativeTime(activityAt)}
+          </span>
+          <p className="text-xs text-[var(--gray-500)] mt-1 line-clamp-2 leading-snug">{preview}</p>
+          <PaymentStatusLine payment={payment} />
+          {eventChip && (
+            <div className="mt-2 flex max-w-full gap-1.5 rounded-2xl border border-[var(--gray-200)] bg-[var(--gray-50)] px-2.5 py-1.5">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="flex-shrink-0 mt-0.5 opacity-60" aria-hidden>
+                <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold text-[var(--gray-700)] truncate">{eventChip.name}</p>
+                {eventChip.schedule && (
+                  <p className="text-[10px] text-[var(--gray-500)] mt-0.5 leading-snug">{eventChip.schedule}</p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+}
+
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyState({ tab }) {
   const copy = {
-    all:    { h: "No proposals yet",    s: "When you submit proposals to vendors, they'll appear here." },
+    all:    { h: "No proposals yet",    s: "Book a vendor from Explore — your proposals will show up here." },
     sent:   { h: "No sent proposals",   s: "Proposals waiting for a vendor response will show up here." },
     booked: { h: "Nothing booked yet",  s: "Confirmed bookings will appear here." },
   };
@@ -206,7 +477,7 @@ function EmptyState({ tab }) {
     <div className="clay-card bg-white flex flex-col items-center justify-center py-12 px-6 text-center">
       <div
         className="clay-chip w-16 h-16 rounded-[22px] mb-4 flex items-center justify-center text-[1.75rem]"
-        style={{ background: "linear-gradient(165deg, #ffffff 0%, var(--violet-100) 100%)" }}
+        style={{ background: "linear-gradient(165deg, #ffffff 0%, #f0f4ff 100%)" }}
         aria-hidden="true"
       >
         📝
@@ -214,8 +485,11 @@ function EmptyState({ tab }) {
       <h3 className="text-[15px] font-semibold text-[var(--gray-900)] mb-1">{h}</h3>
       <p className="text-[13px] text-[var(--gray-400)] leading-relaxed max-w-xs mb-5">{s}</p>
       {tab === "all" && (
-        <Link href="/vendors" className="clay-btn inline-flex items-center h-10 px-5 rounded-full text-[13px] font-semibold text-[var(--gray-800)]">
-          <span className="relative z-[1]">Browse vendors</span>
+        <Link
+          href="/"
+          className="inline-flex items-center h-10 px-5 rounded-full bg-[var(--gray-900)] text-[13px] font-semibold text-white"
+        >
+          Explore vendors
         </Link>
       )}
     </div>
@@ -224,17 +498,43 @@ function EmptyState({ tab }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function BuyerDashboardHome() {
+/** List + detail side by side (tablet landscape / desktop). */
+const INBOX_SPLIT_MEDIA = "(min-width: 1024px)";
+
+function useInboxSplitLayout() {
+  const [split, setSplit] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia(INBOX_SPLIT_MEDIA);
+    const sync = () => setSplit(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  return split;
+}
+
+function inquiryIdMatches(a, b) {
+  if (a == null || b == null) return false;
+  return String(a) === String(b);
+}
+
+function BuyerDashboardInbox() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedId = searchParams.get("p");
+  const detailView = searchParams.get("view") === "chat" ? "chat" : "proposal";
+  const splitLayout = useInboxSplitLayout();
+
   const { user, loading: authLoading } = useAuth();
-  const [inquiries, setInquiries]   = useState([]);
-  const [loading, setLoading]       = useState(true);
-  const [activeTab, setActiveTab]   = useState("all");
-  const [page, setPage]             = useState(1);
+  const [inquiries, setInquiries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("all");
+  const [search, setSearch] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleting, setDeleting]     = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
-  const cardListRef = useRef(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -250,8 +550,17 @@ export default function BuyerDashboardHome() {
     [inquiries, activeTab]
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paginated  = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return filtered;
+    return filtered.filter((i) => {
+      const hay = [i.vendor?.name, i.event?.name, i.lastMessagePreview]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [filtered, search]);
 
   const tabCounts = useMemo(() => {
     const c = {};
@@ -261,14 +570,40 @@ export default function BuyerDashboardHome() {
     return c;
   }, [inquiries]);
 
+  const selectProposal = useCallback(
+    (id) => {
+      if (!id) {
+        router.replace("/buyer-dashboard", { scroll: false });
+        return;
+      }
+      router.replace(`/buyer-dashboard?p=${id}`, { scroll: false });
+    },
+    [router]
+  );
+
+  const handleViewChange = useCallback(
+    (nextView) => {
+      if (!selectedId) return;
+      const url =
+        nextView === "chat"
+          ? `/buyer-dashboard?p=${selectedId}&view=chat`
+          : `/buyer-dashboard?p=${selectedId}`;
+      router.replace(url, { scroll: false });
+    },
+    [router, selectedId]
+  );
+
+  useEffect(() => {
+    if (loading || !splitLayout || visible.length === 0) return;
+    const hasValidSelection =
+      selectedId && visible.some((i) => inquiryIdMatches(i.id, selectedId));
+    if (!hasValidSelection) {
+      router.replace(`/buyer-dashboard?p=${visible[0].id}`, { scroll: false });
+    }
+  }, [loading, splitLayout, visible, selectedId, router]);
+
   function handleTabChange(tab) {
     setActiveTab(tab);
-    setPage(1);
-  }
-
-  function changePage(next) {
-    setPage(next);
-    cardListRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function handleDelete() {
@@ -278,6 +613,7 @@ export default function BuyerDashboardHome() {
     try {
       await deleteInquiry(deleteTarget.id);
       setInquiries((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      if (selectedId === deleteTarget.id) selectProposal(null);
       setDeleteTarget(null);
     } catch (err) {
       setDeleteError(err.message ?? "Failed to delete.");
@@ -286,105 +622,124 @@ export default function BuyerDashboardHome() {
     }
   }
 
+  const showList = splitLayout || !selectedId;
+  const showDetail = splitLayout || !!selectedId;
+
   return (
-    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
+    <div
+      className={`clay-home-experiment min-h-screen flex flex-col bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-20 ${
+        splitLayout ? "lg:h-[100dvh] lg:max-h-[100dvh] lg:pb-0" : ""
+      }`}
+    >
+      <ClayHomeChrome />
 
-      {/* ── Header — matches Vendor & Event Dashboard ── */}
-      <div className="px-4 pt-6 pb-4">
-        <div className="max-w-lg mx-auto">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="min-w-0">
-              <p className="text-[var(--gray-500)] text-sm">{greeting()}</p>
-              <h1 className="text-h2 text-[var(--gray-900)] truncate">
-                {user?.name ? `${user.name.split(" ")[0]}’s Proposals` : "Your Proposals"}
-              </h1>
+      <div
+        className={`flex flex-1 min-h-0 w-full max-w-[1400px] mx-auto lg:border-x border-white/40 ${
+          splitLayout ? "flex-row" : "flex-col"
+        }`}
+      >
+        {/* ── Left: proposal list ── */}
+        <aside
+          className={`${showList ? "flex" : "hidden"} ${
+            splitLayout ? "w-[min(400px,38vw)] max-w-[420px] shrink-0" : "w-full"
+          } flex-col min-h-0 border-r border-white/50 bg-white/30 backdrop-blur-sm`}
+        >
+          <div className="flex-shrink-0 px-4 pt-5 pb-3 space-y-3">
+            <div>
+              <p className="text-[var(--gray-500)] text-xs">{greeting()}</p>
+              <h1 className="text-lg font-display font-bold text-[var(--gray-900)]">Proposals</h1>
             </div>
-            <Link
-              href="/vendors"
-              className="clay-btn flex-shrink-0 h-10 px-4 rounded-full flex items-center text-sm font-semibold text-[var(--gray-800)]"
+
+            <label className="block relative">
+              <span className="sr-only">Search proposals</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="2" className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden>
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search"
+                className="w-full h-11 pl-10 pr-4 rounded-full border border-[var(--gray-200)] bg-white/90 text-sm text-[var(--gray-800)] placeholder:text-[var(--gray-400)] outline-none focus:border-[var(--gray-400)]"
+              />
+            </label>
+
+            <div
+              className="clay-mode-toggle clay-mode-toggle--light clay-mode-toggle--ink clay-mode-toggle--3 flex w-full"
+              style={{ "--toggle-index": Math.max(0, TABS.findIndex((t) => t.id === activeTab)) }}
+              role="tablist"
+              aria-label="Proposal filters"
             >
-              <span className="relative z-[1]">New Proposal</span>
-            </Link>
+              {TABS.map(({ id, label }) => {
+                const count = tabCounts[id] ?? 0;
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleTabChange(id)}
+                    className={`flex items-center justify-center gap-1 py-2 px-2 rounded-full text-[11px] sm:text-xs font-semibold transition-colors ${
+                      active ? "clay-mode-toggle-active" : "clay-mode-toggle-idle"
+                    }`}
+                  >
+                    {label}
+                    {count > 0 && !loading && (
+                      <span className={`text-[9px] font-bold tabular-nums ${active ? "opacity-90" : "opacity-60"}`}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Filter tabs — sliding liquid-glass candy toggle matching Vendors / Events */}
-          <div
-            className="clay-mode-toggle clay-mode-toggle--light clay-mode-toggle--3 flex w-full"
-            style={{ "--toggle-index": Math.max(0, TABS.findIndex((t) => t.id === activeTab)) }}
-            role="tablist"
-            aria-label="Proposal filters"
-          >
-            {TABS.map(({ id, label }) => {
-              const count  = tabCounts[id] ?? 0;
-              const active = activeTab === id;
-              return (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => handleTabChange(id)}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
-                    active ? "clay-mode-toggle-active" : "clay-mode-toggle-idle"
-                  }`}
-                >
-                  {label}
-                  {count > 0 && !loading && (
-                    <span className={`text-[10px] font-bold tabular-nums ${active ? "opacity-90" : "opacity-60"}`}>
-                      {count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+          <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5 min-h-0">
+            {loading ? (
+              <>
+                <SkeletonCard /><SkeletonCard /><SkeletonCard />
+              </>
+            ) : visible.length === 0 ? (
+              <div className="px-2">
+                <EmptyState tab={activeTab} />
+              </div>
+            ) : (
+              visible.map((inq) => (
+                <ProposalInboxRow
+                  key={inq.id}
+                  inquiry={inq}
+                  selected={inquiryIdMatches(inq.id, selectedId)}
+                  onSelect={selectProposal}
+                />
+              ))
+            )}
           </div>
-        </div>
+        </aside>
+
+        {/* ── Right: proposal + messages ── */}
+        <main
+          className={`${showDetail ? "flex" : "hidden"} flex-1 flex-col min-w-0 min-h-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.55)_0%,rgba(255,255,255,0.2)_100%)]`}
+        >
+          {selectedId ? (
+            <ProposalDetailView
+              embedded
+              proposalId={selectedId}
+              view={detailView}
+              onViewChange={handleViewChange}
+              onBack={() => selectProposal(null)}
+            />
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+              <p className="text-sm font-semibold text-[var(--gray-700)]">Select a proposal</p>
+              <p className="text-xs text-[var(--gray-400)] mt-1 max-w-xs">
+                Choose a vendor on the left to view details and messages.
+              </p>
+            </div>
+          )}
+        </main>
       </div>
-
-      {/* ── Card list ── */}
-      <div ref={cardListRef} className="px-4 pb-4 max-w-lg mx-auto space-y-3">
-        {loading ? (
-          <>
-            <SkeletonCard /><SkeletonCard /><SkeletonCard />
-          </>
-        ) : paginated.length === 0 ? (
-          <EmptyState tab={activeTab} />
-        ) : (
-          paginated.map((inq) => (
-            <ProposalCard key={inq.id} inquiry={inq} onDelete={setDeleteTarget} />
-          ))
-        )}
-      </div>
-
-      {/* ── Pagination ── */}
-      {!loading && totalPages > 1 && (
-        <div className="px-4 mt-5 max-w-lg mx-auto flex items-center justify-between gap-3">
-          <button
-            onClick={() => changePage(Math.max(1, page - 1))}
-            disabled={page === 1}
-            className="clay-btn flex items-center gap-1.5 h-11 px-5 rounded-xl text-sm font-semibold text-[var(--gray-700)] disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
-            Prev
-          </button>
-
-          <span className="text-sm font-semibold text-[var(--gray-500)] tabular-nums">
-            {page} / {totalPages}
-          </span>
-
-          <button
-            onClick={() => changePage(Math.min(totalPages, page + 1))}
-            disabled={page === totalPages}
-            className="clay-btn flex items-center gap-1.5 h-11 px-5 rounded-xl text-sm font-semibold text-[var(--gray-700)] disabled:opacity-30 disabled:cursor-not-allowed"
-          >
-            Next
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
-          </button>
-        </div>
-      )}
 
       {/* ── Delete modal ── */}
       {deleteTarget && (
@@ -420,5 +775,22 @@ export default function BuyerDashboardHome() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function BuyerDashboardHome() {
+  return (
+    <Suspense
+      fallback={
+        <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)]">
+          <ClayHomeChrome />
+          <div className="p-8">
+            <div className="h-10 w-48 bg-white/50 rounded-full animate-pulse" />
+          </div>
+        </div>
+      }
+    >
+      <BuyerDashboardInbox />
+    </Suspense>
   );
 }

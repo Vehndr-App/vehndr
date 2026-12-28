@@ -29,6 +29,13 @@ export async function listMessages(inquiryId) {
   return await api(`/api/inquiries/${inquiryId}/messages`);
 }
 
+export async function updateMessage(inquiryId, messageId, body) {
+  return await api(`/api/inquiries/${inquiryId}/messages/${messageId}`, {
+    method: "PATCH",
+    body: { body },
+  });
+}
+
 export async function sendMessage(inquiryId, body, images = []) {
   if (images.length > 0) {
     // Photos need a multipart form upload; text-only messages stay as JSON.

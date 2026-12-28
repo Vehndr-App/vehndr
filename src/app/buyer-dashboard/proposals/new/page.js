@@ -10,6 +10,8 @@ import { getCoordinatorStripeAccount } from "../../../../services/coordinators";
 import { marketplaceBreakdown } from "../../../../utils/marketplacePricing";
 import { formatSalesTaxLabel, vendorTaxOptions } from "../../../../utils/salesTaxRates";
 import MarketplaceComingSoonPanel from "../../../../components/MarketplaceComingSoonPanel";
+import VendorAvatar from "../../../../components/VendorAvatar";
+import ClayHomeChrome from "../../../../components/ClayHomeChrome";
 import { isVendorMarketplaceBookable } from "../../../../utils/vendorMarketplace";
 
 
@@ -281,7 +283,7 @@ function NewProposalPageInner() {
       const res = await createInquiry(payload);
       const inquiry = res?.inquiry ?? res;
       setSubmitted(true);
-      setTimeout(() => router.push(`/buyer-dashboard/proposals/${inquiry.id}`), 1200);
+      setTimeout(() => router.push(`/buyer-dashboard?p=${inquiry.id}`), 1200);
     } catch (err) {
       setError(err?.message ?? "Something went wrong. Please try again.");
     } finally {
@@ -303,7 +305,7 @@ function NewProposalPageInner() {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16 text-center">
         <p className="text-[var(--error)] mb-4">{error ?? "Missing proposal context."}</p>
-        <Link href="/buyer-dashboard/proposals" className="text-sm text-[var(--violet-600)] hover:underline">
+        <Link href="/buyer-dashboard" className="text-sm text-[var(--gray-700)] hover:underline">
           ← Back to proposals
         </Link>
       </div>
@@ -326,8 +328,6 @@ function NewProposalPageInner() {
     );
   }
 
-  const vendorInitial = vendor?.name?.charAt(0)?.toUpperCase() ?? "V";
-
   const fmt = (raw) => {
     if (!raw) return null;
     try {
@@ -338,11 +338,13 @@ function NewProposalPageInner() {
   };
 
   return (
+    <div className="clay-home-experiment min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] pb-24">
+      <ClayHomeChrome />
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-6">
 
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-[var(--gray-400)]">
-        <Link href="/buyer-dashboard/proposals" className="hover:text-[var(--violet-600)] transition-colors">
+        <Link href="/buyer-dashboard" className="hover:text-[var(--gray-800)] transition-colors">
           Proposals
         </Link>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -357,10 +359,8 @@ function NewProposalPageInner() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Vendor card */}
         {vendor && (
-          <div className="flex items-center gap-3 p-4 bg-white rounded-2xl" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg flex-shrink-0" style={{ background: "var(--gradient-vendor)" }}>
-              {vendorInitial}
-            </div>
+          <div className="clay-card flex items-center gap-3 p-4 bg-white">
+            <VendorAvatar vendor={vendor} className="w-11 h-11 text-lg flex-shrink-0 rounded-xl" />
             <div className="min-w-0">
               <p className="text-[10px] font-semibold text-[var(--gray-400)] uppercase tracking-wider mb-0.5">Vendor</p>
               <p className="font-semibold text-[var(--gray-900)] truncate">{vendor.name}</p>
@@ -371,9 +371,9 @@ function NewProposalPageInner() {
 
         {/* Event card */}
         {event && (
-          <div className="flex items-center gap-3 p-4 bg-white rounded-2xl" style={{ boxShadow: "var(--shadow-card)" }}>
-            <div className="w-11 h-11 rounded-xl bg-[var(--violet-50)] flex items-center justify-center flex-shrink-0">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--violet-600)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="clay-card flex items-center gap-3 p-4 bg-white">
+            <div className="w-11 h-11 rounded-xl bg-[var(--gray-100)] flex items-center justify-center flex-shrink-0">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--gray-800)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
               </svg>
             </div>
@@ -405,18 +405,18 @@ function NewProposalPageInner() {
                   onClick={() => !locked && handleTypeChange(type.value)}
                   className="w-full flex items-center gap-3 px-3.5 py-3 rounded-[var(--radius-lg)] border-2 text-left transition-all"
                   style={{
-                    borderColor: selected ? "var(--violet-500)" : "var(--gray-200)",
-                    background: selected ? "var(--violet-50)" : "white",
+                    borderColor: selected ? "var(--gray-900)" : "var(--gray-200)",
+                    background: selected ? "var(--gray-50)" : "white",
                     opacity: locked ? 0.5 : 1,
                     cursor: locked ? "not-allowed" : "pointer",
                   }}
                 >
-                  <span style={{ color: selected ? "var(--violet-600)" : "var(--gray-400)" }}>{type.icon}</span>
+                  <span style={{ color: selected ? "var(--gray-900)" : "var(--gray-400)" }}>{type.icon}</span>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-semibold leading-tight ${selected ? "text-[var(--violet-800)]" : "text-[var(--gray-800)]"}`}>
+                    <p className={`text-sm font-semibold leading-tight ${selected ? "text-[var(--gray-900)]" : "text-[var(--gray-800)]"}`}>
                       {type.label}
                     </p>
-                    <p className={`text-xs mt-0.5 leading-tight ${selected ? "text-[var(--violet-500)]" : locked ? "text-[var(--gray-400)]" : "text-[var(--gray-400)]"}`}>
+                    <p className={`text-xs mt-0.5 leading-tight text-[var(--gray-400)]`}>
                       {locked ? "Connect your Stripe account to enable this option" : type.description}
                     </p>
                   </div>
@@ -428,8 +428,8 @@ function NewProposalPageInner() {
                     <div
                       className="w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center"
                       style={{
-                        borderColor: selected ? "var(--violet-500)" : "var(--gray-300)",
-                        background: selected ? "var(--violet-500)" : "white",
+                        borderColor: selected ? "var(--gray-900)" : "var(--gray-300)",
+                        background: selected ? "var(--gray-900)" : "white",
                       }}
                     >
                       {selected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
@@ -575,12 +575,9 @@ function NewProposalPageInner() {
         <button
           type="submit"
           disabled={submitting || submitted || !message.trim()}
-          className="w-full h-12 rounded-[var(--radius-lg)] text-white text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full h-12 rounded-full text-white text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 bg-[var(--gray-900)]"
           style={{
-            background: submitted
-              ? "var(--mint-600, #16a34a)"
-              : "linear-gradient(to right, var(--violet-600), var(--magenta-600))",
-            boxShadow: submitted ? "none" : undefined,
+            background: submitted ? "var(--mint-600, #16a34a)" : undefined,
           }}
         >
           {submitting ? (
@@ -610,6 +607,7 @@ function NewProposalPageInner() {
           <Link href="/terms" className="underline hover:text-[var(--gray-600)]">Terms of Service</Link>.
         </p>
       </form>
+    </div>
     </div>
   );
 }

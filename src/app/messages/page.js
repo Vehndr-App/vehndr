@@ -474,6 +474,10 @@ export default function MessagesPage() {
   const [error, setError]         = useState(null);
   useEffect(() => {
     if (!user) { router.push("/login"); return; }
+    if (user.role === "coordinator" || user.role === "admin") {
+      router.replace("/buyer-dashboard");
+      return;
+    }
     listInquiries()
       .then((data) => setInquiries(Array.isArray(data) ? data : []))
       .catch(() => setError("Failed to load proposals."))

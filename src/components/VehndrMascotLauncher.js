@@ -13,6 +13,7 @@ import { MASCOT_ANIMATIONS, MASCOT_SPEECH } from "../constants/mascot";
  * @param {() => void} [props.onSettle] - dismiss bubble + freeze animation (keep mascot)
  * @param {boolean} [props.settled] - quiet mode: still image, no bubble
  * @param {'idle'|'welcome'|'thinking'|'responding'} [props.mood]
+ * @param {"left"|"right"} [props.anchor] - corner above bottom nav (left avoids chat send buttons)
  * @param {string} [props.className]
  */
 export default function VehndrMascotLauncher({
@@ -21,6 +22,7 @@ export default function VehndrMascotLauncher({
   onSettle,
   settled = false,
   mood = "idle",
+  anchor = "right",
   className = "",
 }) {
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -63,14 +65,19 @@ export default function VehndrMascotLauncher({
   const useStill = settled || reduceMotion;
   const src = useStill ? MASCOT_ANIMATIONS.idleStill : animatedSrc;
   const showBubble = !isOpen && !settled && !reduceMotion;
+  const isLeft = anchor === "left";
 
   return (
     <div
-      className={`fixed bottom-[calc(3.85rem+env(safe-area-inset-bottom,0px))] sm:bottom-16 right-3 sm:right-4 z-[60] flex flex-col items-end gap-1 ${className}`}
+      className={`fixed bottom-[calc(3.85rem+env(safe-area-inset-bottom,0px))] sm:bottom-16 z-[60] flex flex-col gap-1 ${
+        isLeft ? "left-3 sm:left-4 items-start" : "right-3 sm:right-4 items-end"
+      } ${className}`}
     >
       {showBubble && (
         <div
-          className={`relative max-w-[168px] mr-1 rounded-2xl rounded-br-md bg-white pl-3 pr-8 py-2 text-xs font-semibold text-[var(--gray-800)] shadow-lg border border-[var(--gray-100)] mascot-bubble-enter`}
+          className={`relative max-w-[168px] rounded-2xl bg-white pl-3 pr-8 py-2 text-xs font-semibold text-[var(--gray-800)] shadow-lg border border-[var(--gray-100)] mascot-bubble-enter ${
+            isLeft ? "ml-1 rounded-bl-md" : "mr-1 rounded-br-md"
+          }`}
           role="status"
         >
           {MASCOT_SPEECH.idle}
@@ -92,7 +99,9 @@ export default function VehndrMascotLauncher({
             </button>
           )}
           <span
-            className="absolute -bottom-1.5 right-4 w-3 h-3 bg-white border-r border-b border-[var(--gray-100)] rotate-45"
+            className={`absolute -bottom-1.5 w-3 h-3 bg-white border-r border-b border-[var(--gray-100)] rotate-45 ${
+              isLeft ? "left-4" : "right-4"
+            }`}
             aria-hidden
           />
         </div>

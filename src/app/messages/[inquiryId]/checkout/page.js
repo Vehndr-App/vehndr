@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { safeReturnTo } from "../../../../utils/safeReturnTo";
 import { useAuth } from "../../../../contexts/AuthContext";
 import { listMessages } from "../../../../services/inquiries";
 import {
@@ -399,11 +400,11 @@ function ReceiptRow({ label, value, bold, green, amber, accent }) {
 
 // ── Loading Skeleton ──────────────────────────────────────────────────────────
 
-function CheckoutSkeleton({ inquiryId }) {
+function CheckoutSkeleton({ backHref }) {
   return (
     <div className="flex flex-col h-[calc(100dvh-3.5rem)] bg-gray-50">
       <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3">
-        <Link href={`/messages/${inquiryId}`} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100">
+        <Link href={backHref} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         </Link>
         <div className="h-4 w-24 bg-gray-100 rounded-full animate-pulse" />
@@ -432,6 +433,8 @@ export default function MarketplaceCheckoutPage() {
   const { inquiryId } = useParams();
   const { user }      = useAuth();
   const router        = useRouter();
+  const searchParams  = useSearchParams();
+  const backHref      = safeReturnTo(searchParams.get("returnTo"), `/buyer-dashboard/proposals/${inquiryId}`);
 
   const [inquiry,    setInquiry]    = useState(null);
   const [loading,    setLoading]    = useState(true);
@@ -561,14 +564,14 @@ export default function MarketplaceCheckoutPage() {
   }
 
   if (!user) return null;
-  if (loading) return <CheckoutSkeleton inquiryId={inquiryId} />;
+  if (loading) return <CheckoutSkeleton backHref={backHref} />;
 
   // ── Error / no booking ────────────────────────────────────────────────────
   if (loadError || !booking || !offer) {
     return (
       <div className="flex flex-col h-[calc(100dvh-3.5rem)] bg-gray-50">
         <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3">
-          <Link href={`/messages/${inquiryId}`} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100">
+          <Link href={backHref} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </Link>
           <p className="font-semibold text-sm text-gray-900">Checkout</p>
@@ -582,7 +585,7 @@ export default function MarketplaceCheckoutPage() {
             </div>
             <p className="text-sm font-semibold text-gray-700 mb-1">{loadError ?? "No active booking"}</p>
             <p className="text-xs text-gray-400 mb-5">Accept an offer first to proceed to payment.</p>
-            <Link href={`/messages/${inquiryId}`} className="text-sm font-semibold text-violet-600 hover:text-violet-700">
+            <Link href={backHref} className="text-sm font-semibold text-violet-600 hover:text-violet-700">
               ← Back to conversation
             </Link>
           </div>
@@ -596,7 +599,7 @@ export default function MarketplaceCheckoutPage() {
     return (
       <div className="flex flex-col h-[calc(100dvh-3.5rem)] bg-gray-50">
         <div className="bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3">
-          <Link href={`/messages/${inquiryId}`} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100">
+          <Link href={backHref} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </Link>
           <p className="font-semibold text-sm text-gray-900">Checkout</p>
@@ -614,7 +617,7 @@ export default function MarketplaceCheckoutPage() {
               <PostPaymentTip booking={booking} inquiry={inquiry} onTipAdded={() => {}} />
             </div>
           )}
-          <Link href={`/messages/${inquiryId}`} className="text-sm font-semibold text-violet-600 hover:text-violet-700">
+          <Link href={backHref} className="text-sm font-semibold text-violet-600 hover:text-violet-700">
             Back to conversation
           </Link>
         </div>
@@ -647,7 +650,7 @@ export default function MarketplaceCheckoutPage() {
               isDeposit={currentIntentData?.isDeposit}
               tipCents={currentIntentData?.tipCents ?? effectiveTipCents}
               transactionBaseCents={baseCents}
-              onBackToThread={() => router.push(`/messages/${inquiryId}`)}
+              onBackToThread={() => router.push(backHref)}
             />
           </div>
         </div>
@@ -662,7 +665,7 @@ export default function MarketplaceCheckoutPage() {
       {/* Header */}
       <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3">
         <Link
-          href={`/messages/${inquiryId}`}
+          href={backHref}
           className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>

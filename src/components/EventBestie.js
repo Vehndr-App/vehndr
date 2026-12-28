@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { EVENT_BESTIE_OPEN } from "../constants/eventBestie";
 import {
@@ -49,7 +50,14 @@ const VIBE_QUIZ = [
   },
 ];
 
-export default function EventBestie() {
+function EventBestieInner() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const onProposalScreen =
+    pathname?.startsWith("/buyer-dashboard") && Boolean(searchParams?.get("p"));
+  /** Move left only while viewing a proposal (chat send is bottom-right). */
+  const mascotAnchor = onProposalScreen ? "left" : "right";
+
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
@@ -270,6 +278,7 @@ export default function EventBestie() {
     <>
       {showLauncher && !mascotCelebrating && (
         <VehndrMascotLauncher
+          anchor={mascotAnchor}
           isOpen={isOpen}
           onToggle={() => {
             // After settling (bubble dismissed + still), a click wakes her
@@ -293,7 +302,9 @@ export default function EventBestie() {
             ? `vehndr-glass-panel vehndr-glass-panel--sheet fixed z-[60] flex flex-col transition-all duration-300 ${
                 isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
               }`
-            : `vehndr-glass-panel fixed bottom-[calc(3.85rem+95px+28px+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(4rem+130px+28px)] right-3 sm:right-4 z-[60] w-[320px] max-w-[calc(100vw-2rem)] flex flex-col transition-all duration-300 ${
+            : `vehndr-glass-panel fixed bottom-[calc(3.85rem+95px+28px+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(4rem+130px+28px)] z-[60] w-[320px] max-w-[calc(100vw-2rem)] flex flex-col transition-all duration-300 ${
+                mascotAnchor === "left" ? "left-3 sm:left-4" : "right-3 sm:right-4"
+              } ${
                 isOpen ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-4 pointer-events-none"
               }`
         }
@@ -437,6 +448,14 @@ export default function EventBestie() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function EventBestie() {
+  return (
+    <Suspense fallback={null}>
+      <EventBestieInner />
+    </Suspense>
   );
 }
 

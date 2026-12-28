@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { safeReturnTo } from "../../../utils/safeReturnTo";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useVendorProfileImage } from "../../../hooks/useVendorProfileImage";
 import { listMessages, sendMessage, updateInquiryTip } from "../../../services/inquiries";
@@ -1675,6 +1676,7 @@ export default function InquiryThreadPage() {
   const { inquiryId } = useParams();
   const { user }      = useAuth();
   const router        = useRouter();
+  const searchParams  = useSearchParams();
 
   const [mobileTab, setMobileTab] = useState("chat");
   const [messages, setMessages] = useState([]);
@@ -1720,8 +1722,12 @@ export default function InquiryThreadPage() {
 
   useEffect(() => {
     if (!user) { router.push("/login"); return; }
+    if (user.role === "coordinator" || user.role === "admin") {
+      router.replace(`/buyer-dashboard?p=${inquiryId}&view=chat`);
+      return;
+    }
     Promise.all([fetchMessages(true), fetchOffers()]).finally(() => setLoading(false));
-  }, [user, router, fetchMessages, fetchOffers]);
+  }, [user, router, inquiryId, fetchMessages, fetchOffers]);
 
   useEffect(() => {
     const eventId = inquiry?.event?.id;
@@ -1889,6 +1895,10 @@ export default function InquiryThreadPage() {
   const hasPendingOffer = activeOffer?.status === "pending";
 
   const isStaff = isStaffViewer;
+  const coordinatorProposalBack = `/buyer-dashboard?p=${inquiryId}`;
+  const backHref = isVendor
+    ? "/dashboard/inquiries"
+    : safeReturnTo(searchParams.get("returnTo"), coordinatorProposalBack);
 
   return (
     <div
@@ -1906,7 +1916,7 @@ export default function InquiryThreadPage() {
 
           {/* Back */}
           <Link
-            href={isVendor ? "/dashboard/inquiries" : "/messages"}
+            href={backHref}
             className="tap-scale-sm w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--gray-100)] transition-colors"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -2328,51 +2338,6 @@ export default function InquiryThreadPage() {
               </svg>
               Offer
             </Link>
-          </div>
-        </div>
-      )}
-      {!isVendor && (
-        <div
-          className={`lg:hidden flex-shrink-0 bg-white/95 backdrop-blur-xl border-t border-[var(--gray-100)] ${isStaff ? "" : "footer-safe"}`}
-          style={{ boxShadow: "0 -2px 16px rgba(0,0,0,0.06)" }}
-        >
-          <div className="flex h-[52px] gap-1.5 px-3 py-1.5">
-            {/* Chat tab */}
-            <button
-              onClick={() => setMobileTab("chat")}
-              className={`tap-scale-sm flex-1 flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition-all duration-150 ${
-                mobileTab === "chat"
-                  ? "bg-[var(--gray-900)] text-white shadow-sm"
-                  : "text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
-              }`}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
-              Chat
-            </button>
-
-            {/* Offer tab */}
-            <button
-              onClick={() => setMobileTab("offer")}
-              className={`tap-scale-sm flex-1 flex items-center justify-center gap-2 rounded-xl text-[13px] font-semibold transition-all duration-150 relative ${
-                mobileTab === "offer"
-                  ? "bg-[var(--gray-900)] text-white shadow-sm"
-                  : hasPendingOffer
-                  ? "bg-[var(--coral-50)] text-[var(--coral-600)] border border-[var(--coral-100)]"
-                  : "text-[var(--gray-500)] hover:bg-[var(--gray-100)]"
-              }`}
-            >
-              {hasPendingOffer && mobileTab !== "offer" && (
-                <span className="absolute top-1.5 right-3 w-2 h-2 rounded-full bg-[var(--coral-500)] animate-pulse" />
-              )}
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                <polyline points="14 2 14 8 20 8"/>
-                <line x1="16" y1="13" x2="8" y2="13"/>
-              </svg>
-              {hasPendingOffer ? "Offer!" : "Offer"}
-            </button>
           </div>
         </div>
       )}

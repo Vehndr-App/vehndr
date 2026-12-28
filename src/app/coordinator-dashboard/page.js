@@ -200,7 +200,7 @@ function CoordinatorDashboardInner() {
             <h2 className="text-h3 mb-3">Manage</h2>
             <div className="card bg-white p-0 overflow-hidden">
               <CoordinatorMenuLink
-                href="/buyer-dashboard/events"
+                href="/events"
                 label="Events"
                 icon={
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -300,7 +300,7 @@ function CoordinatorDashboardInner() {
               })().map((event) => (
                 <Link
                   key={event.id}
-                  href={`/buyer-dashboard/events/${event.id}`}
+                  href={`/events/${event.id}`}
                   className="flex items-center gap-4 p-4 sm:p-6 hover:bg-[var(--gray-50)] transition-colors group"
                 >
                   {/* Event Image/Emoji */}

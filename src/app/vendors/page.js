@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listVendors } from "../../services/vendors";
+import { getEvent } from "../../services/events";
 import SearchFilters from "../../components/SearchFilters";
 import FavoriteButton from "../../components/FavoriteButton";
 import VendorRatingBadge from "../../components/VendorRatingBadge";
@@ -27,6 +28,34 @@ export default async function VendorsSelectPage({ searchParams }) {
   const minPrice = typeof params?.minPrice === "string" ? params.minPrice : null;
   const maxPrice = typeof params?.maxPrice === "string" ? params.maxPrice : null;
   const eventId = typeof params?.event_id === "string" ? params.event_id : null;
+  const proposalFlow = params?.flow === "proposal";
+  let linkedEvent = null;
+  if (eventId) {
+    try {
+      linkedEvent = await getEvent(eventId);
+    } catch {
+      linkedEvent = null;
+    }
+  }
+
+  const buildVendorHref = (fields = {}) => {
+    const q = new URLSearchParams();
+    const merged = {
+      event_type: eventType,
+      category,
+      minPrice,
+      maxPrice,
+      search: searchQuery,
+      ...fields,
+    };
+    Object.entries(merged).forEach(([k, v]) => {
+      if (v != null && v !== "") q.set(k, v);
+    });
+    if (eventId) q.set("event_id", eventId);
+    if (proposalFlow) q.set("flow", "proposal");
+    const s = q.toString();
+    return s ? `/vendors?${s}` : "/vendors";
+  };
 
   // Fetch filtered vendors for display
   const vendors = await listVendors({ search: searchQuery, category, eventType, minPrice, maxPrice, location });
@@ -52,46 +81,109 @@ export default async function VendorsSelectPage({ searchParams }) {
   const sortedCategories = Object.keys(vendorsByCategory).sort();
 
   return (
-    <div className="w-full clay-home-experiment bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] min-h-screen">
+    <div
+      className="w-full clay-home-experiment bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_30%,#fff5fa_65%,#fffdf8_100%)] min-h-screen"
+      data-proposal-flow={proposalFlow ? "1" : undefined}
+    >
       <ClayHomeChrome />
       {/* Header with Search */}
       <div className="border-b border-white/40">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6">
           <div className="mb-4">
-            <h1 className="font-display text-2xl sm:text-3xl tracking-tight text-[var(--gray-900)]">
-              Find Vendors
-            </h1>
-            <p className="text-[var(--gray-500)] text-sm mt-1">
-              Choose your event type first, then the vendors you need.
-            </p>
+            {proposalFlow && eventId ? (
+              <>
+                <Link
+                  href="/buyer-dashboard/proposals/start"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--gray-500)] hover:text-[var(--gray-800)] mb-2"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                  Change event
+                </Link>
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--gray-400)]">Step 2 of 2</p>
+                <h1 className="font-display text-2xl sm:text-3xl tracking-tight text-[var(--gray-900)]">
+                  Choose a vendor
+                </h1>
+                <p className="text-[var(--gray-500)] text-sm mt-1">
+                  Search or browse categories. Open a storefront to send your proposal.
+                </p>
+                {linkedEvent?.name && (
+                  <div className="clay-card bg-white mt-4 p-3.5 flex items-center gap-3">
+                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--gray-100)] text-lg" aria-hidden>
+                      🗓️
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--gray-400)]">Event</p>
+                      <p className="text-sm font-semibold text-[var(--gray-900)] truncate">{linkedEvent.name}</p>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <h1 className="font-display text-2xl sm:text-3xl tracking-tight text-[var(--gray-900)]">
+                  Find Vendors
+                </h1>
+                <p className="text-[var(--gray-500)] text-sm mt-1">
+                  Choose your event type first, then the vendors you need.
+                </p>
+              </>
+            )}
           </div>
 
-          <div className="clay-card mb-4 p-4">
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <div>
-                <h2 className="text-sm font-semibold text-[var(--gray-900)]">1. What type of event are you planning?</h2>
-                <p className="text-xs text-[var(--gray-500)]">This helps surface vendors open to that kind of booking.</p>
+          {!proposalFlow && (
+            <div className="clay-card mb-4 p-4">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-[var(--gray-900)]">1. What type of event are you planning?</h2>
+                  <p className="text-xs text-[var(--gray-500)]">This helps surface vendors open to that kind of booking.</p>
+                </div>
+                {eventType && (
+                  <Link href={category ? `/vendors?category=${encodeURIComponent(category)}` : "/vendors"} className="text-xs font-medium text-[var(--gray-800)] underline underline-offset-2">
+                    Clear
+                  </Link>
+                )}
               </div>
-              {eventType && (
-                <Link href={category ? `/vendors?category=${encodeURIComponent(category)}` : "/vendors"} className="text-xs font-medium text-[var(--violet-600)]">
-                  Clear
-                </Link>
-              )}
+              <div className="clay-scroll-row clay-scroll-row--chips gap-2 -mx-1 px-1">
+                {EVENT_TYPES.map((type) => (
+                  <Link
+                    key={type.slug}
+                    href={`/vendors?event_type=${encodeURIComponent(type.slug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
+                    className={`clay-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${
+                      eventType === type.slug ? "clay-btn-active" : ""
+                    }`}
+                  >
+                    {type.label}
+                  </Link>
+                ))}
+              </div>
             </div>
-            <div className="clay-scroll-row clay-scroll-row--chips gap-2 -mx-1 px-1">
-              {EVENT_TYPES.map((type) => (
-                <Link
-                  key={type.slug}
-                  href={`/vendors?event_type=${encodeURIComponent(type.slug)}${category ? `&category=${encodeURIComponent(category)}` : ""}`}
-                  className={`clay-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${
-                    eventType === type.slug ? "clay-btn-active" : ""
-                  }`}
-                >
-                  {type.label}
-                </Link>
-              ))}
-            </div>
-          </div>
+          )}
+
+          {proposalFlow && (
+            <details className="clay-card mb-4 p-4 group">
+              <summary className="text-sm font-semibold text-[var(--gray-800)] cursor-pointer list-none flex items-center justify-between gap-2">
+                <span>Optional: filter by event type</span>
+                <span className="text-[var(--gray-400)] text-xs group-open:rotate-180 transition-transform">▼</span>
+              </summary>
+              <div className="mt-3 pt-3 border-t border-[var(--gray-100)]">
+                <div className="clay-scroll-row clay-scroll-row--chips gap-2 -mx-1 px-1">
+                  {EVENT_TYPES.map((type) => (
+                    <Link
+                      key={type.slug}
+                      href={buildVendorHref({ event_type: type.slug })}
+                      className={`clay-btn px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap ${
+                        eventType === type.slug ? "clay-btn-active" : ""
+                      }`}
+                    >
+                      {type.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </details>
+          )}
           
           {/* Search and Filters */}
           <SearchFilters categories={allCategories} basePath="/vendors" eventType={eventType} clay />
@@ -106,7 +198,7 @@ export default async function VendorsSelectPage({ searchParams }) {
               return (
                 <QuickActionCard
                   key={group.slug}
-                  href={`/vendors?category=${encodeURIComponent(group.slug)}${eventType ? `&event_type=${encodeURIComponent(eventType)}` : ""}`}
+                  href={buildVendorHref({ category: group.slug })}
                   icon={group.icon}
                   label={group.label}
                   color={group.color}
@@ -125,20 +217,20 @@ export default async function VendorsSelectPage({ searchParams }) {
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm text-[var(--gray-500)]">Filters:</span>
               {category && (
-                <FilterBadge label={getVendorCategoryLabel(category)} href="/vendors" />
+                <FilterBadge label={getVendorCategoryLabel(category)} href={buildVendorHref({ category: "" })} />
               )}
               {eventType && (
-                <FilterBadge label={EVENT_TYPE_DISPLAY[eventType] || eventType} href={category ? `/vendors?category=${encodeURIComponent(category)}` : "/vendors"} />
+                <FilterBadge label={EVENT_TYPE_DISPLAY[eventType] || eventType} href={buildVendorHref({ event_type: "" })} />
               )}
               {(minPrice || maxPrice) && (
                 <FilterBadge 
                   label={`$${minPrice || '0'} - $${maxPrice || '∞'}`} 
-                  href={category ? `/vendors?category=${encodeURIComponent(category)}` : "/vendors"}
+                  href={buildVendorHref({ minPrice: "", maxPrice: "" })}
                 />
               )}
               <Link 
-                href="/vendors" 
-                className="text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)] ml-2"
+                href={buildVendorHref({ category: "", event_type: "", minPrice: "", maxPrice: "", search: "" })} 
+                className="text-sm font-medium text-[var(--gray-800)] hover:underline underline-offset-2 ml-2"
               >
                 Clear all
               </Link>
@@ -152,23 +244,37 @@ export default async function VendorsSelectPage({ searchParams }) {
         {/* Vendors by Category */}
         <div className="space-y-10">
           {sortedCategories.length > 0 ? (
-            sortedCategories.map((cat) => (
-              <CategorySection
-                key={cat}
-                category={cat}
-                vendors={vendorsByCategory[cat]}
-                isFiltered={category !== null}
-                eventId={eventId}
-              />
-            ))
+            proposalFlow && !category && !searchQuery ? (
+              <section>
+                <p className="text-sm text-[var(--gray-500)] mb-4">
+                  {vendors.length} vendor{vendors.length !== 1 ? "s" : ""} — pick a category above to narrow down, or open any card to propose.
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                  {vendors.map((vendor, index) => (
+                    <VendorCard key={vendor.id} vendor={vendor} index={index} eventId={eventId} />
+                  ))}
+                </div>
+              </section>
+            ) : (
+              sortedCategories.map((cat) => (
+                <CategorySection
+                  key={cat}
+                  category={cat}
+                  vendors={vendorsByCategory[cat]}
+                  isFiltered={category !== null}
+                  eventId={eventId}
+                  buildVendorHref={buildVendorHref}
+                />
+              ))
+            )
           ) : (
-            <EmptyState />
+            <EmptyState proposalFlow={proposalFlow} buildVendorHref={buildVendorHref} />
           )}
         </div>
       </div>
 
       {/* Event sticky banner */}
-      {eventId && <EventStickyBanner eventId={eventId} />}
+      {eventId && !proposalFlow && <EventStickyBanner eventId={eventId} />}
     </div>
   );
 }
@@ -222,7 +328,7 @@ function QuickActionCard({ href, icon, label, color, badge, isActive }) {
   );
 }
 
-function CategorySection({ category, vendors, isFiltered, eventId }) {
+function CategorySection({ category, vendors, isFiltered, eventId, buildVendorHref }) {
   return (
     <section className="animate-slide-up">
       <div className="flex items-center justify-between mb-4">
@@ -231,8 +337,8 @@ function CategorySection({ category, vendors, isFiltered, eventId }) {
         </h2>
         {!isFiltered && (
           <Link
-            href={`/vendors?category=${encodeURIComponent(category)}${eventId ? `&event_id=${eventId}` : ""}`}
-            className="flex items-center gap-1 text-sm font-medium text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+            href={buildVendorHref ? buildVendorHref({ category }) : `/vendors?category=${encodeURIComponent(category)}${eventId ? `&event_id=${eventId}` : ""}`}
+            className="flex items-center gap-1 text-sm font-medium text-[var(--gray-800)] hover:underline underline-offset-2"
           >
             View all
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -324,7 +430,7 @@ function VendorCard({ vendor, index, eventId }) {
   );
 }
 
-function EmptyState() {
+function EmptyState({ proposalFlow, buildVendorHref }) {
   return (
     <div className="text-center py-16">
       <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
@@ -338,10 +444,10 @@ function EmptyState() {
         Try adjusting your filters or search to find what you&apos;re looking for.
       </p>
       <Link
-        href="/vendors"
-        className="btn btn-gradient clay-search-submit inline-flex"
+        href={buildVendorHref ? buildVendorHref({ category: "", event_type: "", minPrice: "", maxPrice: "", search: "" }) : "/vendors"}
+        className="clay-search-submit inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold text-[var(--gray-900)]"
       >
-        Clear Filters
+        Clear filters
       </Link>
     </div>
   );

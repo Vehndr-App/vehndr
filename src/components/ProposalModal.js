@@ -468,7 +468,7 @@ function QuickMessageStep({
       const inquiry = res?.inquiry ?? res;
       clearBookingDraft();
       onClose();
-      router.push(`/buyer-dashboard/proposals/${inquiry.id}`);
+      router.push(`/buyer-dashboard?p=${inquiry.id}`);
     } catch (err) {
       setError(err?.message ?? "Something went wrong. Please try again.");
     } finally {
@@ -1632,7 +1632,7 @@ function SendStep({
       const inquiry = res?.inquiry ?? res;
       clearBookingDraft();
       onClose();
-      router.push(`/buyer-dashboard/proposals/${inquiry.id}`);
+      router.push(`/buyer-dashboard?p=${inquiry.id}`);
     } catch (err) {
       setError(err?.message ?? "Something went wrong. Please try again.");
     } finally {

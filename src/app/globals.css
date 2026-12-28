@@ -1003,12 +1003,15 @@ html[data-clay-hero][data-live-preview-banner] .clay-hero-underlap {
     inset 0 -10px 22px rgba(40, 60, 100, 0.14);
 }
 
-.clay-home-experiment .clay-mode-toggle > button {
+.clay-home-experiment .clay-mode-toggle > button,
+.clay-home-experiment .clay-mode-toggle > a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 1 1 0;
   min-width: 7.25rem;
+  position: relative;
+  z-index: 2;
 }
 
 /* Sliding liquid-glass candy knob */
@@ -1141,6 +1144,33 @@ html[data-clay-hero][data-live-preview-banner] .clay-hero-underlap {
 .clay-home-experiment .clay-mode-toggle--3::after,
 .clay-home-experiment .clay-mode-toggle--3:has(.clay-mode-toggle-active:last-child)::after {
   width: calc((100% - 14px) / 3);
+  transform: translateX(calc(var(--toggle-index, 0) * (100% + 2px)));
+}
+
+/* Proposals filters — solid black slider (no holo candy) */
+.clay-home-experiment .clay-mode-toggle--ink::after {
+  background: linear-gradient(180deg, #404040 0%, #1a1a1a 50%, #000000 100%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.clay-home-experiment .clay-mode-toggle--ink .clay-mode-toggle-active {
+  color: #ffffff !important;
+  text-shadow: none;
+}
+
+.clay-home-experiment .clay-mode-toggle--ink .clay-mode-toggle-idle {
+  color: rgba(45, 40, 65, 0.65) !important;
+}
+
+/* Two-segment toggle (proposal / messages) — slider follows --toggle-index */
+.clay-home-experiment .clay-mode-toggle--2::after {
+  transform: translateX(calc(var(--toggle-index, 0) * (100% + 2px)));
+}
+
+.clay-home-experiment .clay-mode-toggle--2:has(.clay-mode-toggle-active:last-child)::after {
   transform: translateX(calc(var(--toggle-index, 0) * (100% + 2px)));
 }
 
@@ -2143,6 +2173,15 @@ body:has(.clay-disco-float[data-landing-event="corporate-events"]) footer a:hove
 .clay-home-experiment .clay-search-submit > * {
   position: relative;
   z-index: 1;
+}
+
+.clay-home-experiment[data-proposal-flow="1"] .clay-search-submit {
+  background: linear-gradient(180deg, #3a3a3a 0%, #111111 55%, #000000 100%) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    var(--clay-shadow),
+    0 6px 14px rgba(0, 0, 0, 0.22) !important;
 }
 
 /* Sign-in primary button: black, glossy clay, rectangular */

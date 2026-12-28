@@ -21,6 +21,10 @@ function safeReturnPath(raw) {
 
 function backLinkFor(returnTo) {
   if (!returnTo) return { href: "/", label: "Back to Home" };
+  if (returnTo.startsWith("/buyer-dashboard/proposals/")) return { href: returnTo, label: "Back to proposal" };
+  if (returnTo.startsWith("/buyer-dashboard/events")) return { href: returnTo, label: "Back to events" };
+  if (returnTo === "/buyer-dashboard") return { href: returnTo, label: "Back to proposals" };
+  if (returnTo.startsWith("/coordinator-dashboard")) return { href: returnTo, label: "Back to dashboard" };
   if (returnTo.startsWith("/dashboard/inquiries/")) return { href: returnTo, label: "Back to Inquiry" };
   if (returnTo.startsWith("/dashboard/requests")) return { href: returnTo, label: "Back to Requests" };
   if (returnTo.startsWith("/messages/")) return { href: returnTo, label: "Back to Messages" };

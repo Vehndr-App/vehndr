@@ -359,18 +359,11 @@ export default function Navbar() {
                         Event Organizer Dashboard
                       </MenuLink>
                       <MenuLink
-                        href="/buyer-dashboard/proposals"
+                        href="/buyer-dashboard"
                         emoji="📝"
-                        active={pathname.startsWith('/buyer-dashboard/proposals')}
+                        active={pathname === '/buyer-dashboard' || pathname.startsWith('/buyer-dashboard/proposals/')}
                       >
                         My Proposals
-                      </MenuLink>
-                      <MenuLink
-                        href="/messages"
-                        emoji="✉️"
-                        active={pathname.startsWith('/messages')}
-                      >
-                        Messages
                       </MenuLink>
                     </>
                   )}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { safeReturnTo } from "../../../../utils/safeReturnTo";
 import Link from "next/link";
 import { useAuth } from "../../../../contexts/AuthContext";
 import { AgreementLink, AgreementSummary, SignAgreementModal } from "../../../../components/agreements/AgreementParts";
@@ -578,7 +579,7 @@ function OfferSkeleton() {
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
-function NoOfferState({ inquiryId, lastOffer }) {
+function NoOfferState({ backHref, lastOffer }) {
   const waitingForTipReview = lastOffer?.status === "changes_requested";
 
   return (
@@ -600,10 +601,10 @@ function NoOfferState({ inquiryId, lastOffer }) {
           : "The vendor hasn't sent a proposal yet. Check back after you've chatted."}
       </p>
       <Link
-        href={`/messages/${inquiryId}`}
-        className="text-sm font-semibold text-[var(--violet-600)] hover:text-[var(--violet-700)]"
+        href={backHref}
+        className="text-sm font-semibold text-[var(--gray-800)] hover:underline"
       >
-        ← Back to conversation
+        ← Back to proposal
       </Link>
     </div>
   );
@@ -615,6 +616,9 @@ export default function OfferPage() {
   const { inquiryId } = useParams();
   const { user } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const backHref = safeReturnTo(searchParams.get("returnTo"), `/buyer-dashboard/proposals/${inquiryId}`);
+  const checkoutReturn = encodeURIComponent(backHref);
 
   const [offers,              setOffers]              = useState([]);
   const [inquiry,             setInquiry]             = useState(null);
@@ -662,9 +666,9 @@ export default function OfferPage() {
     try {
       await acceptOffer(inquiryId, active.id, { signedName });
       if (active.proposalType === "cash") {
-        router.push(`/messages/${inquiryId}/checkout`);
+        router.push(`/messages/${inquiryId}/checkout?returnTo=${checkoutReturn}`);
       } else {
-        router.push(`/messages/${inquiryId}`);
+        router.push(backHref);
       }
     } catch (err) {
       setError(err.message ?? "Failed to accept offer.");
@@ -680,7 +684,7 @@ export default function OfferPage() {
     try {
       await declineOffer(inquiryId, active.id);
       setDeclined(true);
-      setTimeout(() => router.push(`/messages/${inquiryId}`), 1500);
+      setTimeout(() => router.push(backHref), 1500);
     } catch (err) {
       setError(err.message ?? "Failed to decline offer.");
       setDeclining(false);
@@ -694,7 +698,7 @@ export default function OfferPage() {
     setError(null);
     try {
       await sendMessage(inquiryId, text);
-      router.push(`/messages/${inquiryId}`);
+      router.push(backHref);
     } catch (err) {
       setError(err.message ?? "Failed to send request.");
       setSendingRequest(false);
@@ -733,7 +737,7 @@ export default function OfferPage() {
       <div className="flex-shrink-0 bg-white/90 backdrop-blur-xl border-b border-[var(--gray-100)]">
         <div className="mx-auto max-w-2xl px-4 py-3 flex items-center gap-3">
           <Link
-            href={`/messages/${inquiryId}`}
+            href={backHref}
             className="tap-scale-sm w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full hover:bg-[var(--gray-100)] transition-colors"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -759,7 +763,7 @@ export default function OfferPage() {
           {loading ? (
             <OfferSkeleton />
           ) : !activeOffer ? (
-            <NoOfferState inquiryId={inquiryId} lastOffer={lastOffer} />
+            <NoOfferState backHref={backHref} lastOffer={lastOffer} />
           ) : (
             <>
               {notice && (

@@ -1,10 +1,11 @@
 "use client";
 
+import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import BuyerLayout from "../../components/BuyerLayout";
 import { useAuth } from "../../contexts/AuthContext";
 
-export default function MessagesLayout({ children }) {
+function MessagesLayoutInner({ children }) {
   const { user } = useAuth();
   const pathname = usePathname();
 
@@ -16,4 +17,12 @@ export default function MessagesLayout({ children }) {
 
   if (user?.role === "vendor" || isThread) return <>{children}</>;
   return <BuyerLayout>{children}</BuyerLayout>;
+}
+
+export default function MessagesLayout({ children }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--gray-50)]" />}>
+      <MessagesLayoutInner>{children}</MessagesLayoutInner>
+    </Suspense>
+  );
 }

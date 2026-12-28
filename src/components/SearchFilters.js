@@ -144,6 +144,11 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
     if (filters.rating) params.set("rating", filters.rating);
     if (selectedDate) params.set("date", selectedDate.toISOString().split("T")[0]);
 
+    ["event_id", "flow"].forEach((key) => {
+      const v = searchParams.get(key);
+      if (v) params.set(key, v);
+    });
+
     const path = basePath.split("?")[0] || "/";
     router.push(`${path}${params.toString() ? `?${params.toString()}` : ""}`);
     setIsFiltersOpen(false);
@@ -162,7 +167,14 @@ export default function SearchFilters({ categories = [], variant = "full", baseP
       availability: "",
     });
     setSelectedDate(null);
-    router.push(basePath);
+    const preserved = new URLSearchParams();
+    ["event_id", "flow"].forEach((key) => {
+      const v = searchParams.get(key);
+      if (v) preserved.set(key, v);
+    });
+    const path = basePath.split("?")[0] || "/";
+    const q = preserved.toString();
+    router.push(q ? `${path}?${q}` : path);
   };
 
   // Extra filters only (When/Where live in their own fields)
