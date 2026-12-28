@@ -37,31 +37,24 @@ export default async function EventDetailPage({ params, searchParams }) {
   const back = backLinkFor(safeReturnPath(query.returnTo));
   const event = await getEvent(eventId);
   const allVendors = await listVendors();
-  
+
   if (!event) {
     return (
       <div className="mx-auto max-w-6xl p-6">
-        <div className="text-center py-16">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[var(--gray-100)] flex items-center justify-center">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--gray-400)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-              <line x1="16" y1="2" x2="16" y2="6"/>
-              <line x1="8" y1="2" x2="8" y2="6"/>
-              <line x1="3" y1="10" x2="21" y2="10"/>
-            </svg>
-          </div>
-          <h1 className="text-xl font-semibold text-[var(--gray-900)] mb-2">Event Not Found</h1>
-          <p className="text-[var(--gray-500)] mb-4">The event you&apos;re looking for doesn&apos;t exist.</p>
-          <Link href="/events" className="btn btn-outline inline-flex">
-            ← Back to Events
+        <div className="py-16 text-center">
+          <h1 className="mb-2 text-xl font-semibold text-[var(--gray-900)]">Event Not Found</h1>
+          <p className="mb-4 text-[var(--gray-500)]">
+            Try opening this event from Vendor Opportunities while signed in.
+          </p>
+          <Link href="/vendor-opportunities" className="btn btn-outline inline-flex">
+            ← Vendor Opportunities
           </Link>
         </div>
       </div>
     );
   }
 
-  // Get vendor details for this event
-  const eventVendors = allVendors.filter(v => event.vendorIds.includes(v.id));
+  const eventVendors = allVendors.filter((v) => (event.vendorIds ?? []).includes(v.id));
 
   const getCategoryForVendor = (vendor) => {
     const categories = normalizeVendorCategories(vendor.categories ?? []);

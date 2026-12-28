@@ -179,6 +179,13 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
             {existing ? "Update your application" : "Vendor application"}
           </p>
 
+          {(form?.questions || []).length === 0 ? (
+            <p className="text-xs leading-relaxed text-[var(--gray-500)]">
+              The organizer hasn&apos;t added extra questions yet. You can still apply with your price and what&apos;s
+              included below.
+            </p>
+          ) : null}
+
           {(form?.questions || []).map((q) => (
             <div key={q.id} className="space-y-1.5">
               <label className="text-xs font-semibold text-[var(--gray-700)]">
