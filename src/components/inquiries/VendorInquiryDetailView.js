@@ -169,7 +169,7 @@ function StatusPipeline({ status }) {
 // ─── Hero card ────────────────────────────────────────────────────────────────
 
 function HeroCard({
-  customer, event, status, proposalNumber,
+  customer, event, status, proposalNumber, origin, applicationNumber,
   coordinatorType, submittedAt,
   fresh, isExpired, isVendorDeclined, isCancelled, isConfirmed,
   offerAccepted, offerDeclined, canRevise, canWithdraw,
@@ -232,6 +232,11 @@ function HeroCard({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5">
+            {origin === "event_application" && applicationNumber != null && (
+              <span className="text-[11px] font-medium text-[var(--gray-400)] tabular-nums">
+                Application #{applicationNumber}
+              </span>
+            )}
             <ProposalNumberLabel number={proposalNumber} />
             {event && (
               <span className="text-[13px] text-[var(--gray-400)]">
@@ -990,7 +995,7 @@ function VendorInquiryDetailInner({
   if (!inquiry) return null;
 
   const {
-    customer, event, status, proposalNumber,
+    customer, event, status, proposalNumber, origin, applicationNumber,
     activeOffer, lastOffer,
     initialMessage, coordinatorType,
     budgetCents, vendingFeeCents,
@@ -1164,6 +1169,7 @@ function VendorInquiryDetailInner({
         {/* 1. Hero — pipeline + customer + actions */}
         <HeroCard
           customer={customer} event={event} status={status} proposalNumber={proposalNumber}
+          origin={origin} applicationNumber={applicationNumber}
           coordinatorType={coordinatorType} submittedAt={submittedAt}
           fresh={fresh} isExpired={isExpired} isVendorDeclined={isVendorDeclined}
           isCancelled={isCancelled}

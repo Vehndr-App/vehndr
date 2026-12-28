@@ -424,6 +424,11 @@ function ProposalInboxRow({ inquiry, selected, onSelect }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm font-bold text-[var(--gray-900)] truncate min-w-0">{inquiry.vendor?.name ?? "Vendor"}</p>
+            {inquiry.origin === "event_application" ? (
+              <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-500)] mr-1">Application</span>
+            ) : (
+              <span className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-500)] mr-1">Proposal</span>
+            )}
             <span
               className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 border ${
                 emphasis

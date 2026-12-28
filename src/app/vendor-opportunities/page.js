@@ -13,6 +13,7 @@ function VendorOpportunitiesInner() {
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -22,14 +23,21 @@ function VendorOpportunitiesInner() {
     const qs = params.toString() ? `?${params.toString()}` : "";
 
     setLoading(true);
+    setLoadError("");
     Promise.all([
-      api(`/api/events/vendor_opportunities${qs}`).catch(() => ({ opportunities: [] })),
+      api(`/api/events/vendor_opportunities${qs}`),
       api("/api/vendor_applications/mine").catch(() => ({ applications: [] })),
     ])
       .then(([oppRes, appRes]) => {
         if (!active) return;
         setOpportunities(oppRes.opportunities || []);
         setApplications(appRes.applications || []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setOpportunities([]);
+        setApplications([]);
+        setLoadError(err?.message || "Could not load vendor opportunities. Try signing in again.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -101,10 +109,18 @@ function VendorOpportunitiesInner() {
 
             {loading ? (
               <p className="py-12 text-center text-sm text-[var(--gray-500)]">Loading opportunities…</p>
+            ) : loadError ? (
+              <div className="vehndr-glass-panel !rounded-[22px] p-10 text-center">
+                <p className="text-sm font-semibold text-red-600">{loadError}</p>
+              </div>
             ) : opportunities.length === 0 ? (
               <div className="vehndr-glass-panel !rounded-[22px] p-10 text-center">
                 <p className="text-sm font-semibold text-[var(--gray-700)]">No open vendor opportunities right now.</p>
-                <p className="mt-1 text-xs text-[var(--gray-500)]">Check back soon as organizers post new events.</p>
+                <p className="mt-1 text-xs text-[var(--gray-500)]">
+                  {search.trim() || location.trim()
+                    ? "Try clearing the search boxes above."
+                    : "Events need “Accept vendor applications” and “Show in Vendor Opportunities” (for private events), plus a future end date."}
+                </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

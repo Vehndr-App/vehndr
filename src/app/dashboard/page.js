@@ -421,6 +421,7 @@ function DashboardInner() {
           <div className="card bg-white p-0 overflow-hidden">
             <MenuLink href="/dashboard/profile?hub=1" icon={<ItemsIcon />} label="Storefront" />
             <MenuLink href="/dashboard/inquiries" icon={<RequestsMenuIcon />} label="Inquiries" />
+            <MenuLink href="/vendor-opportunities" icon={<EventsOpportunitiesIcon />} label="Vendor Opportunities" />
             <MenuLink href="/dashboard/orders" icon={<OrdersMenuIcon />} label="Orders" badge={pendingOrders.length > 0 ? pendingOrders.length : null} />
             <MenuLink href="/dashboard/inventory" icon={<InventoryMenuIcon />} label="Inventory Checklists" />
             <MenuLink href="/dashboard/social" icon={<SocialMenuIcon />} label="Social Planner" />
@@ -522,6 +523,14 @@ function RequestsMenuIcon() {
   return (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 13l4 4L19 7" />
+    </svg>
+  );
+}
+
+function EventsOpportunitiesIcon() {
+  return (
+    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
     </svg>
   );
 }

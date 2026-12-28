@@ -8,6 +8,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import CarouselEditor, { makeSlideKey } from "./CarouselEditor";
 import AddressAutocomplete from "../AddressAutocomplete";
 import { VENDOR_ARRANGEMENTS, readDealNote, resolveVendorArrangement, writeDealNote } from "../../utils/vendorDeal";
+import EventQuestionnaireEditor from "./EventQuestionnaireEditor";
 import { LINK_ICONS, normalizeEventLinks, packEventDescription, suggestLinkIcon, unpackEventLinks } from "../../utils/eventLinks";
 import EventDeleteButton from "./EventDeleteButton";
 
@@ -266,6 +267,37 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
     setError("");
     try {
       const feeNum = parseFloat(form.vendorFeeDollars);
+      const vendorsActive =
+        canAcceptVendors && (form.acceptingVendors || (!form.isPublic && form.listForVendors));
+      const listForVendorOpportunities =
+        canAcceptVendors &&
+        !form.isPublic &&
+        form.listForVendors &&
+        (form.acceptingVendors || form.listForVendors);
+
+      const vendorProgramFields = canAcceptVendors
+        ? {
+            accepting_vendors: vendorsActive,
+            vendor_application_url:
+              vendorsActive && form.applyMethod === "external"
+                ? form.vendorApplicationUrl.trim() || null
+                : null,
+            vendor_application_deadline: vendorsActive ? form.vendorApplicationDeadline || null : null,
+            vendor_arrangement: vendorsActive ? form.vendorArrangement || null : null,
+            vendor_fee_cents:
+              vendorsActive && form.vendorArrangement === "no_fees"
+                ? 0
+                : vendorsActive && Number.isFinite(feeNum)
+                  ? Math.round(feeNum * 100)
+                  : null,
+            vendor_fee_note: vendorsActive ? writeDealNote(form.vendorArrangement, form.vendorFeeNote) : null,
+            vendor_spots:
+              vendorsActive && form.vendorSpots ? parseInt(form.vendorSpots, 10) : null,
+            vendor_requirements: vendorsActive ? form.vendorRequirements.trim() || null : null,
+            list_for_vendors: form.isPublic ? true : listForVendorOpportunities,
+          }
+        : {};
+
       const payload = {
         event: {
           name: form.name.trim(),
@@ -282,32 +314,7 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
           attendees: form.attendees ? parseInt(form.attendees, 10) : 0,
           status: form.status || "upcoming",
 
-          accepting_vendors: canAcceptVendors ? form.acceptingVendors : false,
-          vendor_application_url:
-            canAcceptVendors && form.acceptingVendors && form.applyMethod === "external"
-              ? form.vendorApplicationUrl.trim() || null
-              : null,
-          vendor_application_deadline:
-            canAcceptVendors && form.acceptingVendors ? form.vendorApplicationDeadline || null : null,
-          vendor_arrangement:
-            canAcceptVendors && form.acceptingVendors ? form.vendorArrangement || null : null,
-          vendor_fee_cents:
-            canAcceptVendors && form.acceptingVendors && form.vendorArrangement === "no_fees"
-              ? 0
-              : canAcceptVendors && form.acceptingVendors && Number.isFinite(feeNum)
-                ? Math.round(feeNum * 100)
-                : null,
-          vendor_fee_note:
-            canAcceptVendors && form.acceptingVendors
-              ? writeDealNote(form.vendorArrangement, form.vendorFeeNote)
-              : null,
-          vendor_spots:
-            canAcceptVendors && form.acceptingVendors && form.vendorSpots
-              ? parseInt(form.vendorSpots, 10)
-              : null,
-          vendor_requirements:
-            canAcceptVendors && form.acceptingVendors ? form.vendorRequirements.trim() || null : null,
-          list_for_vendors: canAcceptVendors ? form.listForVendors : false,
+          ...vendorProgramFields,
           booth_size: form.boothSize.trim() || null,
           indoor_outdoor: form.indoorOutdoor || null,
           canopy_allowed: form.canopyAllowed || null,
@@ -731,14 +738,46 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
                     <input
                       type="checkbox"
                       checked={form.acceptingVendors}
-                      onChange={(e) => setField("acceptingVendors", e.target.checked)}
+                      onChange={(e) => {
+                        const on = e.target.checked;
+                        setForm((prev) => ({
+                          ...prev,
+                          acceptingVendors: on,
+                          listForVendors: on ? prev.listForVendors : prev.isPublic ? prev.listForVendors : false,
+                        }));
+                      }}
                       className="h-5 w-5 accent-[var(--gray-900)]"
                     />
                   </label>
+
+                  {!form.isPublic ? (
+                    <label className="mt-4 flex cursor-pointer items-start gap-2 rounded-[14px] border border-white/70 bg-white/75 px-3.5 py-3 text-sm font-semibold text-[var(--gray-800)]">
+                      <input
+                        type="checkbox"
+                        checked={form.listForVendors}
+                        onChange={(e) => {
+                          const on = e.target.checked;
+                          setForm((prev) => ({
+                            ...prev,
+                            listForVendors: on,
+                            acceptingVendors: on ? true : prev.acceptingVendors,
+                          }));
+                          if (on) setVendorOpen(true);
+                        }}
+                        className="mt-0.5 h-4 w-4 accent-[var(--gray-900)]"
+                      />
+                      <span>
+                        Show in Vendor Opportunities
+                        <span className="mt-0.5 block text-xs font-normal text-[var(--gray-500)]">
+                          Private events need this on. Also turn on vendor applications above.
+                        </span>
+                      </span>
+                    </label>
+                  ) : null}
                 </div>
               ) : null}
 
-              {vendorOpen && form.acceptingVendors ? (
+              {vendorOpen && (form.acceptingVendors || (!form.isPublic && form.listForVendors)) ? (
                 <div className="mt-4 space-y-5 border-t border-black/5 pt-4">
                   <div>
                     <FieldLabel>How vendors apply</FieldLabel>
@@ -767,6 +806,13 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
                         className="input !rounded-[14px] !bg-white/80 !border-white/70"
                       />
                     </div>
+                  ) : null}
+
+                  {form.applyMethod !== "external" && isEdit ? (
+                    <EventQuestionnaireEditor
+                      eventId={initialEvent.id}
+                      enabled={form.acceptingVendors || (!form.isPublic && form.listForVendors)}
+                    />
                   ) : null}
 
                   <div>
@@ -986,15 +1032,6 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
                     <Toggle checked={form.requiresCoi} onChange={(v) => setField("requiresCoi", v)} />
                   </div>
 
-                  <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[var(--gray-800)]">
-                    <input
-                      type="checkbox"
-                      checked={form.listForVendors}
-                      onChange={(e) => setField("listForVendors", e.target.checked)}
-                      className="h-4 w-4 accent-[var(--gray-900)]"
-                    />
-                    Show in Vendor Opportunities even if private
-                  </label>
                 </div>
               ) : null}
             </section>

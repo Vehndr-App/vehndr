@@ -1135,7 +1135,21 @@ function ProposalDetailViewContent({
               <div>
                 <h1 className="text-[16px] sm:text-lg font-display font-bold text-[var(--gray-900)] leading-tight">{vendor?.name}</h1>
                 {event && <p className="text-[13px] text-[var(--gray-500)] mt-0.5">for {event.name}</p>}
-                <ProposalNumberLabel number={inquiry.proposalNumber} className="mt-1" />
+                <div className="flex flex-wrap items-center gap-2 mt-1">
+                  {inquiry.origin === "event_application" ? (
+                    <>
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--gray-500)]">Application</span>
+                      {inquiry.applicationNumber != null && (
+                        <span className="text-[11px] font-medium text-[var(--gray-400)] tabular-nums">
+                          Application #{inquiry.applicationNumber}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--gray-500)]">Proposal</span>
+                  )}
+                  <ProposalNumberLabel number={inquiry.proposalNumber} />
+                </div>
                 <p className="text-[11px] text-[var(--gray-400)] mt-0.5">Submitted {fmtDateTime(createdAt)}</p>
               </div>
             </div>

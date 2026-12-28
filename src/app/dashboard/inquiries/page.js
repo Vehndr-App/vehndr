@@ -173,6 +173,11 @@ function InquiryInboxRow({ inquiry, selected, onSelect }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="text-sm font-bold text-[var(--gray-900)] truncate">{inquiry.customer?.name ?? "Coordinator"}</p>
+            {inquiry.origin === "event_application" ? (
+              <span className="text-[9px] font-bold uppercase text-[var(--gray-500)]">Application</span>
+            ) : (
+              <span className="text-[9px] font-bold uppercase text-[var(--gray-500)]">Proposal</span>
+            )}
             <span
               className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0 border ${
                 emphasis
