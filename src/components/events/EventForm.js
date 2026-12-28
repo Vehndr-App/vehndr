@@ -130,6 +130,18 @@ function combineDateTime(day, time) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+function vendorOpportunityStatusMessage(event) {
+  if (!event || event.visibleInVendorOpportunities) return null;
+  const labels = {
+    accepting_vendors_off: "Turn on “Accept vendor applications”.",
+    event_ended: "The event end date/time is in the past — set a future end date.",
+    application_deadline_passed: "The vendor application deadline has passed — clear it or pick a future date.",
+  };
+  const blockers = event.vendorOpportunityBlockers || [];
+  const tips = blockers.map((key) => labels[key]).filter(Boolean);
+  return tips.length ? tips.join(" ") : "This event is not eligible for Vendor Opportunities yet.";
+}
+
 function loadTimeOptions(current) {
   const labels = TIME_SLOTS.map((s) => s.label);
   if (current && !labels.includes(current)) return [current, ...labels];
@@ -269,12 +281,6 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
       const feeNum = parseFloat(form.vendorFeeDollars);
       const vendorsActive =
         canAcceptVendors && (form.acceptingVendors || (!form.isPublic && form.listForVendors));
-      const listForVendorOpportunities =
-        canAcceptVendors &&
-        !form.isPublic &&
-        form.listForVendors &&
-        (form.acceptingVendors || form.listForVendors);
-
       const vendorProgramFields = canAcceptVendors
         ? {
             accepting_vendors: vendorsActive,
@@ -294,7 +300,7 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
             vendor_spots:
               vendorsActive && form.vendorSpots ? parseInt(form.vendorSpots, 10) : null,
             vendor_requirements: vendorsActive ? form.vendorRequirements.trim() || null : null,
-            list_for_vendors: form.isPublic ? true : listForVendorOpportunities,
+            list_for_vendors: form.isPublic ? true : vendorsActive,
           }
         : {};
 
@@ -728,6 +734,12 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
 
               {vendorOpen ? (
                 <div className="mt-4 border-t border-black/5 pt-4">
+                  {isEdit && vendorOpportunityStatusMessage(initialEvent) ? (
+                    <p className="mb-4 rounded-[14px] border border-amber-200/80 bg-amber-50/90 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950">
+                      <span className="font-semibold">Not on Vendor Opportunities yet: </span>
+                      {vendorOpportunityStatusMessage(initialEvent)}
+                    </p>
+                  ) : null}
                   <label className="flex cursor-pointer items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-[var(--gray-800)]">Accept vendor applications</p>
@@ -743,7 +755,7 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
                         setForm((prev) => ({
                           ...prev,
                           acceptingVendors: on,
-                          listForVendors: on ? prev.listForVendors : prev.isPublic ? prev.listForVendors : false,
+                          listForVendors: on && !prev.isPublic ? true : on ? prev.listForVendors : prev.isPublic ? prev.listForVendors : false,
                         }));
                       }}
                       className="h-5 w-5 accent-[var(--gray-900)]"
@@ -769,7 +781,7 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
                       <span>
                         Show in Vendor Opportunities
                         <span className="mt-0.5 block text-xs font-normal text-[var(--gray-500)]">
-                          Private events need this on. Also turn on vendor applications above.
+                          Optional — private events with vendor applications on already appear in Vendor Opportunities.
                         </span>
                       </span>
                     </label>
