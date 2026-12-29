@@ -1,0 +1,170 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { api } from "../../../../services/api";
+
+const PACK_TAG_STYLES = {
+  gray: "bg-[var(--gray-100)] text-[var(--gray-700)]",
+  violet: "bg-[var(--violet-50)] text-[var(--violet-700)]",
+  mint: "bg-[var(--mint-50)] text-[var(--mint-700)]",
+  blush: "bg-[#fff0f5] text-[#9d3d5c]",
+  amber: "bg-[#fff8eb] text-[#9a6700]",
+  plum: "bg-[#f3e8ff] text-[#6b21a8]",
+  rose: "bg-[#fff1f2] text-[#be123c]",
+  sky: "bg-[#f3e8ff] text-[#6b21a8]",
+};
+
+function statusLabel(status) {
+  if (status === "need_to_buy") return "Need to buy";
+  if (status === "in_stock") return "In stock";
+  return "Not tracking";
+}
+
+function statusEmoji(status) {
+  if (status === "need_to_buy") return "🛍️";
+  if (status === "in_stock") return "✅";
+  return "⚪";
+}
+
+function PackTag({ pack }) {
+  if (!pack?.name) return null;
+  let key = (pack.colorKey || pack.color_key || "gray").toString();
+  if (key === "sky") key = "plum";
+  const tone = PACK_TAG_STYLES[key] || PACK_TAG_STYLES.gray;
+  return (
+    <span className={`inline-flex max-w-[10rem] truncate rounded-full px-2 py-0.5 text-[9px] font-semibold ${tone}`}>
+      {pack.name}
+    </span>
+  );
+}
+
+function ItemMeta({ item }) {
+  const qty = item.quantity != null && item.quantity !== "" ? item.quantity : null;
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-2">
+      <span className="text-[10px] font-medium text-[var(--gray-500)]">{statusLabel(item.status)}</span>
+      {qty != null ? (
+        <span className="text-[10px] font-bold text-[var(--info)]">Qty {qty}</span>
+      ) : null}
+      {item.packLocation ? <PackTag pack={item.packLocation} /> : null}
+    </div>
+  );
+}
+
+export default function SharedInventoryClient({ token }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    setLoading(true);
+    api(`/api/shared/inventory_lists/${encodeURIComponent(token)}`)
+      .then((res) => {
+        if (active) {
+          setData(res);
+          setError(null);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setData(null);
+          setError("This list isn’t shared or the link is invalid.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
+  const items = data?.items || [];
+  const hero = data?.vendorHeroImage || data?.vendor_hero_image;
+
+  const grouped = useMemo(() => {
+    const rows = [...items];
+    rows.sort((a, b) => {
+      const an = (a.packLocation?.name || "zzz").toLowerCase();
+      const bn = (b.packLocation?.name || "zzz").toLowerCase();
+      if (an !== bn) return an.localeCompare(bn);
+      return (a.name || "").localeCompare(b.name || "");
+    });
+    return rows;
+  }, [items]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#f6f8fc] flex items-center justify-center p-6">
+        <p className="text-sm text-[var(--gray-500)]">Loading checklist…</p>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="min-h-screen bg-[#f6f8fc] flex flex-col items-center justify-center p-6 text-center">
+        <p className="text-[var(--gray-800)] font-semibold mb-2">{error || "List not found"}</p>
+        <Link href="/" className="text-sm font-semibold text-[var(--violet-600)]">
+          Go to Vehndr
+        </Link>
+      </div>
+    );
+  }
+
+  const itemCount = data.itemCount ?? items.length;
+
+  return (
+    <div className="min-h-screen bg-[linear-gradient(180deg,#f0f9ff_0%,#f6f3ff_40%,#fffdf8_100%)] pb-16">
+      {hero ? (
+        <div className="h-36 sm:h-44 w-full overflow-hidden bg-[var(--gray-200)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={hero} alt="" className="h-full w-full object-cover" />
+        </div>
+      ) : null}
+      <div className={`px-4 pb-4 max-w-xl mx-auto ${hero ? "pt-4" : "pt-14"}`}>
+        <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--gray-400)]">Inventory checklist</p>
+        <h1 className="text-[22px] font-bold text-[var(--gray-900)] mt-1">{data.name}</h1>
+        <p className="text-[12px] text-[var(--gray-500)] mt-1">
+          {itemCount} {itemCount === 1 ? "item" : "items"}
+          {data.vendorName ? ` · ${data.vendorName}` : ""}
+        </p>
+        <p className="text-[11px] text-[var(--gray-400)] mt-0.5">View only — for packing and setup help at the event.</p>
+      </div>
+
+      <div className="px-4 max-w-xl mx-auto">
+        <div className="rounded-[18px] border border-white/80 bg-white/75 shadow-sm overflow-hidden">
+          <ul className="divide-y divide-[var(--gray-100)]">
+            {grouped.length === 0 ? (
+              <li className="px-4 py-8 text-center text-sm text-[var(--gray-500)]">No items on this list yet.</li>
+            ) : (
+              grouped.map((item, index) => (
+                <li key={`${item.name}-${index}`} className="px-3 py-2.5 flex items-start gap-2.5">
+                  <span className="mt-0.5 text-base leading-none" aria-hidden>
+                    {statusEmoji(item.status)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold text-[var(--gray-900)]">{item.name}</p>
+                    {item.notes ? (
+                      <p className="text-[11px] text-[var(--gray-600)] mt-0.5 whitespace-pre-line">{item.notes}</p>
+                    ) : null}
+                    <ItemMeta item={item} />
+                  </div>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+        <p className="text-center text-[11px] text-[var(--gray-400)] mt-6">
+          Powered by{" "}
+          <Link href="/" className="font-semibold text-[var(--gray-600)] underline">
+            Vehndr
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
