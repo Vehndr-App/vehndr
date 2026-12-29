@@ -501,6 +501,8 @@ function InventoryListDetail() {
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [togglingBudget, setTogglingBudget] = useState(false);
+  const [togglingShare, setTogglingShare] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [eventBudgetDraft, setEventBudgetDraft] = useState("");
   const [savingEventBudget, setSavingEventBudget] = useState(false);
   const [vendorEvents, setVendorEvents] = useState([]);
@@ -606,6 +608,12 @@ function InventoryListDetail() {
 
   const items = list?.items || [];
   const packLocations = list?.packLocations || list?.pack_locations || [];
+  const shareToken = list?.shareToken ?? list?.share_token;
+  const sharingEnabled = list?.sharingEnabled ?? list?.sharing_enabled ?? true;
+  const shareUrl = useMemo(() => {
+    if (!shareToken || typeof window === "undefined") return "";
+    return `${window.location.origin}/shared/inventory/${encodeURIComponent(shareToken)}`;
+  }, [shareToken]);
   const budgetEnabled = Boolean(list?.budgetEnabled ?? list?.budget_enabled);
   const filtered = useMemo(() => {
     if (filter === "all") return items;
@@ -683,6 +691,47 @@ function InventoryListDetail() {
       // Keep local value if API migration hasn't been deployed yet
     } finally {
       setSavingEventBudget(false);
+    }
+  };
+
+  const toggleSharing = async () => {
+    if (!listId || togglingShare) return;
+    const next = !sharingEnabled;
+    try {
+      setTogglingShare(true);
+      const updated = await api(`/api/inventory_lists/${listId}`, {
+        method: "PATCH",
+        body: { inventory_list: { sharing_enabled: next } },
+      });
+      setList((prev) => ({
+        ...prev,
+        ...updated,
+        items: updated.items || prev?.items || [],
+      }));
+    } catch (err) {
+      console.error(err);
+      alert(err?.message || "Could not update sharing");
+    } finally {
+      setTogglingShare(false);
+    }
+  };
+
+  const copyShareLink = async () => {
+    if (!shareUrl) return;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: list?.name || "Inventory list", url: shareUrl });
+        return;
+      }
+    } catch {
+      // fall through to copy
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      window.prompt("Copy this link for your crew:", shareUrl);
     }
   };
 
@@ -1135,6 +1184,42 @@ function InventoryListDetail() {
               <span className="relative z-[1]">{opt.label}</span>
             </button>
           ))}
+        </div>
+
+        <div className="inventory-pack-panel !rounded-[16px] px-3 py-2.5 space-y-2 relative z-[1]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[12px] font-bold text-[var(--gray-900)]">Share with crew</p>
+              <p className="text-[10px] text-[var(--gray-400)] mt-0.5">View only — no prices</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sharingEnabled}
+              disabled={togglingShare || !shareToken}
+              onClick={toggleSharing}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                sharingEnabled ? "bg-[var(--mint-500)]" : "bg-[var(--gray-300)]"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${
+                  sharingEnabled ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
+          {sharingEnabled && shareUrl ? (
+            <button
+              type="button"
+              onClick={copyShareLink}
+              className="clay-btn clay-btn-active w-full !h-10 !rounded-full text-[12px] font-semibold cursor-pointer"
+            >
+              <span className="relative z-[1]">{shareCopied ? "Link copied!" : "Copy share link"}</span>
+            </button>
+          ) : (
+            <p className="text-[10px] text-[var(--gray-500)]">Turn sharing on to send a link to someone helping at the event.</p>
+          )}
         </div>
 
         <div className="inventory-pack-panel !rounded-[16px] px-3 py-2">
