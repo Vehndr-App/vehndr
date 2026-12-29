@@ -12,7 +12,8 @@ export function makeSlideKey() {
 }
 
 // slide: { key, kind: "existing" | "new" | "link", id?, file?, url }
-export default function CarouselEditor({ slides, onChange }) {
+export default function CarouselEditor({ slides, onChange, variant = "default" }) {
+  const polaroid = variant === "polaroid";
   const inputRef = useRef(null);
   const [selected, setSelected] = useState(0);
   const [processing, setProcessing] = useState(false);
@@ -90,7 +91,7 @@ export default function CarouselEditor({ slides, onChange }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[300px] sm:mx-0">
+    <div className={`mx-auto w-full sm:mx-0 ${polaroid ? "max-w-none" : "max-w-[300px]"}`}>
       <input
         ref={inputRef}
         type="file"
@@ -103,11 +104,21 @@ export default function CarouselEditor({ slides, onChange }) {
         className="hidden"
       />
 
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[22px] border-2 border-dashed border-black/15 bg-white/80 shadow-[0_14px_32px_rgba(20,30,50,0.10)]">
+      <div
+        className={`relative w-full overflow-hidden bg-white/80 ${
+          polaroid
+            ? "event-polaroid-photo aspect-[3/2]"
+            : "aspect-[4/5] rounded-[22px] border-2 border-dashed border-black/15 shadow-[0_14px_32px_rgba(20,30,50,0.10)]"
+        }`}
+      >
         {current ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={current.url} alt="Event infographic" className="h-full w-full bg-white object-contain" />
+            <img
+              src={current.url}
+              alt="Event cover"
+              className={`h-full w-full bg-white ${polaroid ? "object-cover" : "object-contain"}`}
+            />
             <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
               {Math.min(selected, slides.length - 1) + 1}/{slides.length}
             </span>
@@ -157,7 +168,7 @@ export default function CarouselEditor({ slides, onChange }) {
               {processing ? "Processing…" : "Upload infographics"}
             </span>
             <span className="mt-1 text-xs text-[var(--gray-500)]">
-              Instagram carousel size (4:5 · 1080 × 1350)
+              {polaroid ? "Cover photo (shows on the public event page)" : "Instagram carousel size (4:5 · 1080 × 1350)"}
             </span>
             <span className="mt-1 text-xs text-[var(--gray-500)]">Up to {MAX_CAROUSEL_IMAGES} images</span>
             <span className="mt-3 rounded-full bg-[var(--gray-900)] px-3.5 py-1.5 text-xs font-semibold text-white">

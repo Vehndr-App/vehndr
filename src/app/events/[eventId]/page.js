@@ -5,7 +5,8 @@ import VendorRatingBadge from "../../../components/VendorRatingBadge";
 import { getStorefrontPath } from "../../../utils/storefrontLinks";
 import { normalizeVendorCategories } from "../../../constants/categories";
 import EventInteractiveSections from "../../../components/events/EventInteractiveSections";
-import EventCarousel from "../../../components/events/EventCarousel";
+import EventPolaroidHero from "../../../components/events/EventPolaroidHero";
+import { eventCoverImageUrls, formatEventScheduleLine } from "../../../utils/eventDisplay";
 import EventOwnerEditButton from "../../../components/events/EventOwnerEditButton";
 import EventAboutSection from "../../../components/events/EventAboutSection";
 import EventWhenCard from "../../../components/events/EventWhenCard";
@@ -75,10 +76,8 @@ export default async function EventDetailPage({ params, searchParams }) {
   // Only use categories that have vendors
   const categories = Object.keys(vendorsByCategory).sort();
 
-  const carouselImages = [
-    ...(event.image && !String(event.image).startsWith("data:") ? [event.image] : []),
-    ...(event.carouselImages || []).map((img) => img.url),
-  ].filter(Boolean);
+  const carouselImages = eventCoverImageUrls(event);
+  const scheduleLine = formatEventScheduleLine(event);
   const attendeesLabel = formatAttendees(event.attendees);
   const description = (event.description || "").trim();
 
@@ -117,12 +116,15 @@ export default async function EventDetailPage({ params, searchParams }) {
         </Link>
 
         <div className="space-y-4 sm:space-y-5">
-          {/* Hero — 4:5 Instagram carousel infographic + title */}
           <div className="vehndr-glass-panel relative !rounded-[14px] p-5 sm:p-6">
-            <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-[260px_1fr] md:grid-cols-[300px_1fr]">
-              <div className="mx-auto w-full max-w-[300px] sm:mx-0">
-                <EventCarousel images={carouselImages} alt={event.name} />
-              </div>
+            <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,380px)_1fr] sm:gap-6">
+              <EventPolaroidHero
+                images={carouselImages}
+                alt={event.name}
+                whenLabel={scheduleLine}
+                locationLabel={event.location || ""}
+                className="mx-auto sm:mx-0"
+              />
 
               <div className="flex flex-col items-start gap-3">
                 {event.category ? (

@@ -3,6 +3,7 @@ import { listEvents } from "../../services/events";
 import MyEventsSection from "../../components/events/MyEventsSection";
 import EventsCalendar from "../../components/events/EventsCalendar";
 import { EVENT_TYPES, EVENT_TYPE_DISPLAY, normalizeEventType } from "../../constants/categories";
+import { eventCoverImageUrls, formatEventScheduleLine } from "../../utils/eventDisplay";
 
 // Force dynamic rendering to always get fresh data
 export const dynamic = 'force-dynamic';
@@ -193,116 +194,43 @@ function PlanningCard({ href, title, description }) {
 }
 
 function EventCard({ event, index }) {
-  const hasImage = event.image && event.image.length > 0;
-  
-  // Generate a gradient based on event category
-  const getCategoryGradient = (category) => {
-    const gradients = {
-      'Market': 'from-[#ffe3f2] to-[#fff1d6]',
-      'Expo': 'from-[#e0f2fe] to-[#ede7ff]',
-      'Wellness': 'from-[#dcfce7] to-[#e0f2fe]',
-      'Food': 'from-[#fff1d6] to-[#ffe3f2]',
-      'Festival': 'from-[#ede7ff] to-[#ffe3f2]',
-      'Party': 'from-[#ffe3f2] to-[#ede7ff]',
-      'Music': 'from-[#ede7ff] to-[#e0f2fe]',
-      'Educational': 'from-[#e0f2fe] to-[#dcfce7]',
-    };
-    return gradients[category] || 'from-[#e0f2fe] to-[#ffe3f2]';
-  };
-
-  const getCategoryEmoji = (category) => {
-    const emojis = {
-      'Market': '🛍️',
-      'Expo': '🎪',
-      'Wellness': '💆',
-      'Food': '🍕',
-      'Festival': '🎉',
-      'Party': '🥳',
-      'Music': '🎵',
-      'Educational': '📚',
-    };
-    return emojis[category] || '✨';
-  };
+  const cover = eventCoverImageUrls(event)[0];
+  const whenLine = formatEventScheduleLine(event);
 
   return (
     <Link
       href={`/events/${event.id}`}
-      className="group cursor-pointer"
+      className="group block cursor-pointer"
       style={{ animationDelay: `${index * 50}ms` }}
     >
-      {/* Event Card */}
-      <div className="relative rounded-[var(--radius-2xl)] overflow-hidden shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-all duration-300 hover:-translate-y-1 bg-white">
-        {/* Image Container */}
-        <div className="relative h-[200px] overflow-hidden">
-          {hasImage ? (
+      <div className="event-polaroid h-full transition-transform duration-200 group-hover:-translate-y-0.5">
+        <div className="event-polaroid-photo relative aspect-[3/2] overflow-hidden bg-[var(--gray-100)]">
+          {cover ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
-              src={event.image}
+              src={cover}
               alt={event.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
             />
           ) : (
-            <div className={`w-full h-full bg-gradient-to-br ${getCategoryGradient(event.category)} flex items-center justify-center`}>
-              <span className="text-6xl opacity-50">{getCategoryEmoji(event.category)}</span>
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#e0f2fe] to-[#ffe3f2] text-4xl opacity-80">
+              🎪
             </div>
           )}
-
-          {/* Overlay Gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-
-          {/* Top Badges */}
-          <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full text-xs font-semibold text-[var(--gray-900)] shadow-md">
-              <span>{getCategoryEmoji(event.category)}</span>
+          {event.category ? (
+            <span className="absolute left-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[var(--gray-800)] shadow-sm">
               {event.category}
             </span>
-            <span className="bg-white/95 backdrop-blur-sm text-[var(--gray-900)] px-2.5 py-1 rounded-full text-xs font-semibold shadow-md">
-              {event.vendorIds?.length || 0} Vendors
-            </span>
-          </div>
-
-          {/* Bottom Info on Image */}
-          <div className="absolute bottom-4 left-4 right-4">
-            <h3 className="font-semibold text-lg text-white mb-1 line-clamp-2 group-hover:text-[var(--amber-300)] transition-colors">
-              {event.name}
-            </h3>
-            <div className="flex items-center gap-3 text-xs text-white/90">
-              <span className="flex items-center gap-1">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                  <line x1="16" y1="2" x2="16" y2="6"/>
-                  <line x1="8" y1="2" x2="8" y2="6"/>
-                </svg>
-                {new Date(event.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-              </span>
-              <span className="flex items-center gap-1">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                  <circle cx="12" cy="10" r="3"/>
-                </svg>
-                {event.location?.split(',')[0]}
-              </span>
-            </div>
-          </div>
+          ) : null}
         </div>
-
-        {/* Card Footer */}
-        <div className="p-4">
-          <p className="text-sm text-[var(--gray-500)] line-clamp-2 mb-3">{event.description}</p>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1 text-xs text-[var(--gray-400)]">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-              <span className="font-medium">{(event.attendees / 1000).toFixed(0)}K expected</span>
-            </div>
-            <span className="text-xs font-semibold text-[var(--gray-900)] group-hover:underline">
-              View Details →
-            </span>
-          </div>
+        <div className="event-polaroid-caption space-y-1">
+          <h3 className="text-[14px] font-bold text-[var(--gray-900)] line-clamp-2 group-hover:text-[var(--violet-700)] transition-colors">
+            {event.name}
+          </h3>
+          {whenLine ? <p className="text-[11px] font-semibold text-[var(--gray-700)] leading-snug">{whenLine}</p> : null}
+          {event.location ? (
+            <p className="text-[11px] text-[var(--gray-500)] line-clamp-1">{event.location}</p>
+          ) : null}
         </div>
       </div>
     </Link>

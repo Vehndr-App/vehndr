@@ -5,6 +5,7 @@ import Link from "next/link";
 import AuthGate from "../../components/AuthGate";
 import { api } from "../../services/api";
 import { vendorDealSummary } from "../../utils/vendorDeal";
+import { eventCoverImageUrls, formatEventScheduleLine } from "../../utils/eventDisplay";
 
 function VendorOpportunitiesInner() {
   const [tab, setTab] = useState("open");
@@ -127,43 +128,42 @@ function VendorOpportunitiesInner() {
                 {opportunities.map((opp) => {
                   const deal = vendorDealSummary(opp);
                   const fee = deal ? [deal.title, deal.detail !== deal.title ? deal.detail : null].filter(Boolean).join(" · ") : null;
+                  const cover = eventCoverImageUrls(opp)[0] || opp.image;
+                  const whenLine = formatEventScheduleLine(opp);
                   return (
                     <Link
                       key={opp.id}
                       href={`/events/${opp.id}`}
-                      className="group flex flex-col overflow-hidden rounded-[22px] border border-black/10 bg-white/90 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                      className="group block transition hover:-translate-y-0.5"
                     >
-                      <div className="relative h-36 bg-[var(--gray-100)]">
-                        {opp.image ? (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={opp.image} alt={opp.name} className="h-full w-full object-cover" />
-                        ) : null}
-                        {!opp.isPublic ? (
-                          <span className="absolute left-3 top-3 rounded-full bg-[var(--gray-900)] px-2.5 py-0.5 text-[10px] font-semibold text-white">
-                            Private vendor call
-                          </span>
-                        ) : null}
-                        {opp.myApplicationStatus ? (
-                          <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold capitalize text-[var(--gray-900)]">
-                            {opp.myApplicationStatus}
-                          </span>
-                        ) : null}
-                      </div>
-                      <div className="flex flex-1 flex-col p-4">
-                        <h3 className="line-clamp-1 text-base font-bold text-[var(--gray-900)]">{opp.name}</h3>
-                        {opp.location ? (
-                          <p className="mt-0.5 text-xs text-[var(--gray-500)]">{opp.location}</p>
-                        ) : null}
-                        {opp.startDate ? (
-                          <p className="mt-1 text-xs font-semibold text-[var(--gray-700)]">
-                            {new Date(opp.startDate).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </p>
-                        ) : null}
-                        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+                      <div className="event-polaroid h-full">
+                        <div className="event-polaroid-photo relative aspect-[3/2] overflow-hidden bg-[var(--gray-100)]">
+                          {cover ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={cover} alt={opp.name} className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-3xl">🎪</div>
+                          )}
+                          {!opp.isPublic ? (
+                            <span className="absolute left-2 top-2 rounded-full bg-[var(--gray-900)] px-2 py-0.5 text-[9px] font-semibold text-white">
+                              Private
+                            </span>
+                          ) : null}
+                          {opp.myApplicationStatus ? (
+                            <span className="absolute right-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-bold capitalize text-[var(--gray-900)]">
+                              {opp.myApplicationStatus}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="event-polaroid-caption flex flex-1 flex-col">
+                          <h3 className="line-clamp-2 text-[13px] font-bold text-[var(--gray-900)]">{opp.name}</h3>
+                          {whenLine ? (
+                            <p className="mt-0.5 text-[10px] font-semibold leading-snug text-[var(--gray-700)]">{whenLine}</p>
+                          ) : null}
+                          {opp.location ? (
+                            <p className="mt-0.5 text-[10px] text-[var(--gray-500)] line-clamp-1">{opp.location}</p>
+                          ) : null}
+                        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2.5">
                           {fee ? (
                             <span className="rounded-full bg-[var(--gray-100)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--gray-800)]">
                               {fee}
@@ -179,6 +179,7 @@ function VendorOpportunitiesInner() {
                               Due {opp.vendorApplicationDeadline}
                             </span>
                           ) : null}
+                        </div>
                         </div>
                       </div>
                     </Link>
