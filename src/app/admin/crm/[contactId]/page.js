@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { api } from "../../../../services/api";
 import {
   archiveCrmContact,
+  checkCrmDuplicates,
   createCrmActivity,
   deleteCrmContact,
   getCrmContact,
   unarchiveCrmContact,
   updateCrmContact,
 } from "../../../../services/crm";
+import { useCrmAdminOwners } from "../../../../hooks/useCrmAdminOwners";
+import CrmDeleteModal from "../../../../components/admin/crm/CrmDeleteModal";
+import CrmDuplicateModal from "../../../../components/admin/crm/CrmDuplicateModal";
 import {
   CRM_STAGES,
   CRM_SOURCES,
@@ -34,7 +37,10 @@ export default function CrmContactDetailPage() {
   const router = useRouter();
   const [contact, setContact] = useState(null);
   const [activities, setActivities] = useState([]);
-  const [owners, setOwners] = useState([]);
+  const owners = useCrmAdminOwners();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [duplicateWarn, setDuplicateWarn] = useState(null);
   const [form, setForm] = useState(null);
   const [marketPreset, setMarketPreset] = useState("");
   const [marketOther, setMarketOther] = useState("");
@@ -64,9 +70,6 @@ export default function CrmContactDetailPage() {
 
   useEffect(() => {
     load();
-    api("/api/admin/users?role=admin&per_page=100")
-      .then((res) => setOwners(res.users || []))
-      .catch(() => {});
   }, [load]);
 
   function syncMarketFields(city) {
@@ -86,7 +89,7 @@ export default function CrmContactDetailPage() {
 
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }));
 
-  async function save(patch = {}) {
+  async function save(patch = {}, { forceDuplicate = false } = {}) {
     setSaving(true);
     setError("");
     const city =
@@ -94,6 +97,21 @@ export default function CrmContactDetailPage() {
     const payload = { ...form, ...patch, city, owner_id: form.owner_id || null };
     if (form.pipeline === "event_coordinator") payload.category = CRM_COORDINATOR_CATEGORY;
     try {
+      if (!forceDuplicate) {
+        const dupRes = await checkCrmDuplicates({
+          business_name: payload.business_name,
+          contact_email: payload.contact_email,
+          instagram_url: payload.instagram_url,
+          city: payload.city,
+          excludeId: contactId,
+        });
+        const dup = dupRes.duplicates?.[0];
+        if (dup) {
+          setDuplicateWarn(dup);
+          setSaving(false);
+          return;
+        }
+      }
       const res = await updateCrmContact(contactId, payload);
       setContact(res.contact);
       setForm(flattenContact(res.contact));
@@ -366,11 +384,7 @@ export default function CrmContactDetailPage() {
             )}
             <button
               type="button"
-              onClick={async () => {
-                if (!window.confirm("Delete this lead permanently?")) return;
-                await deleteCrmContact(contactId);
-                router.push(`/admin/crm?pipeline=${pipeline}`);
-              }}
+              onClick={() => setDeleteOpen(true)}
               className="w-full rounded-full border border-red-200 py-2 text-xs font-semibold text-red-700"
             >
               Delete permanently
@@ -429,6 +443,36 @@ export default function CrmContactDetailPage() {
           ))}
         </ul>
       </section>
+
+      <CrmDeleteModal
+        open={deleteOpen}
+        busy={deleteBusy}
+        description={`Delete "${contact.businessName}" permanently?`}
+        onClose={() => setDeleteOpen(false)}
+        onConfirm={async () => {
+          setDeleteBusy(true);
+          try {
+            await deleteCrmContact(contactId);
+            router.push(`/admin/crm?pipeline=${pipeline}`);
+          } catch (err) {
+            showToast(err?.message || "Delete failed.", "error");
+            setDeleteBusy(false);
+          }
+        }}
+      />
+
+      <CrmDuplicateModal
+        open={Boolean(duplicateWarn)}
+        duplicate={duplicateWarn}
+        busy={saving}
+        onCancel={() => setDuplicateWarn(null)}
+        onView={() => setDuplicateWarn(null)}
+        confirmLabel="Save anyway"
+        onCreateAnyway={async () => {
+          setDuplicateWarn(null);
+          await save({}, { forceDuplicate: true });
+        }}
+      />
 
       <CrmMarkLostModal
         open={markLostOpen}

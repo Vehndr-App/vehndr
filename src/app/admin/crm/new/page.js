@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api } from "../../../../services/api";
-import { createCrmContact } from "../../../../services/crm";
+import { checkCrmDuplicates, createCrmContact } from "../../../../services/crm";
+import { useCrmAdminOwners } from "../../../../hooks/useCrmAdminOwners";
+import CrmDuplicateModal from "../../../../components/admin/crm/CrmDuplicateModal";
 import {
   CRM_PIPELINES,
   CRM_STAGES,
@@ -22,7 +23,9 @@ export default function NewCrmLeadPage() {
   const searchParams = useSearchParams();
   const pipelineParam = searchParams.get("pipeline") === "event_coordinator" ? "event_coordinator" : "vendor";
 
-  const [owners, setOwners] = useState([]);
+  const owners = useCrmAdminOwners();
+  const [duplicateWarn, setDuplicateWarn] = useState(null);
+  const [createBusy, setCreateBusy] = useState(false);
   const [marketPreset, setMarketPreset] = useState("");
   const [marketOther, setMarketOther] = useState("");
   const [pipeline, setPipeline] = useState(pipelineParam);
@@ -46,37 +49,52 @@ export default function NewCrmLeadPage() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    api("/api/admin/users?role=admin&per_page=100")
-      .then((res) => setOwners(res.users || []))
-      .catch(() => {});
-  }, []);
-
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }));
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setSaving(true);
-    setError("");
+  function buildPayload() {
     const city =
       marketPreset === "Other" ? marketOther.trim() : marketPreset || marketOther.trim() || null;
+    return {
+      ...form,
+      pipeline,
+      owner_id: form.owner_id || null,
+      city,
+      lost_reason: form.stage === "lost" ? form.lost_reason : null,
+      category:
+        pipeline === "event_coordinator" ? CRM_COORDINATOR_CATEGORY : form.category || null,
+    };
+  }
+
+  async function createLead(force = false) {
+    setSaving(true);
+    setError("");
+    const payload = buildPayload();
     try {
-      const res = await createCrmContact({
-        ...form,
-        pipeline,
-        owner_id: form.owner_id || null,
-        city,
-        lost_reason: form.stage === "lost" ? form.lost_reason : null,
-        category:
-          pipeline === "event_coordinator"
-            ? CRM_COORDINATOR_CATEGORY
-            : form.category || null,
-      });
+      if (!force) {
+        const dupRes = await checkCrmDuplicates({
+          business_name: payload.business_name,
+          contact_email: payload.contact_email,
+          instagram_url: payload.instagram_url,
+          city: payload.city,
+        });
+        const dup = dupRes.duplicates?.[0];
+        if (dup) {
+          setDuplicateWarn(dup);
+          setSaving(false);
+          return;
+        }
+      }
+      const res = await createCrmContact(payload);
       router.push(`/admin/crm/${res.contact.id}`);
     } catch (err) {
       setError(err?.message || "Could not create lead.");
       setSaving(false);
     }
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    await createLead(false);
   }
 
   return (
@@ -260,6 +278,20 @@ export default function NewCrmLeadPage() {
           {saving ? "Creating…" : "Create lead"}
         </button>
       </form>
+
+      <CrmDuplicateModal
+        open={Boolean(duplicateWarn)}
+        duplicate={duplicateWarn}
+        busy={createBusy || saving}
+        onCancel={() => setDuplicateWarn(null)}
+        onView={() => setDuplicateWarn(null)}
+        onCreateAnyway={async () => {
+          setCreateBusy(true);
+          setDuplicateWarn(null);
+          await createLead(true);
+          setCreateBusy(false);
+        }}
+      />
     </div>
   );
 }

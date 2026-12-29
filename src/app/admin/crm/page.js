@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { api } from "../../../services/api";
 import { listCrmContacts } from "../../../services/crm";
 import {
   CRM_PIPELINES,
@@ -17,8 +16,12 @@ import CrmListView from "../../../components/admin/crm/CrmListView";
 import CrmBoardSkeleton from "../../../components/admin/crm/CrmBoardSkeleton";
 import CrmMarkLostModal from "../../../components/admin/crm/CrmMarkLostModal";
 import CrmImportModal from "../../../components/admin/crm/CrmImportModal";
+import CrmDeleteModal from "../../../components/admin/crm/CrmDeleteModal";
 import { useCrmToast } from "../../../components/admin/crm/CrmToast";
+import { useCrmAdminOwners } from "../../../hooks/useCrmAdminOwners";
 import {
+  bulkArchiveCrmContacts,
+  bulkDeleteCrmContacts,
   bulkUpdateCrmContacts,
   createCrmActivity,
   exportCrmContactsCsv,
@@ -37,8 +40,9 @@ export default function AdminCrmPage() {
   const category = searchParams.get("category") || "";
   const q = searchParams.get("q") || "";
   const view = searchParams.get("view") === "list" ? "list" : "board";
-  const sortKey = searchParams.get("sort") || "updatedAt";
-  const sortDir = searchParams.get("dir") === "asc" ? "asc" : "desc";
+  const sortKey = searchParams.get("sort") || "nextFollowUpAt";
+  const sortDir =
+    searchParams.get("dir") || (sortKey === "nextFollowUpAt" ? "asc" : "desc");
 
   const [contacts, setContacts] = useState([]);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -47,7 +51,10 @@ export default function AdminCrmPage() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkMarkLostOpen, setBulkMarkLostOpen] = useState(false);
   const [stageCounts, setStageCounts] = useState({});
-  const [owners, setOwners] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [pipelineCounts, setPipelineCounts] = useState(null);
+  const owners = useCrmAdminOwners();
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState("");
@@ -82,6 +89,8 @@ export default function AdminCrmPage() {
       });
       setContacts(data.contacts || []);
       setStageCounts(data.stageCounts || {});
+      setTotalCount(data.totalCount ?? (data.contacts || []).length);
+      setPipelineCounts(data.pipelineCounts || null);
     } catch (err) {
       setError(err?.message || "Could not load CRM.");
     } finally {
@@ -98,12 +107,6 @@ export default function AdminCrmPage() {
     setSelectedIds(new Set());
   }, [pipeline, archived, ownerId, city, source, category, q, view]);
 
-  useEffect(() => {
-    api("/api/admin/users?role=admin&per_page=100")
-      .then((res) => setOwners(res.users || res || []))
-      .catch(() => {});
-  }, []);
-
   const overdueCount = useMemo(
     () => contacts.filter((c) => c.followUpOverdue).length,
     [contacts]
@@ -116,7 +119,11 @@ export default function AdminCrmPage() {
   const categoryOptions =
     pipeline === "event_coordinator" ? [CRM_COORDINATOR_CATEGORY] : CRM_VENDOR_CATEGORIES;
 
-  const filterParams = { pipeline, archived, owner_id: ownerId, city, source, category, q };
+  const filterParams = useMemo(() => {
+    const p = { pipeline, owner_id: ownerId, city, source, category, q };
+    if (archived) p.archived = true;
+    return p;
+  }, [pipeline, archived, ownerId, city, source, category, q]);
 
   const toggleRow = (id) => {
     setSelectedIds((prev) => {
@@ -132,8 +139,12 @@ export default function AdminCrmPage() {
   };
 
   const onSort = (key) => {
-    const nextDir = sortKey === key && sortDir === "desc" ? "asc" : "desc";
-    setParams({ sort: key, dir: nextDir, view: "list" });
+    if (sortKey !== key) {
+      const dir = key === "nextFollowUpAt" ? "asc" : "desc";
+      setParams({ sort: key, dir, view: "list" });
+      return;
+    }
+    setParams({ sort: key, dir: sortDir === "asc" ? "desc" : "asc", view: "list" });
   };
 
   const runBulk = async (body, { successMessage }) => {
@@ -141,11 +152,12 @@ export default function AdminCrmPage() {
     if (!ids.length) return;
     setBulkBusy(true);
     try {
-      await bulkUpdateCrmContacts({ ...body, ids, ...filterParams });
-      showToast(successMessage || `Updated ${ids.length} leads`);
+      const res = await bulkUpdateCrmContacts({ ids, ...body }, filterParams);
+      const n = res?.updated ?? ids.length;
+      showToast(successMessage || `Updated ${n} leads`);
       setSelectedIds(new Set());
       setBulkMarkLostOpen(false);
-      load();
+      await load();
     } catch (err) {
       showToast(err?.message || "Bulk update failed.", "error");
     } finally {
@@ -154,7 +166,7 @@ export default function AdminCrmPage() {
   };
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
+    <div className={`mx-auto max-w-[1600px] px-4 py-6 sm:px-6 ${view === "list" ? "pb-24 md:pb-8" : ""}`}>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--gray-900)]">CRM</h1>
@@ -321,7 +333,7 @@ export default function AdminCrmPage() {
       </div>
 
       {view === "list" && selectedIds.size > 0 ? (
-        <div className="vehndr-glass-panel mb-3 flex flex-wrap items-center gap-2 !rounded-[14px] px-4 py-3">
+        <div className="vehndr-glass-panel mb-3 flex flex-wrap items-center gap-2 !rounded-[14px] px-4 py-3 md:sticky md:top-2 md:z-20">
           <span className="text-sm font-semibold text-[var(--gray-800)]">{selectedIds.size} selected</span>
           <select
             className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold"
@@ -353,8 +365,10 @@ export default function AdminCrmPage() {
               const val = e.target.value;
               e.target.value = "";
               if (val === "") return;
-              const owner_id = val === "unassigned" ? "unassigned" : val;
-              await runBulk({ owner_id }, { successMessage: "Owner updated" });
+              await runBulk(
+                { assign_owner_id: val === "unassigned" ? "unassigned" : val },
+                { successMessage: "Owner updated" }
+              );
             }}
           >
             <option value="">Assign owner…</option>
@@ -365,6 +379,35 @@ export default function AdminCrmPage() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            disabled={bulkBusy}
+            onClick={async () => {
+              const ids = [...selectedIds];
+              setBulkBusy(true);
+              try {
+                await bulkArchiveCrmContacts(ids, filterParams);
+                showToast(`Archived ${ids.length} leads`);
+                setSelectedIds(new Set());
+                await load();
+              } catch (err) {
+                showToast(err?.message || "Archive failed.", "error");
+              } finally {
+                setBulkBusy(false);
+              }
+            }}
+            className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-semibold"
+          >
+            Archive
+          </button>
+          <button
+            type="button"
+            disabled={bulkBusy}
+            onClick={() => setBulkDeleteOpen(true)}
+            className="rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-800"
+          >
+            Delete
+          </button>
           <button
             type="button"
             className="text-xs font-semibold text-[var(--gray-600)]"
@@ -394,6 +437,8 @@ export default function AdminCrmPage() {
                 selectedIds={selectedIds}
                 onToggleRow={toggleRow}
                 onToggleAll={toggleAll}
+                totalCount={totalCount}
+                pipelineCounts={pipelineCounts}
               />
             ) : (
               <CrmKanbanBoard
@@ -420,6 +465,29 @@ export default function AdminCrmPage() {
           const created = result?.summary?.created ?? 0;
           showToast(`Imported ${created} lead${created === 1 ? "" : "s"}`);
           load();
+        }}
+      />
+
+      <CrmDeleteModal
+        open={bulkDeleteOpen}
+        busy={bulkBusy}
+        title="Delete leads permanently"
+        description={`Delete ${selectedIds.size} selected lead${selectedIds.size === 1 ? "" : "s"} permanently?`}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={async () => {
+          const ids = [...selectedIds];
+          setBulkBusy(true);
+          try {
+            await bulkDeleteCrmContacts(ids, filterParams);
+            showToast(`Deleted ${ids.length} leads`);
+            setBulkDeleteOpen(false);
+            setSelectedIds(new Set());
+            await load();
+          } catch (err) {
+            showToast(err?.message || "Delete failed.", "error");
+          } finally {
+            setBulkBusy(false);
+          }
         }}
       />
 

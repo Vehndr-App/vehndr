@@ -41,8 +41,29 @@ export async function createCrmActivity(contactId, body) {
   return api(`/api/admin/crm/contacts/${contactId}/activities`, { method: "POST", body });
 }
 
-export async function bulkUpdateCrmContacts(body) {
-  return api("/api/admin/crm/contacts/bulk_update", { method: "POST", body });
+export async function bulkUpdateCrmContacts(updates, scopeParams = {}) {
+  return api(`/api/admin/crm/contacts/bulk_update${buildQuery(scopeParams)}`, {
+    method: "POST",
+    body: updates,
+  });
+}
+
+export async function bulkArchiveCrmContacts(ids, scopeParams = {}) {
+  return api(`/api/admin/crm/contacts/bulk_archive${buildQuery(scopeParams)}`, {
+    method: "POST",
+    body: { ids },
+  });
+}
+
+export async function bulkDeleteCrmContacts(ids, scopeParams = {}) {
+  return api(`/api/admin/crm/contacts/bulk_destroy${buildQuery(scopeParams)}`, {
+    method: "POST",
+    body: { ids },
+  });
+}
+
+export async function checkCrmDuplicates(body) {
+  return api("/api/admin/crm/contacts/duplicate_check", { method: "POST", body });
 }
 
 export async function previewCrmImport({ pipeline, rows }) {

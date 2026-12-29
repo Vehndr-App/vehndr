@@ -126,3 +126,26 @@ export function crmFollowUpBadge(contact) {
 export function crmLostReasonLabel(id) {
   return CRM_LOST_REASONS.find((r) => r.id === id)?.label || id;
 }
+
+export function crmPipelineLabel(id) {
+  return CRM_PIPELINES.find((p) => p.id === id)?.label || id;
+}
+
+/** Sort rank for list default: overdue → due today → no date → future → Live/Lost */
+export function compareCrmFollowUpPriority(a, b) {
+  const rank = (contact) => {
+    if (CRM_TERMINAL_STAGES.has(contact.stage)) return { tier: 5, ts: 0 };
+    const next = contact.nextFollowUpAt;
+    if (contact.followUpOverdue && next) {
+      return { tier: 0, ts: new Date(`${next}T12:00:00`).getTime() };
+    }
+    if (contact.followUpDueToday) return { tier: 1, ts: 0 };
+    if (!next || contact.needsFollowUp) return { tier: 2, ts: 0 };
+    return { tier: 3, ts: new Date(`${next}T12:00:00`).getTime() };
+  };
+  const ra = rank(a);
+  const rb = rank(b);
+  if (ra.tier !== rb.tier) return ra.tier - rb.tier;
+  if (ra.ts !== rb.ts) return ra.ts - rb.ts;
+  return (a.businessName || "").localeCompare(b.businessName || "");
+}
