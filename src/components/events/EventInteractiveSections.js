@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { api } from "../../services/api";
 import { vendorDealSummary } from "../../utils/vendorDeal";
@@ -22,11 +23,17 @@ const LOGISTICS_ITEMS = [
 
 export default function EventInteractiveSections({ eventId, initialEvent }) {
   const { user, loading: authLoading } = useAuth();
+  const searchParams = useSearchParams();
+  const vendorSectionRef = useRef(null);
   const [event, setEvent] = useState(initialEvent);
   const [rsvpBusy, setRsvpBusy] = useState(false);
   const [applyBusy, setApplyBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [vendorOpen, setVendorOpen] = useState(false);
+  const [wantsApply, setWantsApply] = useState(false);
+
+  const applyReturnPath = `/events/${eventId}?apply=1`;
+  const encodedApplyReturn = encodeURIComponent(applyReturnPath);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -41,7 +48,28 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
     };
   }, [eventId, user, authLoading]);
 
-  const redirectPath = encodeURIComponent(`/events/${eventId}`);
+  useEffect(() => {
+    if (searchParams.get("apply") !== "1") return;
+    setVendorOpen(true);
+    setWantsApply(true);
+    const t = window.setTimeout(() => {
+      vendorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [searchParams]);
+
+  const handleApplyHere = (e) => {
+    e?.stopPropagation?.();
+    setVendorOpen(true);
+    setWantsApply(true);
+    if (event?.vendorApplicationUrl) {
+      window.open(event.vendorApplicationUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+    window.setTimeout(() => {
+      vendorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 80);
+  };
 
   const handleRsvp = async (status) => {
     if (!user || rsvpBusy) return;
@@ -179,28 +207,43 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
 
       {/* Vendor Details & Apply (Locked for signed-out users) */}
       {event?.acceptingVendors || (user && filledLogistics.length > 0) ? (
-        <section className="vehndr-glass-panel relative overflow-hidden !rounded-[14px] p-5 sm:p-6">
-          <button
-            type="button"
-            onClick={() => setVendorOpen((open) => !open)}
-            className="flex w-full items-center justify-between gap-3 text-left"
-            aria-expanded={vendorOpen}
-          >
-            <h2 className="text-[17px] font-bold text-[var(--gray-900)]">Vendor details &amp; applications</h2>
-            <span className="flex items-center gap-2">
-              {event?.acceptingVendors ? (
-                <span className="rounded-full bg-[var(--gray-900)] px-2.5 py-1 text-[11px] font-semibold text-white">
-                  Open for vendors
+        <section
+          ref={vendorSectionRef}
+          id="vendor-apply"
+          className="vehndr-glass-panel relative overflow-hidden !rounded-[14px] p-5 sm:p-6 scroll-mt-24"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setVendorOpen((open) => !open)}
+              className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
+              aria-expanded={vendorOpen}
+            >
+              <h2 className="text-[17px] font-bold text-[var(--gray-900)]">Vendor details &amp; applications</h2>
+              <span className="flex shrink-0 items-center gap-2">
+                {event?.acceptingVendors ? (
+                  <span className="hidden rounded-full bg-[var(--gray-900)] px-2.5 py-1 text-[11px] font-semibold text-white sm:inline">
+                    Open for vendors
+                  </span>
+                ) : null}
+                <span
+                  className={`text-lg leading-none text-[var(--gray-400)] transition-transform ${vendorOpen ? "rotate-90" : ""}`}
+                  aria-hidden="true"
+                >
+                  ›
                 </span>
-              ) : null}
-              <span
-                className={`text-lg leading-none text-[var(--gray-400)] transition-transform ${vendorOpen ? "rotate-90" : ""}`}
-                aria-hidden="true"
-              >
-                ›
               </span>
-            </span>
-          </button>
+            </button>
+            {event?.acceptingVendors ? (
+              <button
+                type="button"
+                onClick={handleApplyHere}
+                className="shrink-0 rounded-full bg-[var(--gray-900)] px-5 py-2 text-xs font-semibold text-white hover:bg-black sm:text-sm"
+              >
+                {event.vendorApplicationUrl ? "Apply here ↗" : "Apply here"}
+              </button>
+            ) : null}
+          </div>
 
           {vendorOpen ? (
           !user || event?.vendorDetailsLocked ? (
@@ -227,23 +270,23 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
 
               <div className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-white/75 p-4 text-center backdrop-blur-[2px]">
                 <p className="max-w-sm text-sm font-bold text-[var(--gray-900)]">
-                  Sign in or create a free account to view vendor details &amp; apply
+                  Sign in or create a vendor account to apply
                 </p>
                 <p className="mt-1 max-w-sm text-xs text-[var(--gray-600)]">
-                  See booth specs, fees, setup info, and application links.
+                  We&apos;ll bring you back to this event to finish your application.
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
                   <Link
-                    href={`/login?redirect=${redirectPath}`}
+                    href={`/login?redirect=${encodedApplyReturn}`}
                     className="rounded-full bg-[var(--gray-900)] px-5 py-2 text-xs font-semibold text-white hover:bg-black"
                   >
                     Sign in
                   </Link>
                   <Link
-                    href={`/signup?redirect=${redirectPath}`}
+                    href={`/register?role=vendor&redirect=${encodedApplyReturn}`}
                     className="rounded-full border border-black/15 bg-white px-5 py-2 text-xs font-semibold text-[var(--gray-900)] hover:bg-[var(--gray-50)]"
                   >
-                    Create free account
+                    Create vendor account
                   </Link>
                 </div>
               </div>
@@ -307,9 +350,12 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
               <VendorEventApplyPanel
                 eventId={eventId}
                 event={event}
+                applyReturnPath={applyReturnPath}
+                autoOpenForm={wantsApply}
                 onApplied={(application) => {
                   setEvent((prev) => ({ ...prev, myApplication: application }));
                   setFeedback("Application submitted!");
+                  setWantsApply(false);
                 }}
               />
             </div>

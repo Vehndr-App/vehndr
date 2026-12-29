@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
 import { fetchEventApplicationForm, submitEventVendorApplication } from "../../services/eventApplications";
@@ -17,7 +18,13 @@ function dollarsFromCents(c) {
   return (c / 100).toFixed(2);
 }
 
-export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
+export default function VendorEventApplyPanel({
+  eventId,
+  event,
+  onApplied,
+  applyReturnPath = "",
+  autoOpenForm = false,
+}) {
   const { user } = useAuth();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -83,6 +90,13 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
     if (user?.role === "vendor") load();
   }, [user, load]);
 
+  useEffect(() => {
+    if (!autoOpenForm || user?.role !== "vendor" || loading || !form) return;
+    const existing = form.application;
+    if (existing && existing.status !== "withdrawn" && !form.editable) return;
+    setShowForm(true);
+  }, [autoOpenForm, user, loading, form]);
+
   function setAnswer(questionId, patch) {
     setAnswers((prev) => ({
       ...prev,
@@ -139,8 +153,28 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
   }
 
   if (user?.role !== "vendor") {
+    const redirect = encodeURIComponent(applyReturnPath || `/events/${eventId}?apply=1`);
     return (
-      <p className="text-xs text-[var(--gray-500)]">Switch to a vendor account to apply through Vehndr.</p>
+      <div className="rounded-xl border border-black/10 bg-white/90 px-4 py-4 text-center">
+        <p className="text-sm font-bold text-[var(--gray-900)]">Apply as a vendor</p>
+        <p className="mt-1 text-xs text-[var(--gray-600)]">
+          Sign in with a vendor account (or create one) to submit your application for this event.
+        </p>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <Link
+            href={`/login?redirect=${redirect}`}
+            className="rounded-full bg-[var(--gray-900)] px-5 py-2 text-xs font-semibold text-white hover:bg-black"
+          >
+            Sign in
+          </Link>
+          <Link
+            href={`/register?role=vendor&redirect=${redirect}`}
+            className="rounded-full border border-black/15 bg-white px-5 py-2 text-xs font-semibold text-[var(--gray-900)] hover:bg-[var(--gray-50)]"
+          >
+            Create vendor account
+          </Link>
+        </div>
+      </div>
     );
   }
 
@@ -199,7 +233,7 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
           onClick={() => setShowForm(true)}
           className="rounded-full bg-[var(--gray-900)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-black"
         >
-          Apply as a Vendor
+          Apply here
         </button>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
