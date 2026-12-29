@@ -174,18 +174,33 @@ function packIdString(id) {
   return String(id);
 }
 
+function normalizePackLocationIds(value) {
+  if (Array.isArray(value)) return value.map((id) => String(id));
+  if (value != null && value !== "") return [String(value)];
+  return [];
+}
+
 function PackLabelPicker({ value, onChange, packLocations, disabled }) {
-  const selected = new Set((value || []).map(String));
+  const selectedIds = normalizePackLocationIds(value);
+  const selected = new Set(selectedIds);
   const atMax = selected.size >= MAX_PACK_LABELS_PER_ITEM;
+
+  const updateSelection = (updater) => {
+    onChange((prev) => {
+      const current = normalizePackLocationIds(prev);
+      const next = updater(current);
+      return normalizePackLocationIds(next);
+    });
+  };
 
   const toggle = (id) => {
     const sid = String(id);
-    if (selected.has(sid)) {
-      onChange([...selected].filter((x) => x !== sid));
-      return;
-    }
-    if (selected.size >= MAX_PACK_LABELS_PER_ITEM) return;
-    onChange([...selected, sid]);
+    updateSelection((current) => {
+      const set = new Set(current);
+      if (set.has(sid)) return current.filter((x) => x !== sid);
+      if (set.size >= MAX_PACK_LABELS_PER_ITEM) return current;
+      return [...current, sid];
+    });
   };
 
   return (
@@ -2003,7 +2018,13 @@ function InventoryListDetail() {
                     value={itemForm.packLocationIds}
                     disabled={savingItem}
                     packLocations={packLocations}
-                    onChange={(next) => setItemForm((f) => ({ ...f, packLocationIds: next }))}
+                    onChange={(next) =>
+                      setItemForm((f) => {
+                        const prev = f.packLocationIds || [];
+                        const resolved = typeof next === "function" ? next(prev) : next;
+                        return { ...f, packLocationIds: normalizePackLocationIds(resolved) };
+                      })
+                    }
                   />
                 ) : (
                   <p className="text-[11px] text-[var(--gray-500)]">No labels yet.</p>
