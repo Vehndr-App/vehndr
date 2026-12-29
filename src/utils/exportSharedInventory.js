@@ -128,7 +128,7 @@ export async function downloadSharedInventoryPng(data, items, packLocations) {
   canvas.height = Math.max(height, 200);
 
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0 canvas.width, canvas.height);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   let y = padding;
   ctx.fillStyle = "#111827";
