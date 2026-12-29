@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { api } from "../../../../services/api";
+import {
+  PACK_FILTER_ALL,
+  InventorySearchAndPackFilters,
+  filterInventoryItems,
+  inventoryFiltersActive,
+} from "../../../../components/inventory/InventoryListFilters";
 
 const PACK_TAG_STYLES = {
   gray: "bg-[var(--gray-100)] text-[var(--gray-700)]",
@@ -56,6 +62,8 @@ export default function SharedInventoryClient({ token }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [packFilter, setPackFilter] = useState(PACK_FILTER_ALL);
 
   useEffect(() => {
     if (!token) return;
@@ -83,10 +91,22 @@ export default function SharedInventoryClient({ token }) {
   }, [token]);
 
   const items = data?.items || [];
+  const packLocations = data?.packLocations || data?.pack_locations || [];
   const hero = data?.vendorHeroImage || data?.vendor_hero_image;
 
+  const filtered = useMemo(
+    () =>
+      filterInventoryItems(items, {
+        statusFilter: "all",
+        searchQuery,
+        packFilter,
+        packLocations,
+      }),
+    [items, searchQuery, packFilter, packLocations]
+  );
+
   const grouped = useMemo(() => {
-    const rows = [...items];
+    const rows = [...filtered];
     rows.sort((a, b) => {
       const an = (a.packLocation?.name || "zzz").toLowerCase();
       const bn = (b.packLocation?.name || "zzz").toLowerCase();
@@ -94,7 +114,9 @@ export default function SharedInventoryClient({ token }) {
       return (a.name || "").localeCompare(b.name || "");
     });
     return rows;
-  }, [items]);
+  }, [filtered]);
+
+  const filtersActive = inventoryFiltersActive({ statusFilter: "all", searchQuery, packFilter });
 
   if (loading) {
     return (
@@ -135,11 +157,25 @@ export default function SharedInventoryClient({ token }) {
         <p className="text-[11px] text-[var(--gray-400)] mt-0.5">View only — for packing and setup help at the event.</p>
       </div>
 
-      <div className="px-4 max-w-xl mx-auto">
+      <div className="px-4 max-w-xl mx-auto space-y-3">
+        <InventorySearchAndPackFilters
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          packFilter={packFilter}
+          onPackFilterChange={setPackFilter}
+          packLocations={packLocations}
+        />
+
         <div className="rounded-[18px] border border-white/80 bg-white/75 shadow-sm overflow-hidden">
           <ul className="divide-y divide-[var(--gray-100)]">
             {grouped.length === 0 ? (
-              <li className="px-4 py-8 text-center text-sm text-[var(--gray-500)]">No items on this list yet.</li>
+              <li className="px-4 py-8 text-center text-sm text-[var(--gray-500)]">
+                {items.length === 0
+                  ? "No items on this list yet."
+                  : filtersActive
+                    ? "Nothing matches your search or label filter."
+                    : "No items on this list yet."}
+              </li>
             ) : (
               grouped.map((item, index) => (
                 <li key={`${item.name}-${index}`} className="px-3 py-2.5 flex items-start gap-2.5">

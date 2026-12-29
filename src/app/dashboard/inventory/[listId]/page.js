@@ -8,6 +8,12 @@ import { api } from "../../../../services/api";
 import { listVendorInquiries } from "../../../../services/inquiries";
 import { marketplaceRecipientPayoutCents } from "../../../../utils/marketplacePricing";
 import { vendorTaxOptions, taxVendorFromInquiry } from "../../../../utils/salesTaxRates";
+import {
+  PACK_FILTER_ALL,
+  InventorySearchAndPackFilters,
+  filterInventoryItems,
+  inventoryFiltersActive,
+} from "../../../../components/inventory/InventoryListFilters";
 
 const STATUSES = ["not_tracking", "need_to_buy", "in_stock"];
 const FILTERS = [
@@ -498,6 +504,8 @@ function InventoryListDetail() {
   const [list, setList] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [packFilter, setPackFilter] = useState(PACK_FILTER_ALL);
   const [error, setError] = useState(null);
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
@@ -625,10 +633,17 @@ function InventoryListDetail() {
     return `${window.location.origin}/shared/inventory/${encodeURIComponent(shareToken)}`;
   }, [shareToken]);
   const budgetEnabled = Boolean(list?.budgetEnabled ?? list?.budget_enabled);
-  const filtered = useMemo(() => {
-    if (filter === "all") return items;
-    return items.filter((item) => item.status === filter);
-  }, [items, filter]);
+  const filtered = useMemo(
+    () =>
+      filterInventoryItems(items, {
+        statusFilter: filter,
+        searchQuery,
+        packFilter,
+        packLocations,
+      }),
+    [items, filter, searchQuery, packFilter, packLocations]
+  );
+  const filtersActive = inventoryFiltersActive({ statusFilter: filter, searchQuery, packFilter });
 
   const totals = useMemo(
     () => summarizeItems(items, { qtyDrafts, buyDrafts, costDrafts }),
@@ -1222,6 +1237,14 @@ function InventoryListDetail() {
           ))}
         </div>
 
+        <InventorySearchAndPackFilters
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          packFilter={packFilter}
+          onPackFilterChange={setPackFilter}
+          packLocations={packLocations}
+        />
+
         <div className="inventory-pack-panel !rounded-[16px] px-3 py-2.5 space-y-2 relative z-[1]">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1561,7 +1584,11 @@ function InventoryListDetail() {
           <div className="clay-card !rounded-[22px] px-5 py-8 text-center">
             <div className="relative z-[1]">
               <p className="text-[14px] text-[var(--gray-500)] mb-4">
-                {items.length === 0 ? "No items yet. Add cups, napkins, findings…" : "Nothing in this filter."}
+                {items.length === 0
+                  ? "No items yet. Add cups, napkins, findings…"
+                  : filtersActive
+                    ? "Nothing matches your search or filters."
+                    : "Nothing in this filter."}
               </p>
               {items.length === 0 ? (
                 <button
