@@ -65,7 +65,15 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
       }
     } catch (e) {
       const msg = e.message || "Could not load application form.";
-      setError(msg.includes("500") ? "Something went wrong loading this application. Try refreshing the page." : msg);
+      const generic =
+        msg.includes("500") ||
+        /internal server error/i.test(msg) ||
+        msg === "Request failed with 500";
+      setError(
+        generic
+          ? "We couldn't load the application form. Please refresh the page and try again."
+          : msg
+      );
     } finally {
       setLoading(false);
     }
@@ -138,6 +146,21 @@ export default function VendorEventApplyPanel({ eventId, event, onApplied }) {
 
   if (loading) {
     return <p className="text-sm text-[var(--gray-500)]">Loading application…</p>;
+  }
+
+  if (error && !form) {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-[var(--error)]">{error}</p>
+        <button
+          type="button"
+          onClick={() => load()}
+          className="text-sm font-semibold text-[var(--gray-800)] underline"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   const existing = form?.application;
