@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, API_BASE_URL } from "./api";
 
 function buildQuery(params = {}) {
   const q = new URLSearchParams();
@@ -39,4 +39,53 @@ export async function unarchiveCrmContact(id) {
 
 export async function createCrmActivity(contactId, body) {
   return api(`/api/admin/crm/contacts/${contactId}/activities`, { method: "POST", body });
+}
+
+export async function bulkUpdateCrmContacts(body) {
+  return api("/api/admin/crm/contacts/bulk_update", { method: "POST", body });
+}
+
+export async function previewCrmImport({ pipeline, rows }) {
+  return api("/api/admin/crm/contacts/import_preview", {
+    method: "POST",
+    body: { pipeline, rows },
+  });
+}
+
+export async function importCrmContacts({ pipeline, rows, skipIndices }) {
+  return api("/api/admin/crm/contacts/import", {
+    method: "POST",
+    body: { pipeline, rows, skipIndices },
+  });
+}
+
+export async function exportCrmContactsCsv(params = {}) {
+  const token =
+    typeof window !== "undefined" ? window.localStorage?.getItem("vehndr_token") : null;
+  const url = `${API_BASE_URL}/api/admin/crm/contacts/export${buildQuery(params)}`;
+  const response = await fetch(url, {
+    method: "GET",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: "include",
+  });
+  if (!response.ok) {
+    let message = "Export failed";
+    try {
+      const json = await response.json();
+      message = json.error || message;
+    } catch (_) {
+      // ignore
+    }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="?([^";]+)"?/);
+  const filename = match?.[1] || `crm-export-${params.pipeline || "all"}.csv`;
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(objectUrl);
 }

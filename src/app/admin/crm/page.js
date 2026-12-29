@@ -13,11 +13,18 @@ import {
   CRM_COORDINATOR_CATEGORY,
 } from "../../../constants/crm";
 import CrmKanbanBoard from "../../../components/admin/crm/CrmKanbanBoard";
+import CrmListView from "../../../components/admin/crm/CrmListView";
 import CrmBoardSkeleton from "../../../components/admin/crm/CrmBoardSkeleton";
 import CrmMarkLostModal from "../../../components/admin/crm/CrmMarkLostModal";
+import CrmImportModal from "../../../components/admin/crm/CrmImportModal";
 import { useCrmToast } from "../../../components/admin/crm/CrmToast";
-import { createCrmActivity, updateCrmContact } from "../../../services/crm";
-import { crmLostReasonLabel } from "../../../constants/crm";
+import {
+  bulkUpdateCrmContacts,
+  createCrmActivity,
+  exportCrmContactsCsv,
+  updateCrmContact,
+} from "../../../services/crm";
+import { CRM_STAGES, crmLostReasonLabel } from "../../../constants/crm";
 
 export default function AdminCrmPage() {
   const router = useRouter();
@@ -29,8 +36,16 @@ export default function AdminCrmPage() {
   const source = searchParams.get("source") || "";
   const category = searchParams.get("category") || "";
   const q = searchParams.get("q") || "";
+  const view = searchParams.get("view") === "list" ? "list" : "board";
+  const sortKey = searchParams.get("sort") || "updatedAt";
+  const sortDir = searchParams.get("dir") === "asc" ? "asc" : "desc";
 
   const [contacts, setContacts] = useState([]);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [importOpen, setImportOpen] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMarkLostOpen, setBulkMarkLostOpen] = useState(false);
   const [stageCounts, setStageCounts] = useState({});
   const [owners, setOwners] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -80,6 +95,10 @@ export default function AdminCrmPage() {
   }, [load]);
 
   useEffect(() => {
+    setSelectedIds(new Set());
+  }, [pipeline, archived, ownerId, city, source, category, q, view]);
+
+  useEffect(() => {
     api("/api/admin/users?role=admin&per_page=100")
       .then((res) => setOwners(res.users || res || []))
       .catch(() => {});
@@ -97,6 +116,43 @@ export default function AdminCrmPage() {
   const categoryOptions =
     pipeline === "event_coordinator" ? [CRM_COORDINATOR_CATEGORY] : CRM_VENDOR_CATEGORIES;
 
+  const filterParams = { pipeline, archived, owner_id: ownerId, city, source, category, q };
+
+  const toggleRow = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = (on) => {
+    setSelectedIds(on ? new Set(contacts.map((c) => c.id)) : new Set());
+  };
+
+  const onSort = (key) => {
+    const nextDir = sortKey === key && sortDir === "desc" ? "asc" : "desc";
+    setParams({ sort: key, dir: nextDir, view: "list" });
+  };
+
+  const runBulk = async (body, { successMessage }) => {
+    const ids = [...selectedIds];
+    if (!ids.length) return;
+    setBulkBusy(true);
+    try {
+      await bulkUpdateCrmContacts({ ...body, ids, ...filterParams });
+      showToast(successMessage || `Updated ${ids.length} leads`);
+      setSelectedIds(new Set());
+      setBulkMarkLostOpen(false);
+      load();
+    } catch (err) {
+      showToast(err?.message || "Bulk update failed.", "error");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -106,12 +162,58 @@ export default function AdminCrmPage() {
             Track vendor and coordinator outreach — keep every active lead moving.
           </p>
         </div>
-        <Link
-          href={`/admin/crm/new?pipeline=${pipeline}`}
-          className="rounded-full bg-[var(--gray-900)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-black"
-        >
-          + Add lead
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-full border border-black/10 bg-white/80 p-0.5">
+            <button
+              type="button"
+              onClick={() => setParams({ view: "board" })}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                view === "board" ? "bg-[var(--gray-900)] text-white" : "text-[var(--gray-700)]"
+              }`}
+            >
+              Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setParams({ view: "list" })}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+                view === "list" ? "bg-[var(--gray-900)] text-white" : "text-[var(--gray-700)]"
+              }`}
+            >
+              List
+            </button>
+          </div>
+          <button
+            type="button"
+            disabled={exportBusy}
+            onClick={async () => {
+              setExportBusy(true);
+              try {
+                await exportCrmContactsCsv(filterParams);
+              } catch (err) {
+                showToast(err?.message || "Export failed.", "error");
+              } finally {
+                setExportBusy(false);
+              }
+            }}
+            className="rounded-full border border-black/15 px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+          >
+            {exportBusy ? "Exporting…" : "Export CSV"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="rounded-full border border-black/15 px-4 py-2.5 text-sm font-semibold"
+          >
+            Import
+          </button>
+          <Link
+            href={`/admin/crm/new?pipeline=${pipeline}`}
+            className="rounded-full bg-[var(--gray-900)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-black"
+          >
+            + Add lead
+          </Link>
+        </div>
       </div>
 
       {(overdueCount > 0 || needsActionCount > 0) && !archived ? (
@@ -218,6 +320,61 @@ export default function AdminCrmPage() {
         </label>
       </div>
 
+      {view === "list" && selectedIds.size > 0 ? (
+        <div className="vehndr-glass-panel mb-3 flex flex-wrap items-center gap-2 !rounded-[14px] px-4 py-3">
+          <span className="text-sm font-semibold text-[var(--gray-800)]">{selectedIds.size} selected</span>
+          <select
+            className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold"
+            defaultValue=""
+            disabled={bulkBusy}
+            onChange={async (e) => {
+              const val = e.target.value;
+              e.target.value = "";
+              if (!val) return;
+              if (val === "lost") {
+                setBulkMarkLostOpen(true);
+                return;
+              }
+              await runBulk({ stage: val }, { successMessage: "Stage updated" });
+            }}
+          >
+            <option value="">Move to stage…</option>
+            {CRM_STAGES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className="rounded-full border border-black/10 bg-white px-3 py-1.5 text-xs font-semibold"
+            defaultValue=""
+            disabled={bulkBusy}
+            onChange={async (e) => {
+              const val = e.target.value;
+              e.target.value = "";
+              if (val === "") return;
+              const owner_id = val === "unassigned" ? "unassigned" : val;
+              await runBulk({ owner_id }, { successMessage: "Owner updated" });
+            }}
+          >
+            <option value="">Assign owner…</option>
+            <option value="unassigned">Unassigned</option>
+            {owners.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name || u.email}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="text-xs font-semibold text-[var(--gray-600)]"
+            onClick={() => setSelectedIds(new Set())}
+          >
+            Clear
+          </button>
+        </div>
+      ) : null}
+
       <div className="relative">
         {loading && !initialLoad ? (
           <div className="pointer-events-none absolute right-2 top-0 z-10 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-[var(--gray-600)] shadow-sm">
@@ -228,20 +385,52 @@ export default function AdminCrmPage() {
           <CrmBoardSkeleton />
         ) : (
           <div className={loading && !initialLoad ? "opacity-60 transition-opacity" : ""}>
-            <CrmKanbanBoard
-              contacts={contacts}
-              pipeline={pipeline}
-              stageCounts={stageCounts}
-              onRequestMarkLost={(contact) => setMarkLostTarget(contact)}
-              onStageChangeResult={(ok, msg) => showToast(msg, ok ? "success" : "error")}
-              onContactUpdated={(updated) => {
-                setContacts((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
-                load();
-              }}
-            />
+            {view === "list" ? (
+              <CrmListView
+                contacts={contacts}
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onSort={onSort}
+                selectedIds={selectedIds}
+                onToggleRow={toggleRow}
+                onToggleAll={toggleAll}
+              />
+            ) : (
+              <CrmKanbanBoard
+                contacts={contacts}
+                pipeline={pipeline}
+                stageCounts={stageCounts}
+                onRequestMarkLost={(contact) => setMarkLostTarget(contact)}
+                onStageChangeResult={(ok, msg) => showToast(msg, ok ? "success" : "error")}
+                onContactUpdated={(updated) => {
+                  setContacts((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+                  load();
+                }}
+              />
+            )}
           </div>
         )}
       </div>
+
+      <CrmImportModal
+        open={importOpen}
+        pipeline={pipeline}
+        onClose={() => setImportOpen(false)}
+        onImported={(result) => {
+          const created = result?.summary?.created ?? 0;
+          showToast(`Imported ${created} lead${created === 1 ? "" : "s"}`);
+          load();
+        }}
+      />
+
+      <CrmMarkLostModal
+        open={bulkMarkLostOpen}
+        busy={bulkBusy}
+        onClose={() => setBulkMarkLostOpen(false)}
+        onConfirm={async ({ lost_reason }) => {
+          await runBulk({ stage: "lost", lost_reason }, { successMessage: "Marked selected as lost" });
+        }}
+      />
 
       <CrmMarkLostModal
         open={Boolean(markLostTarget)}
