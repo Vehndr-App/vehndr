@@ -10,6 +10,7 @@ import {
   inventoryFiltersActive,
 } from "../../../../components/inventory/InventoryListFilters";
 import { packsFromItem } from "../../../../utils/inventoryPackHelpers";
+import { downloadSharedInventoryPdf, downloadSharedInventoryPng } from "../../../../utils/exportSharedInventory";
 
 const PACK_TAG_STYLES = {
   gray: "bg-[var(--gray-100)] text-[var(--gray-700)]",
@@ -68,6 +69,7 @@ export default function SharedInventoryClient({ token }) {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [packFilter, setPackFilter] = useState(PACK_FILTER_ALL);
+  const [exporting, setExporting] = useState(null);
 
   useEffect(() => {
     if (!token) return;
@@ -122,6 +124,23 @@ export default function SharedInventoryClient({ token }) {
 
   const filtersActive = inventoryFiltersActive({ statusFilter: "all", searchQuery, packFilter });
 
+  const runExport = async (kind) => {
+    if (!data || items.length === 0 || exporting) return;
+    try {
+      setExporting(kind);
+      if (kind === "png") {
+        await downloadSharedInventoryPng(data, items, packLocations);
+      } else {
+        await downloadSharedInventoryPdf(data, items, packLocations);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Could not save file. Try again, or take a screenshot.");
+    } finally {
+      setExporting(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f6f8fc] flex items-center justify-center p-6">
@@ -159,6 +178,33 @@ export default function SharedInventoryClient({ token }) {
           {data.vendorName ? ` · ${data.vendorName}` : ""}
         </p>
         <p className="text-[11px] text-[var(--gray-400)] mt-0.5">View only — for packing and setup help at the event.</p>
+
+        {items.length > 0 ? (
+          <div className="mt-4 rounded-[16px] border border-white/80 bg-white/80 px-3 py-3">
+            <p className="text-[11px] font-bold text-[var(--gray-800)]">No service at the venue?</p>
+            <p className="text-[10px] text-[var(--gray-500)] mt-0.5 leading-snug">
+              Save the full list as a photo or PDF before you go. Opens offline in your gallery or files app.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={Boolean(exporting)}
+                onClick={() => runExport("png")}
+                className="clay-btn clay-btn-active !h-10 !rounded-full px-4 text-[12px] font-semibold cursor-pointer disabled:opacity-50"
+              >
+                <span className="relative z-[1]">{exporting === "png" ? "Saving…" : "Save as image"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(exporting)}
+                onClick={() => runExport("pdf")}
+                className="clay-btn !h-10 !rounded-full px-4 text-[12px] font-semibold cursor-pointer disabled:opacity-50"
+              >
+                <span className="relative z-[1]">{exporting === "pdf" ? "Saving…" : "Save as PDF"}</span>
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="px-4 max-w-xl mx-auto space-y-3">

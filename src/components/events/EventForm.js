@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api } from "../../services/api";
@@ -11,7 +11,6 @@ import { VENDOR_ARRANGEMENTS, readDealNote, resolveVendorArrangement, writeDealN
 import EventQuestionnaireEditor from "./EventQuestionnaireEditor";
 import { LINK_ICONS, normalizeEventLinks, packEventDescription, suggestLinkIcon, unpackEventLinks } from "../../utils/eventLinks";
 import EventDeleteButton from "./EventDeleteButton";
-import { scheduleLineFromFormFields } from "../../utils/eventDisplay";
 
 const EVENT_TYPES = [
   "Festival",
@@ -273,11 +272,6 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
     });
     return initial;
   });
-  const schedulePreview = useMemo(
-    () => scheduleLineFromFormFields(form),
-    [form.startDay, form.startTime, form.endDay, form.endTime]
-  );
-
   const [showPublicConfirm, setShowPublicConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -446,24 +440,12 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+          {/* Partiful-style Hero with 4:5 Instagram Carousel Infographic */}
           <section className="vehndr-glass-panel relative !rounded-[26px] p-5 sm:p-6">
-            <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-[minmax(0,380px)_1fr] sm:gap-6">
-              <div className="event-polaroid mx-auto w-full sm:mx-0">
-                <CarouselEditor slides={slides} onChange={setSlides} variant="polaroid" />
-                {schedulePreview || form.streetAddress || form.location ? (
-                  <div className="event-polaroid-caption">
-                    {schedulePreview ? (
-                      <p className="text-[12px] font-semibold leading-snug text-[var(--gray-900)]">{schedulePreview}</p>
-                    ) : null}
-                    {form.streetAddress || form.location ? (
-                      <p className="mt-0.5 text-[11px] text-[var(--gray-500)] line-clamp-2">
-                        {form.streetAddress || form.location}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
+            <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-[260px_1fr] md:grid-cols-[300px_1fr]">
+              <CarouselEditor slides={slides} onChange={setSlides} />
 
+              {/* Event Type + Title */}
               <div className="flex flex-col items-start gap-3">
                 <select
                   value={form.category}
@@ -489,7 +471,7 @@ export default function EventForm({ initialEvent = null, backHref = "/", backLab
                 />
 
                 <p className="text-sm text-[var(--gray-500)]">
-                  The first image is the cover on your public event page. Add up to 10 photos (flyers, lineup, map, etc.).
+                  Upload up to 10 flyers or Instagram carousel slides (4:5 portrait) so guests and vendors see all the details at a glance.
                 </p>
               </div>
             </div>

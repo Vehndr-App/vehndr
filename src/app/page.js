@@ -15,6 +15,8 @@ import CategoryFilterLink, {
 import ClayHomeChrome from "../components/ClayHomeChrome";
 import UserTypePopup from "../components/UserTypePopup";
 import VendorRatingBadge from "../components/VendorRatingBadge";
+import EventPolaroidCard from "../components/events/EventPolaroidCard";
+import { unpackEventList } from "../utils/eventLinks";
 import { getVendorPlaceholderImage } from "../utils/placeholderImages";
 import {
   DEFAULT_LANDING_EVENT_SLUG,
@@ -59,7 +61,7 @@ async function listEvents(params = {}) {
     
     const url = `/api/events${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     const response = await api(url);
-    return Array.isArray(response) ? response : response?.events || [];
+    return unpackEventList(Array.isArray(response) ? response : response?.events || []);
   } catch (error) {
     console.error("Failed to fetch events:", error);
     return [];
@@ -464,7 +466,7 @@ export default async function Home({ searchParams }) {
               {events.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {events.map((event, index) => (
-                    <EventCard key={event.id} event={event} index={index} />
+                    <EventPolaroidCard key={event.id} event={event} index={index} />
                   ))}
                 </div>
               ) : (
@@ -658,106 +660,6 @@ function VendorCard({ vendor, index }) {
             </svg>
             <span className="truncate">{vendor.location}</span>
           </div>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-function EventCard({ event, index }) {
-  const eventDate = event.start_time ? new Date(event.start_time) : null;
-  
-  return (
-    <Link
-      href={`/events/${event.id}`}
-      className="group"
-      style={{ animationDelay: `${index * 50}ms` }}
-    >
-      <div className="clay-card overflow-hidden">
-        {/* Event Image */}
-        <div className="relative aspect-[16/9] rounded-t-[26px] overflow-hidden">
-          {event.image_url ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={event.image_url}
-              alt={event.name}
-              className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-[var(--violet-500)] to-[var(--magenta-500)] flex items-center justify-center">
-              <span className="text-5xl">🎉</span>
-            </div>
-          )}
-          
-          {/* Date Badge */}
-          {eventDate && (
-            <div className="absolute top-3 left-3 bg-white rounded-[var(--radius-lg)] p-2 shadow-lg text-center min-w-[50px]">
-              <div className="text-xs font-bold text-[var(--coral-500)] uppercase">
-                {eventDate.toLocaleDateString('en-US', { month: 'short' })}
-              </div>
-              <div className="text-lg font-bold text-[var(--gray-900)]">
-                {eventDate.getDate()}
-              </div>
-            </div>
-          )}
-
-          {/* Status Badge */}
-          {event.status && (
-            <div className="absolute top-3 right-3">
-              <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                event.status === 'upcoming' 
-                  ? 'bg-[var(--mint-500)] text-white'
-                  : event.status === 'active'
-                  ? 'bg-[var(--violet-500)] text-white'
-                  : 'bg-[var(--gray-400)] text-white'
-              }`}>
-                {event.status === 'upcoming' ? 'Upcoming' : event.status === 'active' ? 'Live' : 'Past'}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Event Info */}
-        <div className="p-4">
-          <h3 className="font-semibold text-[var(--gray-900)] line-clamp-1 group-hover:text-[var(--violet-600)] transition-colors mb-1">
-            {event.name}
-          </h3>
-          
-          {eventDate && (
-            <p className="text-sm text-[var(--gray-500)] mb-2">
-              {eventDate.toLocaleDateString('en-US', { 
-                weekday: 'short',
-                month: 'short', 
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit'
-              })}
-            </p>
-          )}
-
-          {event.location && (
-            <div className="flex items-center gap-1.5 text-xs text-[var(--gray-400)]">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-              <span className="line-clamp-1">{event.location}</span>
-            </div>
-          )}
-
-          {/* Attendees */}
-          {event.attendee_count > 0 && (
-            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-[var(--gray-100)]">
-              <div className="flex -space-x-2">
-                {[...Array(Math.min(3, event.attendee_count))].map((_, i) => (
-                  <div key={i} className="w-6 h-6 rounded-full bg-gradient-to-br from-[var(--violet-400)] to-[var(--magenta-400)] border-2 border-white" />
-                ))}
-              </div>
-              <span className="text-xs text-[var(--gray-500)]">
-                {event.attendee_count}+ going
-              </span>
-            </div>
-          )}
         </div>
       </div>
     </Link>
