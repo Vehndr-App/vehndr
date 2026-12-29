@@ -27,15 +27,76 @@ const emptyItemForm = {
   packLocationId: "",
 };
 
+const PACK_COLOR_KEYS = ["gray", "violet", "mint", "blush", "amber", "plum", "rose"];
+
 const PACK_TAG_STYLES = {
   gray: "bg-[var(--gray-100)] text-[var(--gray-700)]",
   violet: "bg-[var(--violet-50)] text-[var(--violet-700)]",
   mint: "bg-[var(--mint-50)] text-[var(--mint-700)]",
   blush: "bg-[#fff0f5] text-[#9d3d5c]",
   amber: "bg-[#fff8eb] text-[#9a6700]",
-  sky: "bg-[#eff8ff] text-[#0369a1]",
+  plum: "bg-[#f3e8ff] text-[#6b21a8]",
   rose: "bg-[#fff1f2] text-[#be123c]",
+  sky: "bg-[#f3e8ff] text-[#6b21a8]",
 };
+
+const PACK_SWATCH = {
+  gray: "bg-[var(--gray-400)]",
+  violet: "bg-[var(--violet-500)]",
+  mint: "bg-[var(--mint-500)]",
+  blush: "bg-[#e879a8]",
+  amber: "bg-[#f59e0b]",
+  plum: "bg-[#9333ea]",
+  rose: "bg-[#f43f5e]",
+  sky: "bg-[#9333ea]",
+};
+
+const PACK_COLOR_LABELS = {
+  gray: "Gray",
+  violet: "Lavender",
+  mint: "Green",
+  blush: "Pink",
+  amber: "Gold",
+  plum: "Purple",
+  rose: "Red",
+};
+
+function normalizePackColorKey(key) {
+  const k = (key || "gray").toString();
+  if (k === "sky") return "plum";
+  return PACK_COLOR_KEYS.includes(k) ? k : "gray";
+}
+
+function PackColorPicker({ value, onChange, disabled, size = "sm" }) {
+  const selected = normalizePackColorKey(value);
+  const dot = size === "sm" ? "h-5 w-5" : "h-6 w-6";
+  return (
+    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Label color">
+      {PACK_COLOR_KEYS.map((key) => {
+        const active = selected === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            disabled={disabled}
+            title={PACK_COLOR_LABELS[key]}
+            aria-label={PACK_COLOR_LABELS[key]}
+            aria-checked={active}
+            role="radio"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!disabled) onChange(key);
+            }}
+            className={`${dot} rounded-full border-2 cursor-pointer disabled:opacity-40 ${PACK_SWATCH[key]} ${
+              active ? "border-[var(--gray-900)] ring-2 ring-[var(--gray-900)] ring-offset-1" : "border-white/90"
+            }`}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 const qtyInputClass =
   "w-8 h-7 clay-chip !rounded-[8px] px-0.5 text-[11px] font-semibold text-center outline-none box-border disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
@@ -158,21 +219,60 @@ function PackLabelPicker({ value, onChange, packLocations, disabled }) {
   );
 }
 
-function PackLabelsEditor({ packLocations, newPackName, setNewPackName, onSubmitAdd, onRemove, addingPack }) {
+function PackLabelsEditor({
+  packLocations,
+  newPackName,
+  setNewPackName,
+  newPackColorKey,
+  setNewPackColorKey,
+  onSubmitAdd,
+  onRemove,
+  onColorChange,
+  addingPack,
+}) {
+  const [colorEditId, setColorEditId] = useState(null);
+
   return (
     <div className="space-y-2">
       {packLocations.length > 0 ? (
-        <div className="flex flex-wrap gap-1">
-          {packLocations.map((loc) => (
-            <ItemPackTag
-              key={loc.id}
-              pack={loc}
-              disabled={addingPack}
-              onRemove={() => onRemove(loc)}
-            />
-          ))}
+        <div className="space-y-1.5">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)]">
+            Tap a label to change color
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {packLocations.map((loc) => {
+              const editing = colorEditId === loc.id;
+              return (
+                <div key={loc.id} className="inline-flex max-w-full flex-col gap-1">
+                  <ItemPackTag
+                    pack={loc}
+                    disabled={addingPack}
+                    active={editing}
+                    onPress={() => setColorEditId(editing ? null : loc.id)}
+                    onRemove={() => onRemove(loc)}
+                  />
+                  {editing ? (
+                    <PackColorPicker
+                      value={loc.colorKey || loc.color_key}
+                      disabled={addingPack}
+                      onChange={(key) => {
+                        onColorChange(loc, key);
+                        setColorEditId(null);
+                      }}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : null}
+      <div>
+        <p className="text-[9px] font-bold uppercase tracking-wide text-[var(--gray-400)] mb-1">
+          New label color
+        </p>
+        <PackColorPicker value={newPackColorKey} onChange={setNewPackColorKey} disabled={addingPack} />
+      </div>
       <div className="flex gap-1.5">
         <input
           type="text"
@@ -205,15 +305,12 @@ function PackLabelsEditor({ packLocations, newPackName, setNewPackName, onSubmit
   );
 }
 
-function ItemPackTag({ pack, onRemove, disabled }) {
+function ItemPackTag({ pack, onRemove, onPress, active, disabled }) {
   if (!pack?.name) return null;
-  const key = pack.colorKey || pack.color_key || "gray";
+  const key = normalizePackColorKey(pack.colorKey || pack.color_key);
   const tone = PACK_TAG_STYLES[key] || PACK_TAG_STYLES.gray;
-  return (
-    <span
-      className={`inline-flex max-w-[11rem] items-center gap-0.5 rounded-full pl-1.5 pr-1 py-0.5 text-[9px] font-semibold leading-tight ${tone}`}
-      title={`Packed in: ${pack.name}`}
-    >
+  const inner = (
+    <>
       <span className="truncate">{pack.name}</span>
       {onRemove ? (
         <button
@@ -229,6 +326,31 @@ function ItemPackTag({ pack, onRemove, disabled }) {
           ×
         </button>
       ) : null}
+    </>
+  );
+  const className = `inline-flex max-w-[11rem] items-center gap-0.5 rounded-full pl-1.5 pr-1 py-0.5 text-[9px] font-semibold leading-tight ${tone} ${
+    active ? "ring-2 ring-[var(--gray-900)] ring-offset-1" : ""
+  }`;
+  if (onPress) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onPress();
+        }}
+        className={`${className} cursor-pointer disabled:opacity-50`}
+        title={`Packed in: ${pack.name}. Tap to change color.`}
+      >
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <span className={className} title={`Packed in: ${pack.name}`}>
+      {inner}
     </span>
   );
 }
@@ -397,6 +519,7 @@ function InventoryListDetail() {
   const [expandedBudgetId, setExpandedBudgetId] = useState(null);
   const [showPackSection, setShowPackSection] = useState(false);
   const [newPackName, setNewPackName] = useState("");
+  const [newPackColorKey, setNewPackColorKey] = useState("violet");
   const [addingPack, setAddingPack] = useState(false);
 
   const applyItemDrafts = (items) => {
@@ -783,7 +906,7 @@ function InventoryListDetail() {
       setAddingPack(true);
       const created = await api(`/api/inventory_lists/${listId}/pack_locations`, {
         method: "POST",
-        body: { pack_location: { name } },
+        body: { pack_location: { name, color_key: normalizePackColorKey(newPackColorKey) } },
       });
       setList((prev) => ({
         ...prev,
@@ -798,6 +921,32 @@ function InventoryListDetail() {
     } catch (err) {
       console.error(err);
       alert(err?.message || "Could not add bag");
+    } finally {
+      setAddingPack(false);
+    }
+  };
+
+  const updatePackLocationColor = async (loc, colorKey) => {
+    if (!loc?.id || addingPack) return;
+    const key = normalizePackColorKey(colorKey);
+    try {
+      setAddingPack(true);
+      const updated = await api(`/api/inventory_pack_locations/${loc.id}`, {
+        method: "PATCH",
+        body: { pack_location: { color_key: key } },
+      });
+      setList((prev) => {
+        const prevLocs = prev?.packLocations || prev?.pack_locations || [];
+        const nextLocs = prevLocs.map((p) => (p.id === loc.id ? { ...p, ...updated } : p));
+        const nextItems = (prev?.items || []).map((row) => {
+          if (itemPackLocationId(row) !== loc.id) return row;
+          return { ...row, packLocation: updated };
+        });
+        return { ...prev, packLocations: nextLocs, items: nextItems };
+      });
+    } catch (err) {
+      console.error(err);
+      alert(err?.message || "Could not update label color");
     } finally {
       setAddingPack(false);
     }
@@ -1016,8 +1165,11 @@ function InventoryListDetail() {
                 packLocations={packLocations}
                 newPackName={newPackName}
                 setNewPackName={setNewPackName}
+                newPackColorKey={newPackColorKey}
+                setNewPackColorKey={setNewPackColorKey}
                 onSubmitAdd={addPackLocation}
                 onRemove={removePackLocation}
+                onColorChange={updatePackLocationColor}
                 addingPack={addingPack}
               />
             </div>
@@ -1666,8 +1818,11 @@ function InventoryListDetail() {
                   packLocations={packLocations}
                   newPackName={newPackName}
                   setNewPackName={setNewPackName}
+                  newPackColorKey={newPackColorKey}
+                  setNewPackColorKey={setNewPackColorKey}
                   onSubmitAdd={addPackLocation}
                   onRemove={removePackLocation}
+                  onColorChange={updatePackLocationColor}
                   addingPack={addingPack}
                 />
               </div>
