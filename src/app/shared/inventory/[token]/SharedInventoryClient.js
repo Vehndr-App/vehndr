@@ -126,7 +126,7 @@ export default function SharedInventoryClient({ token }) {
         </div>
       ) : null}
       <div className={`px-4 pb-4 max-w-xl mx-auto ${hero ? "pt-4" : "pt-14"}`}>
-        <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--gray-400)]">Inventory checklist</p>
+        <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--gray-400)]">Inventory list</p>
         <h1 className="text-[22px] font-bold text-[var(--gray-900)] mt-1">{data.name}</h1>
         <p className="text-[12px] text-[var(--gray-500)] mt-1">
           {itemCount} {itemCount === 1 ? "item" : "items"}

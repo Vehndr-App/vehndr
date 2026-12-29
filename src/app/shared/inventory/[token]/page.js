@@ -1,37 +1,17 @@
 import SharedInventoryClient from "./SharedInventoryClient";
+import { fetchSharedList, itemCountLabel, SITE_URL } from "./sharedListMeta";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.vehndr.com";
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ||
-  process.env.API_PROXY_TARGET ||
-  "https://vehndr-api-9f3b664fe80f.herokuapp.com";
-
-async function fetchSharedListForMeta(token) {
-  if (!token) return null;
-  try {
-    const res = await fetch(
-      `${API_BASE}/api/shared/inventory_lists/${encodeURIComponent(token)}`,
-      { next: { revalidate: 60 } }
-    );
-    if (!res.ok) return null;
-    return res.json();
-  } catch {
-    return null;
-  }
-}
-
-function itemCountLabel(count) {
-  const n = Number(count) || 0;
-  return `${n} ${n === 1 ? "item" : "items"}`;
+function buildShareTitle(listName, itemCount) {
+  return `${listName} · Inventory list · ${itemCountLabel(itemCount)}`;
 }
 
 export async function generateMetadata({ params }) {
   const { token } = await params;
-  const data = await fetchSharedListForMeta(token);
+  const data = await fetchSharedList(token);
 
   if (!data?.name) {
     return {
-      title: "Inventory checklist",
+      title: "Inventory list",
       robots: { index: false, follow: false },
     };
   }
@@ -39,55 +19,29 @@ export async function generateMetadata({ params }) {
   const listName = data.name.trim();
   const vendorName = (data.vendorName || data.vendor_name || "").trim();
   const itemCount = data.itemCount ?? data.item_count ?? data.items?.length ?? 0;
-  const hero = data.vendorHeroImage || data.vendor_hero_image;
   const url = `${SITE_URL}/shared/inventory/${encodeURIComponent(token)}`;
 
-  const pageTitle = `${listName} · Inventory checklist`;
-  const ogTitle = listName;
-  const description = [
-    "Inventory checklist",
-    itemCountLabel(itemCount),
-    vendorName || null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
-  const images = hero
-    ? [
-        {
-          url: hero,
-          width: 1200,
-          height: 630,
-          alt: vendorName ? `${vendorName} — ${listName}` : listName,
-        },
-      ]
-    : [
-        {
-          url: "/Vehndr%20Logo%20Transparent.png",
-          width: 1024,
-          height: 1024,
-          alt: "Vehndr",
-        },
-      ];
+  const shareTitle = buildShareTitle(listName, itemCount);
+  const description = vendorName
+    ? `${itemCountLabel(itemCount)} · ${vendorName}`
+    : itemCountLabel(itemCount);
 
   return {
-    title: pageTitle,
+    title: shareTitle,
     description,
     alternates: { canonical: url },
     openGraph: {
-      title: ogTitle,
+      title: shareTitle,
       description,
       url,
       siteName: "Vehndr",
       type: "website",
       locale: "en_US",
-      images,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${ogTitle} · Inventory checklist`,
+      title: shareTitle,
       description,
-      images: images.map((img) => img.url),
     },
   };
 }
