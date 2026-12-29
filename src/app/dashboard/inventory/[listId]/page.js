@@ -158,6 +158,41 @@ function PackLabelPicker({ value, onChange, packLocations, disabled }) {
   );
 }
 
+function PackLabelsEditor({ packLocations, newPackName, setNewPackName, onSubmitAdd, onRemove, addingPack }) {
+  return (
+    <div className="space-y-2">
+      {packLocations.length > 0 ? (
+        <div className="flex flex-wrap gap-1">
+          {packLocations.map((loc) => (
+            <ItemPackTag
+              key={loc.id}
+              pack={loc}
+              disabled={addingPack}
+              onRemove={() => onRemove(loc)}
+            />
+          ))}
+        </div>
+      ) : null}
+      <form onSubmit={onSubmitAdd} className="flex gap-1.5">
+        <input
+          type="text"
+          value={newPackName}
+          onChange={(e) => setNewPackName(e.target.value)}
+          placeholder="Add bag name…"
+          className="min-w-0 flex-1 rounded-full border border-[var(--gray-200)] bg-white px-2.5 py-1.5 text-[11px] outline-none h-8 relative z-[1]"
+        />
+        <button
+          type="submit"
+          disabled={!newPackName.trim() || addingPack}
+          className="clay-btn clay-btn-active !h-8 !rounded-full px-3 text-[10px] font-semibold cursor-pointer disabled:opacity-50 flex-shrink-0"
+        >
+          <span className="relative z-[1]">{addingPack ? "…" : "+"}</span>
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function ItemPackTag({ pack, onRemove, disabled }) {
   if (!pack?.name) return null;
   const key = pack.colorKey || pack.color_key || "gray";
@@ -743,6 +778,11 @@ function InventoryListDetail() {
         packLocations: [...(prev?.packLocations || prev?.pack_locations || []), created],
       }));
       setNewPackName("");
+      if (showAdd) {
+        setItemForm((f) =>
+          f.packLocationId ? f : { ...f, packLocationId: packIdString(created.id) }
+        );
+      }
     } catch (err) {
       console.error(err);
       alert(err?.message || "Could not add bag");
@@ -936,62 +976,40 @@ function InventoryListDetail() {
           ))}
         </div>
 
-        <div className="clay-chip !rounded-[16px] px-3 py-2">
-          <div className="relative z-[1]">
-            <button
-              type="button"
-              onClick={() => setShowPackSection((v) => !v)}
-              className="flex w-full items-center gap-2 text-left cursor-pointer"
-              aria-expanded={showPackSection}
+        <div className="inventory-pack-panel !rounded-[16px] px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setShowPackSection((v) => !v)}
+            className="flex w-full items-center gap-2 text-left cursor-pointer relative z-[1]"
+            aria-expanded={showPackSection}
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-bold text-[var(--gray-900)]">Pack labels</p>
+              <p className="text-[10px] text-[var(--gray-400)] truncate mt-0.5">
+                {packLocations.length > 0
+                  ? packLocations.map((l) => l.name).join(" · ")
+                  : "Optional — tag items by bag or kit"}
+              </p>
+            </div>
+            <span
+              className={`text-[var(--gray-400)] text-sm transition-transform flex-shrink-0 ${showPackSection ? "rotate-180" : ""}`}
+              aria-hidden
             >
-              <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-bold text-[var(--gray-900)]">Pack labels</p>
-                <p className="text-[10px] text-[var(--gray-400)] truncate mt-0.5">
-                  {packLocations.length > 0
-                    ? packLocations.map((l) => l.name).join(" · ")
-                    : "Optional — tag items by bag or kit"}
-                </p>
-              </div>
-              <span
-                className={`text-[var(--gray-400)] text-sm transition-transform flex-shrink-0 ${showPackSection ? "rotate-180" : ""}`}
-                aria-hidden
-              >
-                ▾
-              </span>
-            </button>
-            {showPackSection ? (
-              <div className="mt-2 pt-2 border-t border-[var(--gray-100)] space-y-2">
-                {packLocations.length > 0 ? (
-                  <div className="flex flex-wrap gap-1">
-                    {packLocations.map((loc) => (
-                      <ItemPackTag
-                        key={loc.id}
-                        pack={loc}
-                        disabled={addingPack}
-                        onRemove={() => removePackLocation(loc)}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-                <form onSubmit={addPackLocation} className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={newPackName}
-                    onChange={(e) => setNewPackName(e.target.value)}
-                    placeholder="Add bag name…"
-                    className="min-w-0 flex-1 rounded-full border border-[var(--gray-200)] bg-white/95 px-2.5 py-1.5 text-[11px] outline-none h-8"
-                  />
-                  <button
-                    type="submit"
-                    disabled={!newPackName.trim() || addingPack}
-                    className="clay-btn clay-btn-active !h-8 !rounded-full px-3 text-[10px] font-semibold cursor-pointer disabled:opacity-50 flex-shrink-0"
-                  >
-                    <span className="relative z-[1]">{addingPack ? "…" : "+"}</span>
-                  </button>
-                </form>
-              </div>
-            ) : null}
-          </div>
+              ▾
+            </span>
+          </button>
+          {showPackSection ? (
+            <div className="mt-2 pt-2 border-t border-[var(--gray-100)] relative z-[1]">
+              <PackLabelsEditor
+                packLocations={packLocations}
+                newPackName={newPackName}
+                setNewPackName={setNewPackName}
+                onSubmitAdd={addPackLocation}
+                onRemove={removePackLocation}
+                addingPack={addingPack}
+              />
+            </div>
+          ) : null}
         </div>
 
         <div className="clay-chip !rounded-[16px] px-3 py-2 flex items-center justify-between gap-3">
@@ -1618,8 +1636,8 @@ function InventoryListDetail() {
                   className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
                 />
               </div>
-              <div>
-                <FieldLabel hint={packLocations.length ? "Tap a label for this item" : "Add labels on the list first"}>
+              <div className="rounded-[14px] border border-[var(--gray-100)] bg-white/70 px-3 py-2.5 space-y-2">
+                <FieldLabel hint={packLocations.length ? "Tap a label for this item" : "Add a name below, then tap it"}>
                   Pack label
                 </FieldLabel>
                 {packLocations.length > 0 ? (
@@ -1630,17 +1648,16 @@ function InventoryListDetail() {
                     onChange={(next) => setItemForm((f) => ({ ...f, packLocationId: next }))}
                   />
                 ) : (
-                  <button
-                    type="button"
-                    className="text-[12px] font-semibold text-[var(--violet-600)] underline cursor-pointer"
-                    onClick={() => {
-                      setShowPackSection(true);
-                      setShowAdd(false);
-                    }}
-                  >
-                    Set up pack labels on this list
-                  </button>
+                  <p className="text-[11px] text-[var(--gray-500)]">No labels yet.</p>
                 )}
+                <PackLabelsEditor
+                  packLocations={packLocations}
+                  newPackName={newPackName}
+                  setNewPackName={setNewPackName}
+                  onSubmitAdd={addPackLocation}
+                  onRemove={removePackLocation}
+                  addingPack={addingPack}
+                />
               </div>
               <div>
                 <FieldLabel hint={budgetEnabled ? "How many you want for the event" : "Optional"}>

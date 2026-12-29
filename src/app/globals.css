@@ -1262,6 +1262,14 @@ html[data-clay-hero][data-live-preview-banner] .clay-hero-underlap {
   z-index: 0;
 }
 
+/* Inventory pack labels — plain panel (no glossy bubble over text/inputs) */
+.clay-home-experiment .inventory-pack-panel {
+  position: relative;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--clay-shadow);
+  background: rgba(255, 255, 255, 0.55);
+}
+
 /* Browse-by-type — frosted glass strip (All + every other event type) */
 .clay-home-experiment .clay-browse-frost {
   background:
