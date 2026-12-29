@@ -34,6 +34,7 @@ const NAV_GROUPS = [
   {
     label: "Sales",
     items: [
+      { href: "/admin/crm", label: "CRM", icon: CrmIcon },
       { href: "/admin/orders", label: "Orders", icon: OrdersIcon },
       { href: "/admin/payouts", label: "Payouts", icon: FeesIcon },
     ],
@@ -299,6 +300,14 @@ function AdminIcon({ className }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z" />
+    </svg>
+  );
+}
+
+function CrmIcon({ className }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v2m-6 0h6" />
     </svg>
   );
 }
