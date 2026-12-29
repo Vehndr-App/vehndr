@@ -21,9 +21,13 @@ import {
   CRM_VENDOR_CATEGORIES,
   CRM_COORDINATOR_CATEGORY,
   CRM_ACTIVITY_TYPES,
+  crmFollowUpBadge,
+  crmLostReasonLabel,
   crmStageLabel,
   formatCrmDate,
 } from "../../../../constants/crm";
+import { useCrmToast } from "../../../../components/admin/crm/CrmToast";
+import CrmMarkLostModal from "../../../../components/admin/crm/CrmMarkLostModal";
 
 export default function CrmContactDetailPage() {
   const { contactId } = useParams();
@@ -39,6 +43,9 @@ export default function CrmContactDetailPage() {
   const [error, setError] = useState("");
   const [activityType, setActivityType] = useState("note");
   const [activityBody, setActivityBody] = useState("");
+  const [markLostOpen, setMarkLostOpen] = useState(false);
+  const [markLostBusy, setMarkLostBusy] = useState(false);
+  const { showToast } = useCrmToast();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -90,9 +97,12 @@ export default function CrmContactDetailPage() {
       const res = await updateCrmContact(contactId, payload);
       setContact(res.contact);
       setForm(flattenContact(res.contact));
+      showToast("Saved");
       await load();
     } catch (err) {
-      setError(err?.message || "Could not save.");
+      const msg = err?.message || "Could not save.";
+      setError(msg);
+      showToast(msg, "error");
     } finally {
       setSaving(false);
     }
@@ -108,19 +118,13 @@ export default function CrmContactDetailPage() {
       setActivities((prev) => [res.activity, ...prev]);
       if (res.contact) setContact((c) => ({ ...c, ...res.contact }));
       setActivityBody("");
+      showToast("Activity added");
       load();
     } catch (err) {
-      setError(err?.message || "Could not add activity.");
+      const msg = err?.message || "Could not add activity.";
+      setError(msg);
+      showToast(msg, "error");
     }
-  }
-
-  async function markLost() {
-    const lost_reason = window.prompt(
-      `Lost reason: ${CRM_LOST_REASONS.map((r) => r.id).join(", ")}`,
-      "no_response"
-    );
-    if (!lost_reason) return;
-    await save({ stage: "lost", lost_reason });
   }
 
   async function logFollowUpDone() {
@@ -139,6 +143,7 @@ export default function CrmContactDetailPage() {
   }
 
   const pipeline = contact.pipeline;
+  const followBadge = crmFollowUpBadge(contact);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 pb-20">
@@ -285,6 +290,19 @@ export default function CrmContactDetailPage() {
           </Row>
 
           <Row label="Next follow-up">
+            {followBadge ? (
+              <span
+                className={`mb-2 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  followBadge.kind === "overdue"
+                    ? "bg-red-100 text-red-800"
+                    : followBadge.kind === "today"
+                      ? "bg-amber-100 text-amber-900"
+                      : "bg-amber-50 text-amber-900"
+                }`}
+              >
+                {followBadge.text}
+              </span>
+            ) : null}
             <input
               type="date"
               className="input w-full mb-2"
@@ -315,7 +333,11 @@ export default function CrmContactDetailPage() {
               Log follow-up done
             </button>
             {contact.stage !== "lost" ? (
-              <button type="button" onClick={markLost} className="w-full rounded-full border border-black/10 py-2 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setMarkLostOpen(true)}
+                className="w-full rounded-full border border-black/10 py-2 text-xs font-semibold"
+              >
                 Mark lost
               </button>
             ) : null}
@@ -407,6 +429,32 @@ export default function CrmContactDetailPage() {
           ))}
         </ul>
       </section>
+
+      <CrmMarkLostModal
+        open={markLostOpen}
+        busy={markLostBusy}
+        onClose={() => setMarkLostOpen(false)}
+        onConfirm={async ({ lost_reason, note }) => {
+          setMarkLostBusy(true);
+          try {
+            const res = await updateCrmContact(contactId, { stage: "lost", lost_reason });
+            setContact(res.contact);
+            setForm(flattenContact(res.contact));
+            const label = crmLostReasonLabel(lost_reason);
+            const body = note
+              ? `Marked lost (${label}). ${note}`
+              : `Marked lost (${label}).`;
+            await createCrmActivity(contactId, { activityType: "note", body });
+            showToast("Marked as lost");
+            setMarkLostOpen(false);
+            load();
+          } catch (err) {
+            showToast(err?.message || "Could not mark lost.", "error");
+          } finally {
+            setMarkLostBusy(false);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -13,6 +13,11 @@ import {
   CRM_COORDINATOR_CATEGORY,
 } from "../../../constants/crm";
 import CrmKanbanBoard from "../../../components/admin/crm/CrmKanbanBoard";
+import CrmBoardSkeleton from "../../../components/admin/crm/CrmBoardSkeleton";
+import CrmMarkLostModal from "../../../components/admin/crm/CrmMarkLostModal";
+import { useCrmToast } from "../../../components/admin/crm/CrmToast";
+import { createCrmActivity, updateCrmContact } from "../../../services/crm";
+import { crmLostReasonLabel } from "../../../constants/crm";
 
 export default function AdminCrmPage() {
   const router = useRouter();
@@ -29,7 +34,11 @@ export default function AdminCrmPage() {
   const [stageCounts, setStageCounts] = useState({});
   const [owners, setOwners] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [error, setError] = useState("");
+  const [markLostTarget, setMarkLostTarget] = useState(null);
+  const [markLostBusy, setMarkLostBusy] = useState(false);
+  const { showToast } = useCrmToast();
 
   const setParams = useCallback(
     (patch) => {
@@ -62,6 +71,7 @@ export default function AdminCrmPage() {
       setError(err?.message || "Could not load CRM.");
     } finally {
       setLoading(false);
+      setInitialLoad(false);
     }
   }, [pipeline, archived, ownerId, city, source, category, q]);
 
@@ -208,19 +218,61 @@ export default function AdminCrmPage() {
         </label>
       </div>
 
-      {loading ? (
-        <p className="text-sm text-[var(--gray-500)]">Loading pipeline…</p>
-      ) : (
-        <CrmKanbanBoard
-          contacts={contacts}
-          pipeline={pipeline}
-          stageCounts={stageCounts}
-          onContactUpdated={(updated) => {
-            setContacts((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+      <div className="relative">
+        {loading && !initialLoad ? (
+          <div className="pointer-events-none absolute right-2 top-0 z-10 rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-[var(--gray-600)] shadow-sm">
+            Updating…
+          </div>
+        ) : null}
+        {initialLoad && loading ? (
+          <CrmBoardSkeleton />
+        ) : (
+          <div className={loading && !initialLoad ? "opacity-60 transition-opacity" : ""}>
+            <CrmKanbanBoard
+              contacts={contacts}
+              pipeline={pipeline}
+              stageCounts={stageCounts}
+              onRequestMarkLost={(contact) => setMarkLostTarget(contact)}
+              onStageChangeResult={(ok, msg) => showToast(msg, ok ? "success" : "error")}
+              onContactUpdated={(updated) => {
+                setContacts((prev) => prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+                load();
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      <CrmMarkLostModal
+        open={Boolean(markLostTarget)}
+        busy={markLostBusy}
+        onClose={() => setMarkLostTarget(null)}
+        onConfirm={async ({ lost_reason, note }) => {
+          if (!markLostTarget) return;
+          setMarkLostBusy(true);
+          try {
+            await updateCrmContact(markLostTarget.id, {
+              stage: "lost",
+              lost_reason,
+            });
+            const label = crmLostReasonLabel(lost_reason);
+            const body = note
+              ? `Marked lost (${label}). ${note}`
+              : `Marked lost (${label}).`;
+            await createCrmActivity(markLostTarget.id, {
+              activityType: "note",
+              body,
+            });
+            setMarkLostTarget(null);
+            showToast("Marked as lost");
             load();
-          }}
-        />
-      )}
+          } catch (err) {
+            showToast(err?.message || "Could not mark lost.", "error");
+          } finally {
+            setMarkLostBusy(false);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -39,7 +39,8 @@ export default function ClientShell({ children }) {
     (pathname?.startsWith("/login/") ?? false) ||
     (pathname?.startsWith("/register/") ?? false);
 
-  const hideChromeExtras = isMessages || isAuthPage;
+  const isAdminCrm = pathname?.startsWith("/admin/crm") ?? false;
+  const hideChromeExtras = isMessages || isAuthPage || isAdminCrm;
   const hideFooter = isMessages || isDashboard;
 
   return (

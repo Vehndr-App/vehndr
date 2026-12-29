@@ -6,31 +6,39 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "../../../../services/api";
 import { createCrmContact } from "../../../../services/crm";
 import {
+  CRM_PIPELINES,
+  CRM_STAGES,
   CRM_SOURCES,
   CRM_PRIORITIES,
   CRM_MARKET_PRESETS,
   CRM_VENDOR_CATEGORIES,
   CRM_COORDINATOR_CATEGORY,
+  CRM_LOST_REASONS,
+  tomorrowDateInput,
 } from "../../../../constants/crm";
 
 export default function NewCrmLeadPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const pipeline = searchParams.get("pipeline") === "event_coordinator" ? "event_coordinator" : "vendor";
+  const pipelineParam = searchParams.get("pipeline") === "event_coordinator" ? "event_coordinator" : "vendor";
 
   const [owners, setOwners] = useState([]);
   const [marketPreset, setMarketPreset] = useState("");
   const [marketOther, setMarketOther] = useState("");
+  const [pipeline, setPipeline] = useState(pipelineParam);
   const [form, setForm] = useState({
     business_name: "",
     contact_name: "",
     contact_email: "",
     contact_phone: "",
-    pipeline,
-    category: pipeline === "event_coordinator" ? CRM_COORDINATOR_CATEGORY : "",
+    stage: "lead",
+    category: pipelineParam === "event_coordinator" ? CRM_COORDINATOR_CATEGORY : "",
     source: "instagram_outreach",
     owner_id: "",
     priority: "normal",
+    next_follow_up_at: tomorrowDateInput(),
+    next_follow_up_note: "",
+    lost_reason: "",
     website_url: "",
     instagram_url: "",
     notes: "",
@@ -58,6 +66,7 @@ export default function NewCrmLeadPage() {
         pipeline,
         owner_id: form.owner_id || null,
         city,
+        lost_reason: form.stage === "lost" ? form.lost_reason : null,
         category:
           pipeline === "event_coordinator"
             ? CRM_COORDINATOR_CATEGORY
@@ -76,10 +85,61 @@ export default function NewCrmLeadPage() {
         ← Back to pipeline
       </Link>
       <h1 className="mt-3 font-display text-2xl font-bold text-[var(--gray-900)]">Add lead</h1>
+      <p className="mt-1 text-sm text-[var(--gray-500)]">
+        Pipeline: {CRM_PIPELINES.find((p) => p.id === pipeline)?.label || "Vendors"}
+      </p>
 
       {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4 vehndr-glass-panel !rounded-[18px] p-5">
+        <Field label="Type">
+          <select
+            value={pipeline}
+            onChange={(e) => {
+              const next = e.target.value;
+              setPipeline(next);
+              if (next === "event_coordinator") {
+                set("category", CRM_COORDINATOR_CATEGORY);
+              }
+            }}
+            className="input w-full"
+          >
+            {CRM_PIPELINES.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        <Field label="Stage">
+          <select value={form.stage} onChange={(e) => set("stage", e.target.value)} className="input w-full">
+            {CRM_STAGES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        {form.stage === "lost" ? (
+          <Field label="Lost reason *">
+            <select
+              required
+              value={form.lost_reason}
+              onChange={(e) => set("lost_reason", e.target.value)}
+              className="input w-full"
+            >
+              <option value="">Select…</option>
+              {CRM_LOST_REASONS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        ) : null}
+
         <Field label="Business name *">
           <input required value={form.business_name} onChange={(e) => set("business_name", e.target.value)} className="input w-full" />
         </Field>
@@ -159,6 +219,25 @@ export default function NewCrmLeadPage() {
             ))}
           </select>
         </Field>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Next follow-up date">
+            <input
+              type="date"
+              value={form.next_follow_up_at}
+              onChange={(e) => set("next_follow_up_at", e.target.value)}
+              className="input w-full"
+            />
+          </Field>
+          <Field label="Follow-up note">
+            <input
+              value={form.next_follow_up_note}
+              onChange={(e) => set("next_follow_up_note", e.target.value)}
+              placeholder="e.g. Send intro DM"
+              className="input w-full"
+            />
+          </Field>
+        </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Website">

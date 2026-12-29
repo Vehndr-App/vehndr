@@ -35,11 +35,12 @@ export const CRM_PRIORITIES = [
 ];
 
 export const CRM_LOST_REASONS = [
-  { id: "not_interested", label: "Not interested" },
   { id: "no_response", label: "No response" },
+  { id: "not_interested", label: "Not interested" },
   { id: "bad_timing", label: "Bad timing" },
-  { id: "already_on_competitor", label: "On a competitor" },
+  { id: "already_on_competitor", label: "Already on a competitor" },
   { id: "not_a_fit", label: "Not a fit" },
+  { id: "unreachable", label: "Unreachable" },
   { id: "other", label: "Other" },
 ];
 
@@ -79,4 +80,49 @@ export function formatCrmDate(value) {
 export function parseLocalDateInput(value) {
   if (!value) return null;
   return value;
+}
+
+export function tomorrowDateInput() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function startOfDay(d) {
+  const x = new Date(d);
+  x.setHours(12, 0, 0, 0);
+  return x;
+}
+
+export function followUpDaysOverdue(nextFollowUpAt) {
+  if (!nextFollowUpAt) return 0;
+  const due = startOfDay(new Date(`${nextFollowUpAt}T12:00:00`));
+  const today = startOfDay(new Date());
+  return Math.floor((today - due) / 86400000);
+}
+
+/** @returns {{ kind: 'warning'|'overdue'|'today', text: string } | null} */
+export function crmFollowUpBadge(contact) {
+  if (!contact || CRM_TERMINAL_STAGES.has(contact.stage)) return null;
+  const next = contact.nextFollowUpAt;
+  const needs = contact.needsFollowUp ?? !next;
+
+  if (needs) {
+    return { kind: "warning", text: "No follow-up set" };
+  }
+  const overdueDays = followUpDaysOverdue(next);
+  if (overdueDays > 0) {
+    return {
+      kind: "overdue",
+      text: `Overdue by ${overdueDays} day${overdueDays === 1 ? "" : "s"}`,
+    };
+  }
+  if (overdueDays === 0) {
+    return { kind: "today", text: "Due today" };
+  }
+  return null;
+}
+
+export function crmLostReasonLabel(id) {
+  return CRM_LOST_REASONS.find((r) => r.id === id)?.label || id;
 }
