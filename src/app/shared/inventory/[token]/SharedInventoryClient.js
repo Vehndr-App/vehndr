@@ -9,6 +9,7 @@ import {
   filterInventoryItems,
   inventoryFiltersActive,
 } from "../../../../components/inventory/InventoryListFilters";
+import { packsFromItem } from "../../../../utils/inventoryPackHelpers";
 
 const PACK_TAG_STYLES = {
   gray: "bg-[var(--gray-100)] text-[var(--gray-700)]",
@@ -45,15 +46,18 @@ function PackTag({ pack }) {
   );
 }
 
-function ItemMeta({ item }) {
+function ItemMeta({ item, packLocations }) {
   const qty = item.quantity != null && item.quantity !== "" ? item.quantity : null;
+  const packs = packsFromItem(item, packLocations);
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2">
       <span className="text-[10px] font-medium text-[var(--gray-500)]">{statusLabel(item.status)}</span>
       {qty != null ? (
         <span className="text-[10px] font-bold text-[var(--info)]">Qty {qty}</span>
       ) : null}
-      {item.packLocation ? <PackTag pack={item.packLocation} /> : null}
+      {packs.map((pack) => (
+        <PackTag key={pack.id || pack.name} pack={pack} />
+      ))}
     </div>
   );
 }
@@ -187,7 +191,7 @@ export default function SharedInventoryClient({ token }) {
                     {item.notes ? (
                       <p className="text-[11px] text-[var(--gray-600)] mt-0.5 whitespace-pre-line">{item.notes}</p>
                     ) : null}
-                    <ItemMeta item={item} />
+                    <ItemMeta item={item} packLocations={packLocations} />
                   </div>
                 </li>
               ))

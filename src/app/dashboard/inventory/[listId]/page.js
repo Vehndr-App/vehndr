@@ -14,6 +14,7 @@ import {
   filterInventoryItems,
   inventoryFiltersActive,
 } from "../../../../components/inventory/InventoryListFilters";
+import { MAX_PACK_LABELS_PER_ITEM, packIdsFromItem, packsFromItem } from "../../../../utils/inventoryPackHelpers";
 
 const STATUSES = ["not_tracking", "need_to_buy", "in_stock"];
 const FILTERS = [
@@ -30,7 +31,7 @@ const emptyItemForm = {
   status: "not_tracking",
   linkUrl: "",
   costDollars: "",
-  packLocationId: "",
+  packLocationIds: [],
 };
 
 const PACK_COLOR_KEYS = ["gray", "violet", "mint", "blush", "amber", "plum", "rose"];
@@ -168,60 +169,78 @@ function itemLinkUrl(item) {
   return item.linkUrl || item.link_url || "";
 }
 
-function itemPackLocationId(item) {
-  const nested = item.packLocation?.id ?? item.pack_location?.id;
-  return item.packLocationId ?? item.pack_location_id ?? nested ?? null;
-}
-
 function packIdString(id) {
   if (id == null || id === "") return "";
   return String(id);
 }
 
-function resolveItemPack(item, packLocations) {
-  const embedded = item.packLocation || item.pack_location;
-  if (embedded?.name) return embedded;
-  const id = itemPackLocationId(item);
-  if (!id) return null;
-  return (packLocations || []).find((p) => p.id === id) || null;
+function PackLabelPicker({ value, onChange, packLocations, disabled }) {
+  const selected = new Set((value || []).map(String));
+  const atMax = selected.size >= MAX_PACK_LABELS_PER_ITEM;
+
+  const toggle = (id) => {
+    const sid = String(id);
+    if (selected.has(sid)) {
+      onChange([...selected].filter((x) => x !== sid));
+      return;
+    }
+    if (selected.size >= MAX_PACK_LABELS_PER_ITEM) return;
+    onChange([...selected, sid]);
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pack labels">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onChange([])}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer disabled:opacity-50 ${
+            selected.size === 0
+              ? "border-[var(--gray-900)] bg-[var(--gray-900)] text-white"
+              : "border-[var(--gray-200)] bg-white/90 text-[var(--gray-600)]"
+          }`}
+        >
+          None
+        </button>
+        {packLocations.map((loc) => {
+          const id = packIdString(loc.id);
+          const active = selected.has(id);
+          const key = loc.colorKey || loc.color_key || "gray";
+          const tone = PACK_TAG_STYLES[key] || PACK_TAG_STYLES.gray;
+          const blocked = !active && atMax;
+          return (
+            <button
+              key={loc.id}
+              type="button"
+              disabled={disabled || blocked}
+              onClick={() => toggle(id)}
+              title={blocked ? `Up to ${MAX_PACK_LABELS_PER_ITEM} labels per item` : undefined}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer disabled:opacity-40 max-w-[10rem] truncate ${
+                active ? "border-[var(--gray-900)] ring-2 ring-[var(--gray-900)] ring-offset-1" : "border-transparent"
+              } ${tone}`}
+            >
+              {loc.name}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[10px] text-[var(--gray-400)]">
+        Tap labels to add or remove · up to {MAX_PACK_LABELS_PER_ITEM}
+      </p>
+    </div>
+  );
 }
 
-function PackLabelPicker({ value, onChange, packLocations, disabled }) {
-  const selected = packIdString(value);
+function ItemPackTags({ item, packLocations }) {
+  const packs = packsFromItem(item, packLocations);
+  if (!packs.length) return null;
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pack label">
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => onChange("")}
-        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer disabled:opacity-50 ${
-          selected === ""
-            ? "border-[var(--gray-900)] bg-[var(--gray-900)] text-white"
-            : "border-[var(--gray-200)] bg-white/90 text-[var(--gray-600)]"
-        }`}
-      >
-        None
-      </button>
-      {packLocations.map((loc) => {
-        const id = packIdString(loc.id);
-        const active = selected === id;
-        const key = loc.colorKey || loc.color_key || "gray";
-        const tone = PACK_TAG_STYLES[key] || PACK_TAG_STYLES.gray;
-        return (
-          <button
-            key={loc.id}
-            type="button"
-            disabled={disabled}
-            onClick={() => onChange(id)}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer disabled:opacity-50 max-w-[10rem] truncate ${
-              active ? "border-[var(--gray-900)] ring-2 ring-[var(--gray-900)] ring-offset-1" : "border-transparent"
-            } ${tone}`}
-          >
-            {loc.name}
-          </button>
-        );
-      })}
-    </div>
+    <span className="inline-flex flex-wrap gap-1 max-w-full">
+      {packs.map((pack) => (
+        <ItemPackTag key={pack.id} pack={pack} />
+      ))}
+    </span>
   );
 }
 
@@ -958,7 +977,6 @@ function InventoryListDetail() {
 
   const openEdit = (item) => {
     setEditingItem(item);
-    const packId = itemPackLocationId(item);
     setItemForm({
       name: item.name || "",
       quantity: item.quantity == null ? "" : String(item.quantity),
@@ -967,7 +985,7 @@ function InventoryListDetail() {
       status: item.status || "not_tracking",
       linkUrl: itemLinkUrl(item),
       costDollars: dollarDraftFromCents(itemCostCents(item)),
-      packLocationId: packIdString(packId),
+      packLocationIds: packIdsFromItem(item),
     });
     setShowAdd(true);
   };
@@ -988,9 +1006,11 @@ function InventoryListDetail() {
       }));
       setNewPackName("");
       if (showAdd) {
-        setItemForm((f) =>
-          f.packLocationId ? f : { ...f, packLocationId: packIdString(created.id) }
-        );
+        setItemForm((f) => {
+          const ids = f.packLocationIds || [];
+          if (ids.length >= MAX_PACK_LABELS_PER_ITEM || ids.includes(String(created.id))) return f;
+          return { ...f, packLocationIds: [...ids, String(created.id)] };
+        });
       }
     } catch (err) {
       console.error(err);
@@ -1013,8 +1033,12 @@ function InventoryListDetail() {
         const prevLocs = prev?.packLocations || prev?.pack_locations || [];
         const nextLocs = prevLocs.map((p) => (p.id === loc.id ? { ...p, ...updated } : p));
         const nextItems = (prev?.items || []).map((row) => {
-          if (itemPackLocationId(row) !== loc.id) return row;
-          return { ...row, packLocation: updated };
+          const ids = packIdsFromItem(row);
+          if (!ids.includes(String(loc.id))) return row;
+          const nextPacks = (row.packLocations || row.pack_locations || packsFromItem(row, nextLocs)).map((p) =>
+            String(p.id) === String(loc.id) ? { ...p, ...updated } : p
+          );
+          return { ...row, packLocations: nextPacks, packLocation: nextPacks[0] || null };
         });
         return { ...prev, packLocations: nextLocs, items: nextItems };
       });
@@ -1028,7 +1052,7 @@ function InventoryListDetail() {
 
   const removePackLocation = async (loc) => {
     if (!loc?.id || addingPack) return;
-    if (!window.confirm(`Remove “${loc.name}”? Items using it will show no bag.`)) return;
+    if (!window.confirm(`Remove “${loc.name}”? It will be removed from any items that use it.`)) return;
     try {
       setAddingPack(true);
       await api(`/api/inventory_pack_locations/${loc.id}`, { method: "DELETE" });
@@ -1036,8 +1060,16 @@ function InventoryListDetail() {
         const prevLocs = prev?.packLocations || prev?.pack_locations || [];
         const nextLocs = prevLocs.filter((p) => p.id !== loc.id);
         const nextItems = (prev?.items || []).map((row) => {
-          if (itemPackLocationId(row) !== loc.id) return row;
-          return { ...row, packLocationId: null, packLocation: null };
+          const ids = packIdsFromItem(row).filter((id) => id !== String(loc.id));
+          if (ids.length === packIdsFromItem(row).length) return row;
+          const nextPacks = packsFromItem(row, prevLocs).filter((p) => String(p.id) !== String(loc.id));
+          return {
+            ...row,
+            packLocationIds: ids.map(Number),
+            packLocations: nextPacks,
+            packLocation: nextPacks[0] || null,
+            packLocationId: nextPacks[0]?.id ?? null,
+          };
         });
         return { ...prev, packLocations: nextLocs, items: nextItems };
       });
@@ -1064,9 +1096,9 @@ function InventoryListDetail() {
       payload.buy_quantity = parseQty(itemForm.buyQuantity);
       payload.cost_cents = centsFromDollarInput(itemForm.costDollars);
     }
-    payload.inventory_pack_location_id = itemForm.packLocationId
-      ? Number(itemForm.packLocationId)
-      : null;
+    payload.pack_location_ids = (itemForm.packLocationIds || [])
+      .map((id) => Number(id))
+      .filter((id) => !Number.isNaN(id));
     try {
       setSavingItem(true);
       if (editingItem) {
@@ -1730,7 +1762,7 @@ function InventoryListDetail() {
                               <span className="block w-full text-[12px] font-semibold text-[var(--gray-900)] truncate">
                                 {item.name}
                               </span>
-                              <ItemPackTag pack={resolveItemPack(item, packLocations)} />
+                              <ItemPackTags item={item} packLocations={packLocations} />
                             </button>
                             <div className="hidden sm:flex items-center gap-1 flex-shrink-0">
                               {renderBudgetFields()}
@@ -1830,7 +1862,7 @@ function InventoryListDetail() {
                             <span className="block w-full text-[12px] font-semibold text-[var(--gray-900)] truncate">
                               {item.name}
                             </span>
-                            <ItemPackTag pack={resolveItemPack(item, packLocations)} />
+                            <ItemPackTags item={item} packLocations={packLocations} />
                           </button>
                           <InlineQtyField
                             label="Qty"
@@ -1957,15 +1989,21 @@ function InventoryListDetail() {
                 />
               </div>
               <div className="rounded-[14px] border border-[var(--gray-100)] bg-white/70 px-3 py-2.5 space-y-2">
-                <FieldLabel hint={packLocations.length ? "Tap a label for this item" : "Add a name below, then tap it"}>
+                <FieldLabel
+                  hint={
+                    packLocations.length
+                      ? `Tap labels (up to ${MAX_PACK_LABELS_PER_ITEM}) — e.g. outer bag and inner kit`
+                      : "Add a name below, then tap it"
+                  }
+                >
                   Pack label
                 </FieldLabel>
                 {packLocations.length > 0 ? (
                   <PackLabelPicker
-                    value={itemForm.packLocationId}
+                    value={itemForm.packLocationIds}
                     disabled={savingItem}
                     packLocations={packLocations}
-                    onChange={(next) => setItemForm((f) => ({ ...f, packLocationId: next }))}
+                    onChange={(next) => setItemForm((f) => ({ ...f, packLocationIds: next }))}
                   />
                 ) : (
                   <p className="text-[11px] text-[var(--gray-500)]">No labels yet.</p>

@@ -1,5 +1,9 @@
 "use client";
 
+import { packIdsFromItem, packsFromItem, itemHasPackId } from "../../utils/inventoryPackHelpers";
+
+export { packIdsFromItem, packsFromItem };
+
 const PACK_TAG_STYLES = {
   gray: "bg-[var(--gray-100)] text-[var(--gray-700)]",
   violet: "bg-[var(--violet-50)] text-[var(--violet-700)]",
@@ -20,22 +24,6 @@ function normalizePackColorKey(key) {
   return k;
 }
 
-export function packIdFromItem(item) {
-  if (!item) return null;
-  const embedded = item.packLocation || item.pack_location;
-  if (embedded?.id != null) return embedded.id;
-  const nested = embedded?.id ?? item.pack_location?.id;
-  return item.packLocationId ?? item.pack_location_id ?? nested ?? null;
-}
-
-export function packFromItem(item, packLocations) {
-  const embedded = item?.packLocation || item?.pack_location;
-  if (embedded?.name) return embedded;
-  const id = packIdFromItem(item);
-  if (id == null) return null;
-  return (packLocations || []).find((p) => String(p.id) === String(id)) || embedded || null;
-}
-
 export function filterInventoryItems(items, { statusFilter, searchQuery, packFilter, packLocations }) {
   let rows = items || [];
   if (statusFilter && statusFilter !== "all") {
@@ -46,16 +34,17 @@ export function filterInventoryItems(items, { statusFilter, searchQuery, packFil
     rows = rows.filter((item) => {
       const name = (item.name || "").toLowerCase();
       const notes = (item.notes || "").toLowerCase();
-      const pack = packFromItem(item, packLocations);
-      const packName = (pack?.name || "").toLowerCase();
-      return name.includes(q) || notes.includes(q) || packName.includes(q);
+      const packNames = packsFromItem(item, packLocations)
+        .map((p) => (p?.name || "").toLowerCase())
+        .join(" ");
+      return name.includes(q) || notes.includes(q) || packNames.includes(q);
     });
   }
   if (packFilter && packFilter !== PACK_FILTER_ALL) {
     rows = rows.filter((item) => {
-      const id = packIdFromItem(item);
-      if (packFilter === PACK_FILTER_NONE) return id == null || id === "";
-      return id != null && String(id) === String(packFilter);
+      const ids = packIdsFromItem(item);
+      if (packFilter === PACK_FILTER_NONE) return ids.length === 0;
+      return itemHasPackId(item, packFilter);
     });
   }
   return rows;
