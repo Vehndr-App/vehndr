@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import AuthGate from "../../../../components/AuthGate";
 import { api } from "../../../../services/api";
 import { listVendorInquiries } from "../../../../services/inquiries";
@@ -492,6 +492,8 @@ export default function InventoryListPage() {
 
 function InventoryListDetail() {
   const params = useParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const listId = params?.listId;
   const [list, setList] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -500,6 +502,7 @@ function InventoryListDetail() {
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [duplicatingList, setDuplicatingList] = useState(false);
   const [togglingBudget, setTogglingBudget] = useState(false);
   const [togglingShare, setTogglingShare] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
@@ -573,6 +576,13 @@ function InventoryListDetail() {
   useEffect(() => {
     loadList();
   }, [loadList]);
+
+  useEffect(() => {
+    if (!list || searchParams?.get("rename") !== "1") return;
+    setNameDraft(list.name || "");
+    setRenaming(true);
+    router.replace(`/dashboard/inventory/${listId}`, { scroll: false });
+  }, [list, listId, searchParams, router]);
 
   useEffect(() => {
     listVendorInquiries()
@@ -1095,6 +1105,32 @@ function InventoryListDetail() {
   const deleteItem = async () => {
     if (!editingItem) return;
     await removeItemById(editingItem.id);
+  };
+
+  const duplicateList = async () => {
+    if (!listId || duplicatingList) return;
+    const label = (list?.name || "this list").trim();
+    if (
+      !window.confirm(
+        `Duplicate "${label}"? You'll get a full copy and can rename it right away.`
+      )
+    ) {
+      return;
+    }
+    try {
+      setDuplicatingList(true);
+      const created = await api(`/api/inventory_lists/${listId}/duplicate`, { method: "POST" });
+      if (created?.id) {
+        router.push(`/dashboard/inventory/${created.id}?rename=1`);
+        return;
+      }
+      alert("Could not duplicate list");
+    } catch (err) {
+      console.error(err);
+      alert(err?.message || "Could not duplicate list");
+    } finally {
+      setDuplicatingList(false);
+    }
   };
 
   const deleteList = async () => {
@@ -1822,6 +1858,14 @@ function InventoryListDetail() {
           </div>
         )}
 
+        <button
+          type="button"
+          onClick={duplicateList}
+          disabled={duplicatingList}
+          className="w-full text-center text-[12px] font-semibold text-[var(--gray-800)] py-2 cursor-pointer disabled:opacity-50"
+        >
+          {duplicatingList ? "Copying list…" : "Duplicate list"}
+        </button>
         <button
           type="button"
           onClick={deleteList}

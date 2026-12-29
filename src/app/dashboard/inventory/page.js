@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AuthGate from "../../../components/AuthGate";
 import { useAuth } from "../../../contexts/AuthContext";
 import { api } from "../../../services/api";
@@ -16,11 +17,13 @@ export default function InventoryPage() {
 
 function InventoryHome() {
   const { user } = useAuth();
+  const router = useRouter();
   const [lists, setLists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
   const [newName, setNewName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState(null);
   const [error, setError] = useState(null);
 
   const loadLists = useCallback(async () => {
@@ -65,6 +68,33 @@ function InventoryHome() {
       setError("Could not create list");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const duplicateList = async (id, listName) => {
+    if (!id || duplicatingId) return;
+    const label = (listName || "this list").trim();
+    if (
+      !window.confirm(
+        `Duplicate "${label}"? You'll get a full copy and can rename it right away.`
+      )
+    ) {
+      return;
+    }
+    try {
+      setDuplicatingId(id);
+      setError(null);
+      const created = await api(`/api/inventory_lists/${id}/duplicate`, { method: "POST" });
+      if (created?.id) {
+        router.push(`/dashboard/inventory/${created.id}?rename=1`);
+        return;
+      }
+      setError("Could not duplicate list");
+    } catch (err) {
+      console.error(err);
+      setError("Could not duplicate list");
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -142,31 +172,62 @@ function InventoryHome() {
             const budgetOn = Boolean(list.budgetEnabled ?? list.budget_enabled);
             const needCost = list.needToBuyCostCents ?? list.need_to_buy_cost_cents ?? 0;
             const buyTotal = list.buyQuantityTotal ?? list.buy_quantity_total ?? 0;
+            const duplicating = duplicatingId === list.id;
             return (
-              <Link
-                key={list.id}
-                href={`/dashboard/inventory/${list.id}`}
-                className="clay-card !rounded-[22px] block px-4 py-4"
-              >
-                <div className="relative z-[1] flex items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-[15px] font-bold text-[var(--gray-900)] truncate">{list.name}</h2>
-                    <p className="text-[12px] text-[var(--gray-500)] mt-0.5">
-                      {count} item{count === 1 ? "" : "s"}
-                      {need > 0 ? ` · ${need} need to buy` : ""}
-                      {budgetOn && buyTotal > 0 ? ` · buy ${buyTotal}` : ""}
-                      {budgetOn && needCost > 0
-                        ? ` · $${(needCost / 100).toFixed(2)}`
-                        : budgetOn
-                          ? " · Budget on"
-                          : ""}
-                    </p>
+              <div key={list.id} className="clay-card !rounded-[22px] px-4 py-4">
+                <div className="relative z-[1] flex items-center gap-2">
+                  <Link href={`/dashboard/inventory/${list.id}`} className="min-w-0 flex-1 flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="text-[15px] font-bold text-[var(--gray-900)] truncate">{list.name}</h2>
+                      <p className="text-[12px] text-[var(--gray-500)] mt-0.5">
+                        {count} item{count === 1 ? "" : "s"}
+                        {need > 0 ? ` · ${need} need to buy` : ""}
+                        {budgetOn && buyTotal > 0 ? ` · buy ${buyTotal}` : ""}
+                        {budgetOn && needCost > 0
+                          ? ` · $${(needCost / 100).toFixed(2)}`
+                          : budgetOn
+                            ? " · Budget on"
+                            : ""}
+                      </p>
+                    </div>
+                    <svg className="w-5 h-5 text-[var(--gray-400)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </Link>
+                  <div className="relative group flex-shrink-0">
+                    <button
+                      type="button"
+                      disabled={Boolean(duplicatingId)}
+                      onClick={() => duplicateList(list.id, list.name)}
+                      className="clay-btn !h-10 !w-10 !rounded-full !p-0 inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+                      aria-label={duplicating ? "Duplicating list" : "Duplicate list"}
+                    >
+                      <span className="relative z-[1]">
+                        {duplicating ? (
+                          <span className="text-[10px] font-bold text-[var(--gray-600)]">…</span>
+                        ) : (
+                          <svg className="w-5 h-5 text-[var(--gray-700)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                            />
+                          </svg>
+                        )}
+                      </span>
+                    </button>
+                    {!duplicatingId ? (
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute right-0 bottom-full mb-2 px-2.5 py-1 rounded-[10px] bg-[var(--gray-900)] text-white text-[11px] font-semibold whitespace-nowrap opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:scale-100 transition-all z-20 shadow-md"
+                      >
+                        Duplicate
+                      </span>
+                    ) : null}
                   </div>
-                  <svg className="w-5 h-5 text-[var(--gray-400)] flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
                 </div>
-              </Link>
+              </div>
             );
           })
         )}
