@@ -30,7 +30,7 @@ export async function saveQuestionnaireTemplate({ name, eventId, questions }) {
   });
 }
 
-function buildApplyFormData({ openingAmountCents, openingDescription, message, answers, photoFilesByQuestion }) {
+function buildApplyFormData({ openingAmountCents, openingDescription, message, answers, photoFilesByQuestion, draft }) {
   const fd = new FormData();
   if (openingAmountCents != null && openingAmountCents !== "") {
     fd.append("opening_amount_cents", String(openingAmountCents));
@@ -44,6 +44,7 @@ function buildApplyFormData({ openingAmountCents, openingDescription, message, a
     photo_urls: a.photoUrls ?? [],
   }));
   fd.append("answers_json", JSON.stringify(normalized));
+  if (draft) fd.append("draft", "true");
 
   Object.entries(photoFilesByQuestion || {}).forEach(([questionId, files]) => {
     files.forEach((file) => fd.append(`photos_${questionId}`, file));
@@ -58,6 +59,10 @@ export async function submitEventVendorApplication(eventId, payload) {
     method: "POST",
     body: fd,
   });
+}
+
+export async function saveEventVendorApplicationDraft(eventId, payload) {
+  return submitEventVendorApplication(eventId, { ...payload, draft: true });
 }
 
 export async function updateVendorApplicationStatus(applicationId, status) {

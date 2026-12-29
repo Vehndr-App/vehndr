@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../contexts/AuthContext";
-import { fetchEventApplicationForm, submitEventVendorApplication } from "../../services/eventApplications";
+import {
+  fetchEventApplicationForm,
+  saveEventVendorApplicationDraft,
+  submitEventVendorApplication,
+} from "../../services/eventApplications";
 import { resolveVendorArrangement } from "../../utils/vendorDeal";
 
 function centsFromDollars(v) {
@@ -36,6 +40,7 @@ export default function VendorEventApplyPanel({
   const [openingDollars, setOpeningDollars] = useState("");
   const [openingDescription, setOpeningDescription] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   const arrangement = useMemo(
     () => form?.vendorArrangement || resolveVendorArrangement(event),
@@ -69,6 +74,9 @@ export default function VendorEventApplyPanel({
       }
       if (data.application?.openingDescription) {
         setOpeningDescription(data.application.openingDescription);
+      }
+      if (data.application?.status === "draft") {
+        setShowForm(true);
       }
     } catch (e) {
       const msg = e.message || "Could not load application form.";
@@ -104,6 +112,38 @@ export default function VendorEventApplyPanel({
     }));
   }
 
+  function buildPayloadAnswers() {
+    const questions = form?.questions || [];
+    return questions.map((q) => ({
+      questionId: q.id,
+      body: answers[q.id]?.body ?? "",
+      photoUrls: answers[q.id]?.photoUrls ?? [],
+    }));
+  }
+
+  async function handleSaveDraft() {
+    if (busy || !form) return;
+    setBusy(true);
+    setError(null);
+    setSaveMessage("");
+    try {
+      const res = await saveEventVendorApplicationDraft(eventId, {
+        openingAmountCents: arrangement === "no_fees" ? 0 : centsFromDollars(openingDollars),
+        openingDescription,
+        answers: buildPayloadAnswers(),
+        photoFilesByQuestion: photoFiles,
+      });
+      onApplied?.(res.application);
+      setForm((prev) => (prev ? { ...prev, application: res.application } : prev));
+      setSaveMessage("Progress saved. Come back anytime to finish and submit.");
+      setShowForm(true);
+    } catch (err) {
+      setError(err.message || "Could not save your progress.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (busy || !form) return;
@@ -113,17 +153,12 @@ export default function VendorEventApplyPanel({
     }
     setBusy(true);
     setError(null);
+    setSaveMessage("");
     try {
-      const questions = form.questions || [];
-      const payloadAnswers = questions.map((q) => ({
-        questionId: q.id,
-        body: answers[q.id]?.body ?? "",
-        photoUrls: answers[q.id]?.photoUrls ?? [],
-      }));
       const res = await submitEventVendorApplication(eventId, {
         openingAmountCents: arrangement === "no_fees" ? 0 : centsFromDollars(openingDollars),
         openingDescription,
-        answers: payloadAnswers,
+        answers: buildPayloadAnswers(),
         photoFilesByQuestion: photoFiles,
       });
       onApplied?.(res.application);
@@ -235,11 +270,34 @@ export default function VendorEventApplyPanel({
         >
           Apply here
         </button>
+      ) : !showForm && existing?.status === "draft" ? (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-[var(--gray-500)]">
+            You have a saved draft for this event.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="rounded-full bg-[var(--gray-900)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-black"
+          >
+            Continue application
+          </button>
+        </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <p className="text-sm font-semibold text-[var(--gray-800)]">
-            {existing ? "Update your application" : "Vendor application"}
+            {existing?.status === "draft"
+              ? "Finish your application"
+              : existing
+                ? "Update your application"
+                : "Vendor application"}
           </p>
+          {existing?.status === "draft" ? (
+            <p className="text-xs text-[var(--gray-500)]">
+              Save progress anytime, then submit when you&apos;re ready.
+            </p>
+          ) : null}
+          {saveMessage ? <p className="text-xs font-semibold text-emerald-700">{saveMessage}</p> : null}
 
           {(form?.questions || []).length === 0 ? (
             <p className="text-xs leading-relaxed text-[var(--gray-500)]">
@@ -323,16 +381,30 @@ export default function VendorEventApplyPanel({
           {error && <p className="text-xs text-[var(--error)]">{error}</p>}
 
           <div className="flex flex-wrap gap-2">
+            {(!existing || existing.status === "draft") && (
+              <button
+                type="button"
+                onClick={handleSaveDraft}
+                disabled={busy}
+                className="rounded-full border border-black/15 bg-white px-5 py-2 text-sm font-semibold text-[var(--gray-900)] hover:bg-[var(--gray-50)] disabled:opacity-50"
+              >
+                {busy ? "Saving…" : "Save progress"}
+              </button>
+            )}
             <button
               type="submit"
               disabled={busy}
               className="rounded-full bg-[var(--gray-900)] px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {busy ? "Submitting…" : existing ? "Save application" : "Submit application"}
+              {busy ? "Submitting…" : existing && existing.status !== "draft" ? "Save application" : "Submit application"}
             </button>
-            {!existing && (
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-full border border-black/10 px-4 py-2 text-sm font-semibold">
-                Cancel
+            {(!existing || existing.status === "draft") && (
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="rounded-full border border-black/10 px-4 py-2 text-sm font-semibold"
+              >
+                Close
               </button>
             )}
           </div>

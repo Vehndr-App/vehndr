@@ -354,8 +354,12 @@ export default function EventInteractiveSections({ eventId, initialEvent }) {
                 autoOpenForm={wantsApply}
                 onApplied={(application) => {
                   setEvent((prev) => ({ ...prev, myApplication: application }));
-                  setFeedback("Application submitted!");
-                  setWantsApply(false);
+                  if (application?.status === "draft") {
+                    setFeedback("Draft saved — come back anytime to finish.");
+                  } else {
+                    setFeedback("Application submitted!");
+                    setWantsApply(false);
+                  }
                 }}
               />
             </div>
