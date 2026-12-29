@@ -1262,7 +1262,7 @@ html[data-clay-hero][data-live-preview-banner] .clay-hero-underlap {
   z-index: 0;
 }
 
-/* Inventory pack labels — plain panel (no glossy bubble over text/inputs) */
+/* Inventory list panels — no clay-chip gloss overlay on controls */
 .clay-home-experiment .inventory-pack-panel {
   position: relative;
   border: 1.5px solid rgba(255, 255, 255, 0.95);

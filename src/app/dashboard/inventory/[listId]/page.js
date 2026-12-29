@@ -173,22 +173,34 @@ function PackLabelsEditor({ packLocations, newPackName, setNewPackName, onSubmit
           ))}
         </div>
       ) : null}
-      <form onSubmit={onSubmitAdd} className="flex gap-1.5">
+      <div className="flex gap-1.5">
         <input
           type="text"
           value={newPackName}
           onChange={(e) => setNewPackName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.stopPropagation();
+              onSubmitAdd(e);
+            }
+          }}
           placeholder="Add bag name…"
           className="min-w-0 flex-1 rounded-full border border-[var(--gray-200)] bg-white px-2.5 py-1.5 text-[11px] outline-none h-8 relative z-[1]"
         />
         <button
-          type="submit"
+          type="button"
           disabled={!newPackName.trim() || addingPack}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onSubmitAdd(e);
+          }}
           className="clay-btn clay-btn-active !h-8 !rounded-full px-3 text-[10px] font-semibold cursor-pointer disabled:opacity-50 flex-shrink-0"
         >
           <span className="relative z-[1]">{addingPack ? "…" : "+"}</span>
         </button>
-      </form>
+      </div>
     </div>
   );
 }
@@ -1012,7 +1024,7 @@ function InventoryListDetail() {
           ) : null}
         </div>
 
-        <div className="clay-chip !rounded-[16px] px-3 py-2 flex items-center justify-between gap-3">
+        <div className="inventory-pack-panel !rounded-[16px] px-3 py-2 flex items-center justify-between gap-3 relative z-[1]">
           <p className="text-[13px] font-bold text-[var(--gray-900)]">Budget mode</p>
           <button
             type="button"
@@ -1020,7 +1032,7 @@ function InventoryListDetail() {
             aria-checked={budgetEnabled}
             disabled={togglingBudget}
             onClick={toggleBudget}
-            className={`relative h-7 w-12 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+            className={`relative z-[1] h-7 w-12 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
               budgetEnabled ? "bg-[var(--mint-500)]" : "bg-[var(--gray-300)]"
             }`}
           >
