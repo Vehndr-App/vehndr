@@ -24,6 +24,17 @@ const emptyItemForm = {
   status: "not_tracking",
   linkUrl: "",
   costDollars: "",
+  packLocationId: "",
+};
+
+const PACK_TAG_STYLES = {
+  gray: "bg-[var(--gray-100)] text-[var(--gray-700)]",
+  violet: "bg-[var(--violet-50)] text-[var(--violet-700)]",
+  mint: "bg-[var(--mint-50)] text-[var(--mint-700)]",
+  blush: "bg-[#fff0f5] text-[#9d3d5c]",
+  amber: "bg-[#fff8eb] text-[#9a6700]",
+  sky: "bg-[#eff8ff] text-[#0369a1]",
+  rose: "bg-[#fff1f2] text-[#be123c]",
 };
 
 const qtyInputClass =
@@ -88,6 +99,91 @@ function itemBuyQty(item) {
 
 function itemLinkUrl(item) {
   return item.linkUrl || item.link_url || "";
+}
+
+function itemPackLocationId(item) {
+  const nested = item.packLocation?.id ?? item.pack_location?.id;
+  return item.packLocationId ?? item.pack_location_id ?? nested ?? null;
+}
+
+function packIdString(id) {
+  if (id == null || id === "") return "";
+  return String(id);
+}
+
+function resolveItemPack(item, packLocations) {
+  const embedded = item.packLocation || item.pack_location;
+  if (embedded?.name) return embedded;
+  const id = itemPackLocationId(item);
+  if (!id) return null;
+  return (packLocations || []).find((p) => p.id === id) || null;
+}
+
+function PackLabelPicker({ value, onChange, packLocations, disabled }) {
+  const selected = packIdString(value);
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pack label">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onChange("")}
+        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer disabled:opacity-50 ${
+          selected === ""
+            ? "border-[var(--gray-900)] bg-[var(--gray-900)] text-white"
+            : "border-[var(--gray-200)] bg-white/90 text-[var(--gray-600)]"
+        }`}
+      >
+        None
+      </button>
+      {packLocations.map((loc) => {
+        const id = packIdString(loc.id);
+        const active = selected === id;
+        const key = loc.colorKey || loc.color_key || "gray";
+        const tone = PACK_TAG_STYLES[key] || PACK_TAG_STYLES.gray;
+        return (
+          <button
+            key={loc.id}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(id)}
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer disabled:opacity-50 max-w-[10rem] truncate ${
+              active ? "border-[var(--gray-900)] ring-2 ring-[var(--gray-900)] ring-offset-1" : "border-transparent"
+            } ${tone}`}
+          >
+            {loc.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ItemPackTag({ pack, onRemove, disabled }) {
+  if (!pack?.name) return null;
+  const key = pack.colorKey || pack.color_key || "gray";
+  const tone = PACK_TAG_STYLES[key] || PACK_TAG_STYLES.gray;
+  return (
+    <span
+      className={`inline-flex max-w-[11rem] items-center gap-0.5 rounded-full pl-1.5 pr-1 py-0.5 text-[9px] font-semibold leading-tight ${tone}`}
+      title={`Packed in: ${pack.name}`}
+    >
+      <span className="truncate">{pack.name}</span>
+      {onRemove ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[11px] leading-none opacity-60 hover:opacity-100 cursor-pointer disabled:opacity-40"
+          aria-label={`Remove ${pack.name}`}
+        >
+          ×
+        </button>
+      ) : null}
+    </span>
+  );
 }
 
 function liveLineTotalCents(item, buyDrafts = {}, costDrafts = {}) {
@@ -252,6 +348,9 @@ function InventoryListDetail() {
   const [savingFieldId, setSavingFieldId] = useState(null);
   const [showBudgetHelp, setShowBudgetHelp] = useState(false);
   const [expandedBudgetId, setExpandedBudgetId] = useState(null);
+  const [showPackSection, setShowPackSection] = useState(false);
+  const [newPackName, setNewPackName] = useState("");
+  const [addingPack, setAddingPack] = useState(false);
 
   const applyItemDrafts = (items) => {
     const nextQty = {};
@@ -336,6 +435,7 @@ function InventoryListDetail() {
   }, []);
 
   const items = list?.items || [];
+  const packLocations = list?.packLocations || list?.pack_locations || [];
   const budgetEnabled = Boolean(list?.budgetEnabled ?? list?.budget_enabled);
   const filtered = useMemo(() => {
     if (filter === "all") return items;
@@ -614,6 +714,7 @@ function InventoryListDetail() {
 
   const openEdit = (item) => {
     setEditingItem(item);
+    const packId = itemPackLocationId(item);
     setItemForm({
       name: item.name || "",
       quantity: item.quantity == null ? "" : String(item.quantity),
@@ -622,8 +723,55 @@ function InventoryListDetail() {
       status: item.status || "not_tracking",
       linkUrl: itemLinkUrl(item),
       costDollars: dollarDraftFromCents(itemCostCents(item)),
+      packLocationId: packIdString(packId),
     });
     setShowAdd(true);
+  };
+
+  const addPackLocation = async (e) => {
+    e?.preventDefault?.();
+    const name = newPackName.trim();
+    if (!name || addingPack || !listId) return;
+    try {
+      setAddingPack(true);
+      const created = await api(`/api/inventory_lists/${listId}/pack_locations`, {
+        method: "POST",
+        body: { pack_location: { name } },
+      });
+      setList((prev) => ({
+        ...prev,
+        packLocations: [...(prev?.packLocations || prev?.pack_locations || []), created],
+      }));
+      setNewPackName("");
+    } catch (err) {
+      console.error(err);
+      alert(err?.message || "Could not add bag");
+    } finally {
+      setAddingPack(false);
+    }
+  };
+
+  const removePackLocation = async (loc) => {
+    if (!loc?.id || addingPack) return;
+    if (!window.confirm(`Remove “${loc.name}”? Items using it will show no bag.`)) return;
+    try {
+      setAddingPack(true);
+      await api(`/api/inventory_pack_locations/${loc.id}`, { method: "DELETE" });
+      setList((prev) => {
+        const prevLocs = prev?.packLocations || prev?.pack_locations || [];
+        const nextLocs = prevLocs.filter((p) => p.id !== loc.id);
+        const nextItems = (prev?.items || []).map((row) => {
+          if (itemPackLocationId(row) !== loc.id) return row;
+          return { ...row, packLocationId: null, packLocation: null };
+        });
+        return { ...prev, packLocations: nextLocs, items: nextItems };
+      });
+    } catch (err) {
+      console.error(err);
+      alert("Could not remove bag");
+    } finally {
+      setAddingPack(false);
+    }
   };
 
   const saveItem = async (e) => {
@@ -641,6 +789,9 @@ function InventoryListDetail() {
       payload.buy_quantity = parseQty(itemForm.buyQuantity);
       payload.cost_cents = centsFromDollarInput(itemForm.costDollars);
     }
+    payload.inventory_pack_location_id = itemForm.packLocationId
+      ? Number(itemForm.packLocationId)
+      : null;
     try {
       setSavingItem(true);
       if (editingItem) {
@@ -783,6 +934,64 @@ function InventoryListDetail() {
               <span className="relative z-[1]">{opt.label}</span>
             </button>
           ))}
+        </div>
+
+        <div className="clay-chip !rounded-[16px] px-3 py-2">
+          <div className="relative z-[1]">
+            <button
+              type="button"
+              onClick={() => setShowPackSection((v) => !v)}
+              className="flex w-full items-center gap-2 text-left cursor-pointer"
+              aria-expanded={showPackSection}
+            >
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px] font-bold text-[var(--gray-900)]">Pack labels</p>
+                <p className="text-[10px] text-[var(--gray-400)] truncate mt-0.5">
+                  {packLocations.length > 0
+                    ? packLocations.map((l) => l.name).join(" · ")
+                    : "Optional — tag items by bag or kit"}
+                </p>
+              </div>
+              <span
+                className={`text-[var(--gray-400)] text-sm transition-transform flex-shrink-0 ${showPackSection ? "rotate-180" : ""}`}
+                aria-hidden
+              >
+                ▾
+              </span>
+            </button>
+            {showPackSection ? (
+              <div className="mt-2 pt-2 border-t border-[var(--gray-100)] space-y-2">
+                {packLocations.length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {packLocations.map((loc) => (
+                      <ItemPackTag
+                        key={loc.id}
+                        pack={loc}
+                        disabled={addingPack}
+                        onRemove={() => removePackLocation(loc)}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+                <form onSubmit={addPackLocation} className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newPackName}
+                    onChange={(e) => setNewPackName(e.target.value)}
+                    placeholder="Add bag name…"
+                    className="min-w-0 flex-1 rounded-full border border-[var(--gray-200)] bg-white/95 px-2.5 py-1.5 text-[11px] outline-none h-8"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newPackName.trim() || addingPack}
+                    className="clay-btn clay-btn-active !h-8 !rounded-full px-3 text-[10px] font-semibold cursor-pointer disabled:opacity-50 flex-shrink-0"
+                  >
+                    <span className="relative z-[1]">{addingPack ? "…" : "+"}</span>
+                  </button>
+                </form>
+              </div>
+            ) : null}
+          </div>
         </div>
 
         <div className="clay-chip !rounded-[16px] px-3 py-2 flex items-center justify-between gap-3">
@@ -1185,12 +1394,13 @@ function InventoryListDetail() {
                             <button
                               type="button"
                               onClick={() => openEdit(item)}
-                              className="min-w-0 flex-1 basis-0 overflow-hidden text-left cursor-pointer px-0.5"
+                              className="min-w-0 flex-1 basis-0 overflow-hidden text-left cursor-pointer px-0.5 flex flex-col items-start gap-0.5"
                               title={item.name}
                             >
                               <span className="block w-full text-[12px] font-semibold text-[var(--gray-900)] truncate">
                                 {item.name}
                               </span>
+                              <ItemPackTag pack={resolveItemPack(item, packLocations)} />
                             </button>
                             <div className="hidden sm:flex items-center gap-1 flex-shrink-0">
                               {renderBudgetFields()}
@@ -1284,12 +1494,13 @@ function InventoryListDetail() {
                           <button
                             type="button"
                             onClick={() => openEdit(item)}
-                            className="min-w-0 flex-1 basis-0 overflow-hidden text-left cursor-pointer px-0.5"
+                            className="min-w-0 flex-1 basis-0 overflow-hidden text-left cursor-pointer px-0.5 flex flex-col items-start gap-0.5"
                             title={item.name}
                           >
                             <span className="block w-full text-[12px] font-semibold text-[var(--gray-900)] truncate">
                               {item.name}
                             </span>
+                            <ItemPackTag pack={resolveItemPack(item, packLocations)} />
                           </button>
                           <InlineQtyField
                             label="Qty"
@@ -1406,6 +1617,30 @@ function InventoryListDetail() {
                   placeholder="e.g. Gold Glitter"
                   className="w-full clay-chip !rounded-[14px] px-3.5 py-3 text-[14px] outline-none box-border"
                 />
+              </div>
+              <div>
+                <FieldLabel hint={packLocations.length ? "Tap a label for this item" : "Add labels on the list first"}>
+                  Pack label
+                </FieldLabel>
+                {packLocations.length > 0 ? (
+                  <PackLabelPicker
+                    value={itemForm.packLocationId}
+                    disabled={savingItem}
+                    packLocations={packLocations}
+                    onChange={(next) => setItemForm((f) => ({ ...f, packLocationId: next }))}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="text-[12px] font-semibold text-[var(--violet-600)] underline cursor-pointer"
+                    onClick={() => {
+                      setShowPackSection(true);
+                      setShowAdd(false);
+                    }}
+                  >
+                    Set up pack labels on this list
+                  </button>
+                )}
               </div>
               <div>
                 <FieldLabel hint={budgetEnabled ? "How many you want for the event" : "Optional"}>
