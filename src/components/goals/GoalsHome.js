@@ -131,8 +131,19 @@ export default function GoalsHome({ context, basePath }) {
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year so far</p>
         <p className="mt-2 font-display text-3xl font-bold">{p.completedCount ?? 0} little goals</p>
         <GoalsYearDots completedCount={p.completedCount} ringPercentage={p.ringPercentage} />
-        <GoalsFeaturedRings focusAreas={focusAreas} focusAreaCounts={p.focusAreaCounts || {}} />
-        <GoalsManualFeaturedRings rings={featuredRings} />
+        {featuredRings.some((r) => r.goal) ? (
+          <GoalsManualFeaturedRings rings={featuredRings} focusAreas={focusAreas} />
+        ) : (
+          <GoalsFeaturedRings focusAreas={focusAreas} focusAreaCounts={p.focusAreaCounts || {}} />
+        )}
+        {stage2Ready ? (
+          <Link
+            href={`${basePath}/featured`}
+            className="mt-3 inline-block text-xs font-semibold text-[#ff4bb1] underline"
+          >
+            Choose three featured rings
+          </Link>
+        ) : null}
       </div>
 
       {stage2Ready ? (

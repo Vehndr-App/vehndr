@@ -1,13 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import GoalsActionToast from "./GoalsActionToast";
+import GoalsBigGoalEditModal from "./GoalsBigGoalEditModal";
 import GoalsConfirmRemoveModal from "./GoalsConfirmRemoveModal";
 import { colorForFocusArea } from "./goalsPalette";
+import {
+  PRESET_UNIT_KEYS,
+  formatUnitLabel,
+  metricKeyToFormState,
+  resolveMetricKeyForSave,
+} from "./goalsBigGoalUnits";
 import {
   createBigGoal,
   deleteBigGoal,
   getBigGoalTemplates,
+  getGoalsSetupState,
   listFocusAreas,
   listGoals,
   updateBigGoal,
@@ -21,17 +30,44 @@ const HORIZONS = [
   { value: "custom", label: "Custom date" },
 ];
 
-const UNITS = ["USD", "events", "bookings", "vendors", "contacts", "releases", "%", "other"];
+function horizonLabel(value) {
+  return HORIZONS.find((h) => h.value === value)?.label || value;
+}
 
-export default function GoalsBigGoalsPage({ context }) {
+function progressPct(goal) {
+  const t = Number(goal.targetValue) || 0;
+  const c = Number(goal.currentValue) || 0;
+  if (t <= 0) return 0;
+  return Math.min(100, Math.round((c / t) * 100));
+}
+
+function ProgressLine({ goal }) {
+  const unit = formatUnitLabel(goal.metricKey);
+  const c = goal.currentValue ?? 0;
+  const t = goal.targetValue ?? "—";
+  return (
+    <p className="mt-1 flex flex-wrap items-baseline gap-x-1 text-xs text-[#28231e]/60">
+      <span className="font-semibold text-[#28231e]/80">{c}</span>
+      <span>/</span>
+      <span>{t}</span>
+      {unit ? <span className="rounded-full bg-black/[0.04] px-1.5 py-0.5 font-medium">{unit}</span> : null}
+    </p>
+  );
+}
+
+export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goals" }) {
   const [goals, setGoals] = useState([]);
   const [focusAreas, setFocusAreas] = useState([]);
   const [templates, setTemplates] = useState([]);
+  const [setupCompleted, setSetupCompleted] = useState(true);
+  const [focusHint, setFocusHint] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [removeTarget, setRemoveTarget] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [progressDraft, setProgressDraft] = useState({});
   const [draft, setDraft] = useState({
     title: "",
     note: "",
@@ -40,19 +76,27 @@ export default function GoalsBigGoalsPage({ context }) {
     targetValue: "",
     currentValue: "0",
     metricKey: "USD",
+    customUnitLabel: "",
     dueDate: "",
   });
 
   const load = useCallback(() => {
     setLoading(true);
-    Promise.all([listGoals(context), listFocusAreas(context), getBigGoalTemplates(context)])
-      .then(([goalsRes, areasRes, tmpl]) => {
+    Promise.all([
+      listGoals(context),
+      listFocusAreas(context),
+      getBigGoalTemplates(context),
+      getGoalsSetupState(context).catch(() => ({ setupCompleted: false })),
+    ])
+      .then(([goalsRes, areasRes, tmpl, setup]) => {
         setGoals(goalsRes.goals || []);
         const areas = areasRes.focusAreas || [];
         setFocusAreas(areas);
+        setFocusHint(areasRes.setupHint || (areasRes.roleDefaultsApplied ? areasRes.setupHint : "") || "");
         setTemplates(tmpl.bigGoals || tmpl.big_goals || []);
-        if (areas[0] && !draft.focusAreaId) {
-          setDraft((d) => ({ ...d, focusAreaId: String(areas[0].id) }));
+        setSetupCompleted(setup.setupCompleted === true);
+        if (areas[0]) {
+          setDraft((d) => (d.focusAreaId ? d : { ...d, focusAreaId: String(areas[0].id) }));
         }
       })
       .catch((err) => setError(err?.message || "Could not load big goals."))
@@ -66,6 +110,8 @@ export default function GoalsBigGoalsPage({ context }) {
   function applyTemplate(tmpl) {
     const sort = tmpl.focusSortOrder ?? tmpl.focus_sort_order ?? 0;
     const area = focusAreas[sort] || focusAreas[0];
+    const metric = tmpl.metricKey || tmpl.metric_key || "USD";
+    const units = metricKeyToFormState(metric);
     setDraft({
       title: tmpl.title || "",
       note: tmpl.note || "",
@@ -73,16 +119,37 @@ export default function GoalsBigGoalsPage({ context }) {
       focusAreaId: area ? String(area.id) : "",
       targetValue: (tmpl.targetValue ?? tmpl.target_value)?.toString() || "",
       currentValue: "0",
-      metricKey: tmpl.metricKey || tmpl.metric_key || "USD",
+      metricKey: units.metricKey,
+      customUnitLabel: units.customUnitLabel,
       dueDate: "",
     });
     setToast("Template loaded — review and save to add.");
   }
 
+  function validateDraft(values, { isNew } = {}) {
+    const c = Number(values.currentValue);
+    if (Number.isNaN(c)) return "Current progress must be a number.";
+    if (c < 0) return "Current progress cannot be negative.";
+    const t = values.targetValue === "" ? null : Number(values.targetValue);
+    if (t !== null && !Number.isNaN(t) && t < 0) return "Target cannot be negative.";
+    if (values.horizon === "custom" && !values.dueDate) return "Pick a due date for a custom horizon.";
+    if (values.metricKey === "other" && !values.customUnitLabel.trim()) {
+      return "Enter a custom unit label.";
+    }
+    if (isNew && !values.title.trim()) return "Title is required.";
+    return "";
+  }
+
   async function saveNew(e) {
     e.preventDefault();
-    if (!draft.title.trim()) return;
+    const err = validateDraft(draft, { isNew: true });
+    if (err) {
+      setError(err);
+      return;
+    }
+    setError("");
     setBusyId("new");
+    const metric = resolveMetricKeyForSave(draft.metricKey, draft.customUnitLabel);
     try {
       const res = await createBigGoal(context, {
         title: draft.title.trim(),
@@ -91,9 +158,9 @@ export default function GoalsBigGoalsPage({ context }) {
         focus_area_id: Number(draft.focusAreaId) || undefined,
         target_value: draft.targetValue === "" ? null : Number(draft.targetValue),
         current_value: Number(draft.currentValue) || 0,
-        metric_key: draft.metricKey,
+        metric_key: metric,
         due_date: draft.horizon === "custom" ? draft.dueDate || null : null,
-        goal_type: draft.metricKey === "USD" ? "money" : "manual_numeric",
+        goal_type: metric === "USD" ? "money" : "manual_numeric",
       });
       setGoals((prev) => [...prev, res.goal]);
       setDraft({
@@ -104,6 +171,7 @@ export default function GoalsBigGoalsPage({ context }) {
         targetValue: "",
         currentValue: "0",
         metricKey: "USD",
+        customUnitLabel: "",
         dueDate: "",
       });
       setToast("Big goal saved.");
@@ -114,16 +182,56 @@ export default function GoalsBigGoalsPage({ context }) {
     }
   }
 
-  async function patchGoal(goal, body) {
+  async function patchGoal(goal, body, toastMsg = "Saved.") {
     setBusyId(goal.id);
+    setError("");
     try {
       const res = await updateBigGoal(context, goal.id, body);
       setGoals((prev) => prev.map((g) => (g.id === goal.id ? res.goal : g)));
-      setToast("Saved.");
+      setToast(toastMsg);
+      return res.goal;
     } catch (err) {
       setError(err?.message || "Could not save.");
+      return null;
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function saveEdit(body) {
+    if (!editTarget) return;
+    const updated = await patchGoal(editTarget, body, "Big goal updated.");
+    if (updated) setEditTarget(null);
+  }
+
+  function progressInputValue(goal) {
+    if (progressDraft[goal.id] != null) return progressDraft[goal.id];
+    return goal.currentValue == null ? "" : String(goal.currentValue);
+  }
+
+  async function saveCurrentProgress(goal) {
+    const raw = progressInputValue(goal);
+    const c = raw === "" ? 0 : Number(raw);
+    if (Number.isNaN(c)) {
+      setError("Current progress must be a number.");
+      return;
+    }
+    if (c < 0) {
+      setError("Current progress cannot be negative.");
+      return;
+    }
+    const t = Number(goal.targetValue);
+    const over = t > 0 && c > t;
+    const prev = goal.currentValue;
+    setGoals((g) => g.map((x) => (x.id === goal.id ? { ...x, currentValue: c } : x)));
+    setProgressDraft((p) => {
+      const next = { ...p };
+      delete next[goal.id];
+      return next;
+    });
+    const updated = await patchGoal(goal, { current_value: c }, over ? "Progress saved (above target)." : "Progress saved.");
+    if (!updated) {
+      setGoals((g) => g.map((x) => (x.id === goal.id ? { ...x, currentValue: prev } : x)));
     }
   }
 
@@ -142,13 +250,6 @@ export default function GoalsBigGoalsPage({ context }) {
     }
   }
 
-  function progressPct(goal) {
-    const t = Number(goal.targetValue) || 0;
-    const c = Number(goal.currentValue) || 0;
-    if (t <= 0) return 0;
-    return Math.min(100, Math.round((c / t) * 100));
-  }
-
   return (
     <div className="space-y-4 pb-28">
       <div>
@@ -158,6 +259,17 @@ export default function GoalsBigGoalsPage({ context }) {
           Templates are suggestions only. Weekly Actions still counts daily little goals only.
         </p>
       </div>
+
+      {!setupCompleted ? (
+        <div className="rounded-[20px] border border-[#ffc24b]/40 bg-[#fff8eb] px-4 py-3 text-sm text-[#28231e]/85">
+          Finish <Link href={`${basePath}/setup`} className="font-semibold text-[#ff4bb1] underline">Setup</Link> to
+          personalize your six focus areas. You can still add big goals below.
+        </div>
+      ) : null}
+
+      {focusHint ? (
+        <div className="rounded-[20px] border border-black/10 bg-white px-4 py-3 text-sm text-[#28231e]/75">{focusHint}</div>
+      ) : null}
 
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
@@ -204,26 +316,39 @@ export default function GoalsBigGoalsPage({ context }) {
           <select
             value={draft.focusAreaId}
             onChange={(e) => setDraft({ ...draft, focusAreaId: e.target.value })}
-            className="rounded-xl border border-black/10 px-3 py-2 text-sm"
+            className="max-w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            disabled={focusAreas.length === 0}
           >
-            {focusAreas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
+            {focusAreas.length === 0 ? (
+              <option value="">Loading focus areas…</option>
+            ) : (
+              focusAreas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))
+            )}
           </select>
           <select
             value={draft.metricKey}
             onChange={(e) => setDraft({ ...draft, metricKey: e.target.value })}
             className="rounded-xl border border-black/10 px-3 py-2 text-sm"
           >
-            {UNITS.map((u) => (
+            {PRESET_UNIT_KEYS.map((u) => (
               <option key={u} value={u}>
-                {u}
+                {u === "other" ? "Custom unit…" : u}
               </option>
             ))}
           </select>
         </div>
+        {draft.metricKey === "other" ? (
+          <input
+            value={draft.customUnitLabel}
+            onChange={(e) => setDraft({ ...draft, customUnitLabel: e.target.value })}
+            placeholder="Custom unit label (e.g. Pods)"
+            className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+          />
+        ) : null}
         {draft.horizon === "custom" ? (
           <input
             type="date"
@@ -258,7 +383,7 @@ export default function GoalsBigGoalsPage({ context }) {
         />
         <button
           type="submit"
-          disabled={busyId === "new"}
+          disabled={busyId === "new" || focusAreas.length === 0}
           className="rounded-full bg-[#ff4bb1] px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
         >
           Save big goal
@@ -272,41 +397,55 @@ export default function GoalsBigGoalsPage({ context }) {
           const color = colorForFocusArea(area);
           return (
             <li key={goal.id} className="rounded-[20px] bg-white p-4 shadow-sm">
-              <p className="text-sm font-bold">{goal.title}</p>
-              <p className="text-xs text-[#28231e]/55">
-                {goal.horizon}
-                {goal.dueDate ? ` · due ${goal.dueDate}` : ""}
-                {area ? ` · ${area.name}` : ""}
-              </p>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{goal.title}</p>
+                  <p className="text-xs text-[#28231e]/55">
+                    {horizonLabel(goal.horizon)}
+                    {goal.dueDate ? ` · due ${goal.dueDate}` : ""}
+                    {area ? ` · ${area.name}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditTarget(goal)}
+                  className="shrink-0 rounded-full bg-[#ffe3f2] px-3 py-1 text-[10px] font-semibold"
+                >
+                  Edit
+                </button>
+              </div>
+              {goal.note ? (
+                <p className="mt-2 text-sm leading-snug text-[#28231e]/75">{goal.note}</p>
+              ) : null}
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/5">
                 <div className="h-full rounded-full" style={{ width: `${progressPct(goal)}%`, backgroundColor: color }} />
               </div>
-              <p className="mt-1 text-xs text-[#28231e]/60">
-                {goal.currentValue ?? 0} / {goal.targetValue ?? "—"} {goal.metricKey || ""}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                <input
-                  type="number"
-                  defaultValue={goal.currentValue ?? 0}
+              <ProgressLine goal={goal} />
+              <div className="mt-3 flex flex-wrap items-end gap-2 text-xs">
+                <label className="text-[#28231e]/60">
+                  Current
+                  <input
+                    type="number"
+                    value={progressInputValue(goal)}
+                    disabled={busyId === goal.id}
+                    onChange={(e) => setProgressDraft((p) => ({ ...p, [goal.id]: e.target.value }))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        saveCurrentProgress(goal);
+                      }
+                    }}
+                    className="mt-0.5 block w-24 rounded-lg border border-black/10 px-2 py-1 text-sm"
+                  />
+                </label>
+                <button
+                  type="button"
                   disabled={busyId === goal.id}
-                  onBlur={(e) => {
-                    const v = Number(e.target.value);
-                    if (v !== Number(goal.currentValue)) patchGoal(goal, { current_value: v });
-                  }}
-                  className="w-24 rounded-lg border border-black/10 px-2 py-1"
-                />
-                <select
-                  defaultValue={goal.horizon}
-                  disabled={busyId === goal.id}
-                  onChange={(e) => patchGoal(goal, { horizon: e.target.value })}
-                  className="rounded-lg border border-black/10 px-2 py-1"
+                  onClick={() => saveCurrentProgress(goal)}
+                  className="rounded-full bg-[#2aa9ff]/15 px-3 py-1.5 text-[10px] font-semibold text-[#28231e]"
                 >
-                  {HORIZONS.map((h) => (
-                    <option key={h.value} value={h.value}>
-                      {h.label}
-                    </option>
-                  ))}
-                </select>
+                  Save progress
+                </button>
                 <button
                   type="button"
                   onClick={() => setRemoveTarget(goal)}
@@ -320,6 +459,14 @@ export default function GoalsBigGoalsPage({ context }) {
         })}
       </ul>
 
+      <GoalsBigGoalEditModal
+        open={!!editTarget}
+        goal={editTarget}
+        focusAreas={focusAreas}
+        busy={busyId === editTarget?.id}
+        onClose={() => setEditTarget(null)}
+        onSave={saveEdit}
+      />
       <GoalsConfirmRemoveModal
         open={!!removeTarget}
         busy={busyId === removeTarget?.id}
