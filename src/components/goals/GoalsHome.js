@@ -11,11 +11,28 @@ export default function GoalsHome({ context, basePath }) {
   useEffect(() => {
     getGoalsWorkspace(context)
       .then(setWorkspace)
-      .catch((err) => setError(err?.message || "Could not load goals."));
+      .catch((err) => {
+        const msg = err?.message || "";
+        if (err?.status === 500 || msg.includes("500")) {
+          setError("Goals is still updating on the server. Wait a few minutes and refresh.");
+        } else {
+          setError(msg || "Could not load goals.");
+        }
+      });
   }, [context]);
 
   if (error) return <p className="text-sm text-red-700">{error}</p>;
   if (!workspace) return <p className="text-sm text-[#28231e]/60">Loading goals…</p>;
+
+  if (workspace.goalsReady === false) {
+    return (
+      <div className="rounded-[20px] bg-white p-6 shadow-sm">
+        <p className="text-sm text-[#28231e]/80">
+          Goals is still updating on the server. Wait a few minutes, then refresh this page.
+        </p>
+      </div>
+    );
+  }
 
   if (!workspace.setupCompleted) {
     return (
