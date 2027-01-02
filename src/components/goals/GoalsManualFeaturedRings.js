@@ -2,7 +2,7 @@
 
 import GoalsProgressRing from "./GoalsProgressRing";
 import { colorForFocusArea, normalizeGoalsColor } from "./goalsPalette";
-import { formatUnitLabel } from "./goalsBigGoalUnits";
+import { formatProgressPair } from "./goalsBigGoalUnits";
 
 function progressPct(goal) {
   const target = Number(goal?.targetValue) || 0;
@@ -11,33 +11,38 @@ function progressPct(goal) {
   return Math.min(100, Math.round((current / target) * 100));
 }
 
-function sublabelFor(goal) {
-  const unit = formatUnitLabel(goal?.metricKey);
-  const c = goal?.currentValue ?? 0;
-  const t = goal?.targetValue;
-  if (t == null || t === "") return unit ? `${c} ${unit}` : `${c}`;
-  return unit ? `${c} / ${t} ${unit}` : `${c} / ${t}`;
-}
-
 export default function GoalsManualFeaturedRings({ rings = [], focusAreas = [] }) {
-  const filled = rings.filter((r) => r.goal);
-  if (filled.length === 0) return null;
+  const slots = [1, 2, 3].map((position) => rings.find((r) => r.position === position) || { position, goal: null });
+  const anyGoal = slots.some((s) => s.goal);
+  if (!anyGoal) return null;
 
   return (
     <div className="mt-4 space-y-2">
       <p className="text-[10px] font-semibold uppercase tracking-widest text-[#28231e]/50">Featured goals</p>
       <ul className="flex flex-wrap justify-center gap-4 sm:justify-start">
-        {filled.map((ring) => {
-          const goal = ring.goal;
+        {slots.map((slot) => {
+          const goal = slot.goal;
+          if (!goal) {
+            return (
+              <li key={slot.position}>
+                <GoalsProgressRing
+                  pct={0}
+                  color="#d6ccc2"
+                  label="Empty slot"
+                  sublabel="Optional"
+                />
+              </li>
+            );
+          }
           const area = focusAreas.find((a) => a.id === goal.focusAreaId);
           const color = colorForFocusArea(area ? { ...area, color: normalizeGoalsColor(area.color, area.name) } : area);
           return (
-            <li key={ring.position}>
+            <li key={slot.position}>
               <GoalsProgressRing
                 pct={progressPct(goal)}
                 color={color}
                 label={goal.title}
-                sublabel={sublabelFor(goal)}
+                sublabel={formatProgressPair(goal.currentValue, goal.targetValue, goal.metricKey)}
               />
             </li>
           );

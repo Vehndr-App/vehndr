@@ -8,6 +8,8 @@ import GoalsConfirmRemoveModal from "./GoalsConfirmRemoveModal";
 import { colorForFocusArea } from "./goalsPalette";
 import {
   PRESET_UNIT_KEYS,
+  UNIT_SELECT_CUSTOM,
+  formatGoalNumber,
   formatUnitLabel,
   metricKeyToFormState,
   resolveMetricKeyForSave,
@@ -43,8 +45,8 @@ function progressPct(goal) {
 
 function ProgressLine({ goal }) {
   const unit = formatUnitLabel(goal.metricKey);
-  const c = goal.currentValue ?? 0;
-  const t = goal.targetValue ?? "—";
+  const c = formatGoalNumber(goal.currentValue ?? 0);
+  const t = goal.targetValue == null || goal.targetValue === "" ? "—" : formatGoalNumber(goal.targetValue);
   return (
     <p className="mt-1 flex flex-wrap items-baseline gap-x-1 text-xs text-[#28231e]/60">
       <span className="font-semibold text-[#28231e]/80">{c}</span>
@@ -133,7 +135,10 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
     const t = values.targetValue === "" ? null : Number(values.targetValue);
     if (t !== null && !Number.isNaN(t) && t < 0) return "Target cannot be negative.";
     if (values.horizon === "custom" && !values.dueDate) return "Pick a due date for a custom horizon.";
-    if (values.metricKey === "other" && !values.customUnitLabel.trim()) {
+    if (
+      (values.metricKey === UNIT_SELECT_CUSTOM || values.metricKey === "other") &&
+      !values.customUnitLabel.trim()
+    ) {
       return "Enter a custom unit label.";
     }
     if (isNew && !values.title.trim()) return "Title is required.";
@@ -150,6 +155,11 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
     setError("");
     setBusyId("new");
     const metric = resolveMetricKeyForSave(draft.metricKey, draft.customUnitLabel);
+    if (!metric) {
+      setError("Enter a custom unit label.");
+      setBusyId(null);
+      return;
+    }
     try {
       const res = await createBigGoal(context, {
         title: draft.title.trim(),
@@ -331,22 +341,30 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
           </select>
           <select
             value={draft.metricKey}
-            onChange={(e) => setDraft({ ...draft, metricKey: e.target.value })}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                metricKey: e.target.value,
+                customUnitLabel: e.target.value === UNIT_SELECT_CUSTOM ? draft.customUnitLabel : "",
+              })
+            }
             className="rounded-xl border border-black/10 px-3 py-2 text-sm"
           >
             {PRESET_UNIT_KEYS.map((u) => (
               <option key={u} value={u}>
-                {u === "other" ? "Custom unit…" : u}
+                {u}
               </option>
             ))}
+            <option value={UNIT_SELECT_CUSTOM}>Custom unit…</option>
           </select>
         </div>
-        {draft.metricKey === "other" ? (
+        {draft.metricKey === UNIT_SELECT_CUSTOM || draft.metricKey === "other" ? (
           <input
             value={draft.customUnitLabel}
             onChange={(e) => setDraft({ ...draft, customUnitLabel: e.target.value })}
             placeholder="Custom unit label (e.g. Pods)"
             className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+            required
           />
         ) : null}
         {draft.horizon === "custom" ? (

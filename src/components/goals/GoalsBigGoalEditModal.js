@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   PRESET_UNIT_KEYS,
+  UNIT_SELECT_CUSTOM,
   formatUnitLabel,
   metricKeyToFormState,
   resolveMetricKeyForSave,
@@ -62,7 +63,10 @@ export default function GoalsBigGoalEditModal({ open, goal, focusAreas, busy, on
     const t = form.targetValue === "" ? null : Number(form.targetValue);
     if (t !== null && !Number.isNaN(t) && t < 0) return "Target cannot be negative.";
     if (form.horizon === "custom" && !form.dueDate) return "Pick a due date for a custom horizon.";
-    if (form.metricKey === "other" && !form.customUnitLabel.trim()) {
+    if (
+      (form.metricKey === UNIT_SELECT_CUSTOM || form.metricKey === "other") &&
+      !form.customUnitLabel.trim()
+    ) {
       return "Enter a custom unit label (for example “Pods”).";
     }
     if (!form.title.trim()) return "Title is required.";
@@ -78,6 +82,10 @@ export default function GoalsBigGoalEditModal({ open, goal, focusAreas, busy, on
     }
     const c = Number(form.currentValue) || 0;
     const metric = resolveMetricKeyForSave(form.metricKey, form.customUnitLabel);
+    if (!metric) {
+      setLocalError("Enter a custom unit label.");
+      return;
+    }
     onSave({
       title: form.title.trim(),
       note: form.note,
@@ -140,17 +148,24 @@ export default function GoalsBigGoalEditModal({ open, goal, focusAreas, busy, on
             </select>
             <select
               value={form.metricKey}
-              onChange={(e) => setForm({ ...form, metricKey: e.target.value })}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  metricKey: e.target.value,
+                  customUnitLabel: e.target.value === UNIT_SELECT_CUSTOM ? form.customUnitLabel : "",
+                })
+              }
               className="rounded-xl border border-black/10 px-3 py-2 text-sm"
             >
               {PRESET_UNIT_KEYS.map((u) => (
                 <option key={u} value={u}>
-                  {u === "other" ? "Custom unit…" : u}
+                  {u}
                 </option>
               ))}
+              <option value={UNIT_SELECT_CUSTOM}>Custom unit…</option>
             </select>
           </div>
-          {form.metricKey === "other" ? (
+          {form.metricKey === UNIT_SELECT_CUSTOM || form.metricKey === "other" ? (
             <input
               value={form.customUnitLabel}
               onChange={(e) => setForm({ ...form, customUnitLabel: e.target.value })}

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import GoalsActionToast from "./GoalsActionToast";
 import GoalsProgressRing from "./GoalsProgressRing";
 import { colorForFocusArea } from "./goalsPalette";
-import { formatUnitLabel } from "./goalsBigGoalUnits";
+import { formatProgressPair } from "./goalsBigGoalUnits";
 import {
   getFeaturedRings,
   listFocusAreas,
@@ -21,13 +21,6 @@ function progressPct(goal) {
   const c = Number(goal?.currentValue) || 0;
   if (t <= 0) return 0;
   return Math.min(100, Math.round((c / t) * 100));
-}
-
-function progressLine(goal) {
-  const unit = formatUnitLabel(goal?.metricKey);
-  const c = goal?.currentValue ?? 0;
-  const t = goal?.targetValue ?? "—";
-  return unit ? `${c} / ${t} ${unit}` : `${c} / ${t}`;
 }
 
 export default function GoalsFeaturedRingsPage({ context, basePath }) {
@@ -75,7 +68,16 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
 
   const slotsDirty = slots.some((id, i) => id !== savedSlots[i]);
 
+  function duplicateSlotIds() {
+    const chosen = slots.filter(Boolean);
+    return chosen.length !== new Set(chosen).size;
+  }
+
   async function saveSlots() {
+    if (duplicateSlotIds()) {
+      setError("Each ring must be a different big goal.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -83,10 +85,7 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
         position: i + 1,
         goalId: goalId ? Number(goalId) : null,
       }));
-      const res = await saveFeaturedRings(
-        context,
-        payload.filter((s) => s.goalId)
-      );
+      const res = await saveFeaturedRings(context, payload);
       const rings = res.featuredRings || [];
       const next = ["", "", ""];
       rings.forEach((r) => {
@@ -168,9 +167,9 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
     <div className="space-y-4 pb-28">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Featured rings</p>
-        <h1 className="font-display text-2xl font-bold">Three goals on your home</h1>
+        <h1 className="font-display text-2xl font-bold">Up to three rings on Home</h1>
         <p className="mt-1 text-sm text-[#28231e]/65">
-          Pick exactly three big goals to show as rings. Progress is manual only for now.
+          Choose up to three different big goals. Empty slots are optional. Progress is manual only for now.
         </p>
         <Link href={`${basePath}/big-goals`} className="mt-2 inline-block text-xs font-semibold text-[#ff4bb1] underline">
           Manage big goals
@@ -197,18 +196,28 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
               <select
                 value={goalId}
                 onChange={(e) => {
+                  const val = e.target.value;
+                  if (val && slots.some((id, i) => i !== idx && id === val)) {
+                    setError("That goal is already chosen in another ring.");
+                    return;
+                  }
+                  setError("");
                   const next = [...slots];
-                  next[idx] = e.target.value;
+                  next[idx] = val;
                   setSlots(next);
                 }}
                 className="mt-2 w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
               >
-                <option value="">— Empty —</option>
-                {goals.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.title}
-                  </option>
-                ))}
+                <option value="">Optional — choose a big goal</option>
+                {goals.map((g) => {
+                  const takenElsewhere = slots.some((id, i) => i !== idx && id === String(g.id));
+                  return (
+                    <option key={g.id} value={g.id} disabled={takenElsewhere}>
+                      {g.title}
+                      {takenElsewhere ? " (in another ring)" : ""}
+                    </option>
+                  );
+                })}
               </select>
 
               {goal ? (
@@ -217,7 +226,7 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
                     pct={progressPct(previewGoal)}
                     color={color}
                     label={goal.title}
-                    sublabel={progressLine(previewGoal)}
+                    sublabel={formatProgressPair(previewGoal.currentValue, previewGoal.targetValue, previewGoal.metricKey)}
                   />
                   <div className="min-w-[10rem] flex-1 space-y-2">
                     <div className="flex flex-wrap gap-2">
@@ -263,7 +272,7 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
                   </div>
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-[#28231e]/55">Leave empty or choose a big goal.</p>
+                <p className="mt-2 text-sm text-[#28231e]/55">This slot is optional — leave blank or pick a goal.</p>
               )}
             </li>
           );
@@ -272,7 +281,7 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
 
       <button
         type="button"
-        disabled={busy || !slotsDirty}
+        disabled={busy || !slotsDirty || duplicateSlotIds()}
         onClick={saveSlots}
         className="rounded-full bg-[#ff4bb1] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
       >
