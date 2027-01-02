@@ -62,6 +62,57 @@ export async function deleteVisionBoardTile(context, id) {
   return api(`${goalsBase(context)}/vision_board_tiles/${id}`, { method: "DELETE" });
 }
 
+export async function reorderVisionBoardTiles(context, ids) {
+  return api(`${goalsBase(context)}/vision_board_tiles/reorder`, { method: "POST", body: { ids } });
+}
+
+export async function createVisionPhotoTile(context, { file, caption, imageAltText, sortOrder }) {
+  const fd = new FormData();
+  fd.append("image", file);
+  fd.append("tile_type", "photo");
+  if (caption) fd.append("caption", caption);
+  if (imageAltText) fd.append("image_alt_text", imageAltText);
+  if (sortOrder != null) fd.append("sort_order", String(sortOrder));
+  return api(`${goalsBase(context)}/vision_board_tiles`, { method: "POST", body: fd });
+}
+
+export async function updateVisionPhotoTile(context, id, { file, caption, imageAltText, removeImage }) {
+  const fd = new FormData();
+  if (file) fd.append("image", file);
+  if (caption != null) fd.append("caption", caption);
+  if (imageAltText != null) fd.append("image_alt_text", imageAltText);
+  if (removeImage) fd.append("remove_image", "true");
+  return api(`${goalsBase(context)}/vision_board_tiles/${id}`, { method: "PATCH", body: fd });
+}
+
+export async function listHabits(context) {
+  return api(`${goalsBase(context)}/habits`, { cache: "no-store" });
+}
+
+export async function createHabit(context, body) {
+  return api(`${goalsBase(context)}/habits`, { method: "POST", body });
+}
+
+export async function updateHabit(context, id, body) {
+  return api(`${goalsBase(context)}/habits/${id}`, { method: "PATCH", body });
+}
+
+export async function deleteHabit(context, id) {
+  return api(`${goalsBase(context)}/habits/${id}`, { method: "DELETE" });
+}
+
+export async function toggleHabitCheckIn(context, id) {
+  return api(`${goalsBase(context)}/habits/${id}/check_in`, { method: "POST" });
+}
+
+export async function getGoalsBalance(context) {
+  return api(`${goalsBase(context)}/balance`, { cache: "no-store" });
+}
+
+export async function saveGoalsBalanceCheckIns(context, checkIns) {
+  return api(`${goalsBase(context)}/balance`, { method: "PUT", body: { check_ins: checkIns } });
+}
+
 export async function listAdminGoalItems(context) {
   return api(`${goalsBase(context)}/admin_items`);
 }

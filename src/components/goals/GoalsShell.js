@@ -9,6 +9,8 @@ const BASE_NAV = [
   { href: "/featured", label: "Featured" },
   { href: "/setup", label: "Setup" },
   { href: "/today", label: "Today" },
+  { href: "/habits", label: "Habits" },
+  { href: "/balance", label: "Balance" },
   { href: "/vision", label: "Vision" },
 ];
 
