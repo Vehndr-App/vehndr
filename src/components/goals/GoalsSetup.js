@@ -37,10 +37,11 @@ export default function GoalsSetup({ context, todayPath, title = "Six focus area
       });
       router.replace(todayPath);
     } catch (err) {
-      if (err?.status === 503) {
-        setError("The server is still setting up Goals. Wait a few minutes, refresh, and try confirm again.");
+      const msg = err?.message || "";
+      if (err?.status === 503 || err?.status === 500 || /internal server error/i.test(msg)) {
+        setError("The Goals database on the server is still updating. Wait about 10 minutes, refresh, and try confirm again.");
       } else {
-        setError(err?.message || "Setup failed.");
+        setError(msg || "Setup failed.");
       }
       setBusy(false);
     }
