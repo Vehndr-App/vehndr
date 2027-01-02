@@ -1,9 +1,12 @@
 export const PRESET_UNIT_KEYS = ["USD", "events", "bookings", "vendors", "contacts", "releases", "%"];
 
-/** Select value when user picks “Custom unit…” */
 export const UNIT_SELECT_CUSTOM = "custom";
 
 const PLACEHOLDER_KEYS = new Set(["other", "custom"]);
+
+export function usesCustomUnit(unitMode) {
+  return unitMode === UNIT_SELECT_CUSTOM || unitMode === "other";
+}
 
 export function isPresetMetricKey(key) {
   if (!key) return true;
@@ -11,22 +14,23 @@ export function isPresetMetricKey(key) {
   return PRESET_UNIT_KEYS.includes(key);
 }
 
+/** Map stored metric_key → form fields */
 export function metricKeyToFormState(metricKey) {
   if (!metricKey || PLACEHOLDER_KEYS.has(String(metricKey).toLowerCase())) {
-    return { metricKey: UNIT_SELECT_CUSTOM, customUnitLabel: "" };
+    return { unitMode: UNIT_SELECT_CUSTOM, customUnitLabel: "" };
   }
   if (PRESET_UNIT_KEYS.includes(metricKey)) {
-    return { metricKey, customUnitLabel: "" };
+    return { unitMode: metricKey, customUnitLabel: "" };
   }
-  return { metricKey: UNIT_SELECT_CUSTOM, customUnitLabel: String(metricKey) };
+  return { unitMode: UNIT_SELECT_CUSTOM, customUnitLabel: String(metricKey) };
 }
 
-export function resolveMetricKeyForSave(metricKey, customUnitLabel) {
-  if (metricKey === UNIT_SELECT_CUSTOM || metricKey === "other") {
+export function resolveMetricKeyForSave(unitMode, customUnitLabel) {
+  if (usesCustomUnit(unitMode)) {
     const label = (customUnitLabel || "").trim();
     return label || null;
   }
-  return metricKey;
+  return unitMode || "USD";
 }
 
 export function formatUnitLabel(metricKey) {
@@ -39,7 +43,6 @@ export function formatUnitLabel(metricKey) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-/** Display numbers without trailing .00 unless the value has meaningful decimals. */
 export function formatGoalNumber(value) {
   if (value == null || value === "") return "—";
   const n = Number(value);
@@ -50,9 +53,15 @@ export function formatGoalNumber(value) {
   return raw.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
-export function formatProgressPair(current, target, metricKey) {
-  const unit = formatUnitLabel(metricKey);
-  const c = formatGoalNumber(current);
+export function splitProgressDisplay(current, target, metricKey) {
   const t = target == null || target === "" ? "—" : formatGoalNumber(target);
-  return unit ? `${c} / ${t} ${unit}` : `${c} / ${t}`;
+  return {
+    numbers: `${formatGoalNumber(current ?? 0)} / ${t}`,
+    unit: formatUnitLabel(metricKey),
+  };
+}
+
+export function formatProgressPair(current, target, metricKey) {
+  const { numbers, unit } = splitProgressDisplay(current, target, metricKey);
+  return unit ? `${numbers} ${unit}` : numbers;
 }

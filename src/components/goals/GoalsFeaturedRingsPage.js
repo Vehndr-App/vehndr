@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import GoalsActionToast from "./GoalsActionToast";
 import GoalsProgressRing from "./GoalsProgressRing";
 import { colorForFocusArea } from "./goalsPalette";
-import { formatProgressPair } from "./goalsBigGoalUnits";
+import { splitProgressDisplay } from "./goalsBigGoalUnits";
 import {
   getFeaturedRings,
   listFocusAreas,
@@ -189,10 +189,15 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
           const previewGoal = goal && draft
             ? { ...goal, currentValue: draft.current === "" ? 0 : Number(draft.current), targetValue: draft.target === "" ? null : Number(draft.target) }
             : goal;
+          const progressDisplay = previewGoal
+            ? splitProgressDisplay(previewGoal.currentValue, previewGoal.targetValue, previewGoal.metricKey)
+            : null;
 
           return (
             <li key={idx} className="rounded-[20px] bg-white p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#28231e]/50">Ring {idx + 1}</p>
+              <p className="text-xs font-semibold text-[#28231e]/50">
+                Ring <span className="tabular-nums">{idx + 1}</span>
+              </p>
               <select
                 value={goalId}
                 onChange={(e) => {
@@ -226,7 +231,8 @@ export default function GoalsFeaturedRingsPage({ context, basePath }) {
                     pct={progressPct(previewGoal)}
                     color={color}
                     label={goal.title}
-                    sublabel={formatProgressPair(previewGoal.currentValue, previewGoal.targetValue, previewGoal.metricKey)}
+                    progressText={progressDisplay?.numbers}
+                    unitText={progressDisplay?.unit || undefined}
                   />
                   <div className="min-w-[10rem] flex-1 space-y-2">
                     <div className="flex flex-wrap gap-2">

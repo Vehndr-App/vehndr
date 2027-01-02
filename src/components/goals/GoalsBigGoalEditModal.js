@@ -1,13 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  PRESET_UNIT_KEYS,
-  UNIT_SELECT_CUSTOM,
-  formatUnitLabel,
-  metricKeyToFormState,
-  resolveMetricKeyForSave,
-} from "./goalsBigGoalUnits";
+import GoalsBigGoalUnitFields from "./GoalsBigGoalUnitFields";
+import { metricKeyToFormState, resolveMetricKeyForSave, usesCustomUnit } from "./goalsBigGoalUnits";
 
 const HORIZONS = [
   { value: "week", label: "This week" },
@@ -26,7 +21,7 @@ function goalToForm(goal) {
     focusAreaId: goal?.focusAreaId ? String(goal.focusAreaId) : "",
     targetValue: goal?.targetValue == null ? "" : String(goal.targetValue),
     currentValue: goal?.currentValue == null ? "0" : String(goal.currentValue),
-    metricKey: units.metricKey,
+    unitMode: units.unitMode,
     customUnitLabel: units.customUnitLabel,
     dueDate: goal?.dueDate || "",
   };
@@ -63,10 +58,7 @@ export default function GoalsBigGoalEditModal({ open, goal, focusAreas, busy, on
     const t = form.targetValue === "" ? null : Number(form.targetValue);
     if (t !== null && !Number.isNaN(t) && t < 0) return "Target cannot be negative.";
     if (form.horizon === "custom" && !form.dueDate) return "Pick a due date for a custom horizon.";
-    if (
-      (form.metricKey === UNIT_SELECT_CUSTOM || form.metricKey === "other") &&
-      !form.customUnitLabel.trim()
-    ) {
+    if (usesCustomUnit(form.unitMode) && !form.customUnitLabel.trim()) {
       return "Enter a custom unit label (for example “Pods”).";
     }
     if (!form.title.trim()) return "Title is required.";
@@ -81,7 +73,7 @@ export default function GoalsBigGoalEditModal({ open, goal, focusAreas, busy, on
       return;
     }
     const c = Number(form.currentValue) || 0;
-    const metric = resolveMetricKeyForSave(form.metricKey, form.customUnitLabel);
+    const metric = resolveMetricKeyForSave(form.unitMode, form.customUnitLabel);
     if (!metric) {
       setLocalError("Enter a custom unit label.");
       return;
@@ -94,6 +86,7 @@ export default function GoalsBigGoalEditModal({ open, goal, focusAreas, busy, on
       target_value: form.targetValue === "" ? null : Number(form.targetValue),
       current_value: c,
       metric_key: metric,
+      custom_unit_label: usesCustomUnit(form.unitMode) ? form.customUnitLabel.trim() : undefined,
       due_date: form.horizon === "custom" ? form.dueDate || null : null,
       goal_type: metric === "USD" ? "money" : "manual_numeric",
     });
@@ -134,47 +127,23 @@ export default function GoalsBigGoalEditModal({ open, goal, focusAreas, busy, on
               </option>
             ))}
           </select>
-          <div className="flex flex-wrap gap-2">
-            <select
-              value={form.horizon}
-              onChange={(e) => setForm({ ...form, horizon: e.target.value })}
-              className="rounded-xl border border-black/10 px-3 py-2 text-sm"
-            >
-              {HORIZONS.map((h) => (
-                <option key={h.value} value={h.value}>
-                  {h.label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={form.metricKey}
-              onChange={(e) =>
-                setForm({
-                  ...form,
-                  metricKey: e.target.value,
-                  customUnitLabel: e.target.value === UNIT_SELECT_CUSTOM ? form.customUnitLabel : "",
-                })
-              }
-              className="rounded-xl border border-black/10 px-3 py-2 text-sm"
-            >
-              {PRESET_UNIT_KEYS.map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-              <option value={UNIT_SELECT_CUSTOM}>Custom unit…</option>
-            </select>
-          </div>
-          {form.metricKey === UNIT_SELECT_CUSTOM || form.metricKey === "other" ? (
-            <input
-              value={form.customUnitLabel}
-              onChange={(e) => setForm({ ...form, customUnitLabel: e.target.value })}
-              placeholder="Custom unit label"
-              className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
-            />
-          ) : (
-            <p className="text-xs text-[#28231e]/55">Unit: {formatUnitLabel(form.metricKey) || form.metricKey}</p>
-          )}
+          <select
+            value={form.horizon}
+            onChange={(e) => setForm({ ...form, horizon: e.target.value })}
+            className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
+          >
+            {HORIZONS.map((h) => (
+              <option key={h.value} value={h.value}>
+                {h.label}
+              </option>
+            ))}
+          </select>
+          <GoalsBigGoalUnitFields
+            idPrefix="edit-big-goal"
+            unitMode={form.unitMode}
+            customUnitLabel={form.customUnitLabel}
+            onChange={(patch) => setForm({ ...form, ...patch })}
+          />
           {form.horizon === "custom" ? (
             <input
               type="date"

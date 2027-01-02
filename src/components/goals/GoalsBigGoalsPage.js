@@ -6,13 +6,13 @@ import GoalsActionToast from "./GoalsActionToast";
 import GoalsBigGoalEditModal from "./GoalsBigGoalEditModal";
 import GoalsConfirmRemoveModal from "./GoalsConfirmRemoveModal";
 import { colorForFocusArea } from "./goalsPalette";
+import GoalsBigGoalUnitFields from "./GoalsBigGoalUnitFields";
 import {
-  PRESET_UNIT_KEYS,
-  UNIT_SELECT_CUSTOM,
   formatGoalNumber,
   formatUnitLabel,
   metricKeyToFormState,
   resolveMetricKeyForSave,
+  usesCustomUnit,
 } from "./goalsBigGoalUnits";
 import {
   createBigGoal,
@@ -77,7 +77,7 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
     focusAreaId: "",
     targetValue: "",
     currentValue: "0",
-    metricKey: "USD",
+    unitMode: "USD",
     customUnitLabel: "",
     dueDate: "",
   });
@@ -121,7 +121,7 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
       focusAreaId: area ? String(area.id) : "",
       targetValue: (tmpl.targetValue ?? tmpl.target_value)?.toString() || "",
       currentValue: "0",
-      metricKey: units.metricKey,
+      unitMode: units.unitMode,
       customUnitLabel: units.customUnitLabel,
       dueDate: "",
     });
@@ -135,10 +135,7 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
     const t = values.targetValue === "" ? null : Number(values.targetValue);
     if (t !== null && !Number.isNaN(t) && t < 0) return "Target cannot be negative.";
     if (values.horizon === "custom" && !values.dueDate) return "Pick a due date for a custom horizon.";
-    if (
-      (values.metricKey === UNIT_SELECT_CUSTOM || values.metricKey === "other") &&
-      !values.customUnitLabel.trim()
-    ) {
+    if (usesCustomUnit(values.unitMode) && !values.customUnitLabel.trim()) {
       return "Enter a custom unit label.";
     }
     if (isNew && !values.title.trim()) return "Title is required.";
@@ -154,7 +151,7 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
     }
     setError("");
     setBusyId("new");
-    const metric = resolveMetricKeyForSave(draft.metricKey, draft.customUnitLabel);
+    const metric = resolveMetricKeyForSave(draft.unitMode, draft.customUnitLabel);
     if (!metric) {
       setError("Enter a custom unit label.");
       setBusyId(null);
@@ -169,6 +166,7 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
         target_value: draft.targetValue === "" ? null : Number(draft.targetValue),
         current_value: Number(draft.currentValue) || 0,
         metric_key: metric,
+        custom_unit_label: usesCustomUnit(draft.unitMode) ? draft.customUnitLabel.trim() : undefined,
         due_date: draft.horizon === "custom" ? draft.dueDate || null : null,
         goal_type: metric === "USD" ? "money" : "manual_numeric",
       });
@@ -180,7 +178,7 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
         focusAreaId: focusAreas[0] ? String(focusAreas[0].id) : "",
         targetValue: "",
         currentValue: "0",
-        metricKey: "USD",
+        unitMode: "USD",
         customUnitLabel: "",
         dueDate: "",
       });
@@ -339,34 +337,13 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
               ))
             )}
           </select>
-          <select
-            value={draft.metricKey}
-            onChange={(e) =>
-              setDraft({
-                ...draft,
-                metricKey: e.target.value,
-                customUnitLabel: e.target.value === UNIT_SELECT_CUSTOM ? draft.customUnitLabel : "",
-              })
-            }
-            className="rounded-xl border border-black/10 px-3 py-2 text-sm"
-          >
-            {PRESET_UNIT_KEYS.map((u) => (
-              <option key={u} value={u}>
-                {u}
-              </option>
-            ))}
-            <option value={UNIT_SELECT_CUSTOM}>Custom unit…</option>
-          </select>
         </div>
-        {draft.metricKey === UNIT_SELECT_CUSTOM || draft.metricKey === "other" ? (
-          <input
-            value={draft.customUnitLabel}
-            onChange={(e) => setDraft({ ...draft, customUnitLabel: e.target.value })}
-            placeholder="Custom unit label (e.g. Pods)"
-            className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
-            required
-          />
-        ) : null}
+        <GoalsBigGoalUnitFields
+          idPrefix="add-big-goal"
+          unitMode={draft.unitMode}
+          customUnitLabel={draft.customUnitLabel}
+          onChange={(patch) => setDraft({ ...draft, ...patch })}
+        />
         {draft.horizon === "custom" ? (
           <input
             type="date"

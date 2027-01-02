@@ -2,7 +2,7 @@
 
 import GoalsProgressRing from "./GoalsProgressRing";
 import { colorForFocusArea, normalizeGoalsColor } from "./goalsPalette";
-import { formatProgressPair } from "./goalsBigGoalUnits";
+import { splitProgressDisplay } from "./goalsBigGoalUnits";
 
 function progressPct(goal) {
   const target = Number(goal?.targetValue) || 0;
@@ -29,20 +29,22 @@ export default function GoalsManualFeaturedRings({ rings = [], focusAreas = [] }
                   pct={0}
                   color="#d6ccc2"
                   label="Empty slot"
-                  sublabel="Optional"
+                  progressText="Optional"
                 />
               </li>
             );
           }
           const area = focusAreas.find((a) => a.id === goal.focusAreaId);
           const color = colorForFocusArea(area ? { ...area, color: normalizeGoalsColor(area.color, area.name) } : area);
+          const { numbers, unit } = splitProgressDisplay(goal.currentValue, goal.targetValue, goal.metricKey);
           return (
             <li key={slot.position}>
               <GoalsProgressRing
                 pct={progressPct(goal)}
                 color={color}
                 label={goal.title}
-                sublabel={formatProgressPair(goal.currentValue, goal.targetValue, goal.metricKey)}
+                progressText={numbers}
+                unitText={unit || undefined}
               />
             </li>
           );
