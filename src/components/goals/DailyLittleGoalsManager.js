@@ -26,7 +26,9 @@ export default function DailyLittleGoalsManager({
   loading,
   onYearProgress,
   onScheduledAway,
+  mode = "full",
 }) {
+  const homeMode = mode === "home";
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState(null);
@@ -197,16 +199,24 @@ export default function DailyLittleGoalsManager({
     }
   }
 
+  const cardClass = homeMode
+    ? "rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)] sm:p-5"
+    : "rounded-[20px] bg-white p-5 shadow-sm";
+
   return (
     <>
-      <div className="rounded-[20px] bg-white p-5 shadow-sm">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">
-          {viewingToday ? "Today" : "Selected day"}
-        </p>
-        <h2 className="mt-1 font-display text-xl font-bold">Small counts</h2>
-        <p className="text-sm text-[#28231e]/70">
-          {loading ? "Loading…" : `${done} of ${items.length} done`}
-          {plannedDate ? (
+      <div className={cardClass}>
+        {!homeMode ? (
+          <>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">
+              {viewingToday ? "Today" : "Selected day"}
+            </p>
+            <h2 className="mt-1 font-display text-xl font-bold">Small counts</h2>
+          </>
+        ) : null}
+        <p className={`text-sm text-[#28231e]/70 ${homeMode ? "" : ""}`}>
+          {loading ? "Loading…" : `${done} of ${items.length || DAILY_GOALS_MAX} done`}
+          {!homeMode && plannedDate ? (
             <span className="block text-xs text-[#28231e]/55">{formatGoalsDate(plannedDate, timeZone)}</span>
           ) : null}
         </p>
@@ -224,14 +234,15 @@ export default function DailyLittleGoalsManager({
             const area = item.focusArea || focusAreas.find((a) => a.id === item.focusAreaId);
             const color = colorForFocusArea(area);
             const isEdit = editingId === item.id;
+            const pillLabel = area?.name;
             return (
               <li key={item.id} className="rounded-2xl border border-black/5 px-3 py-2.5">
-                <div className="flex items-start gap-2">
+                <div className="flex items-start gap-3">
                   <button
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => onToggle(item)}
-                    className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition"
+                    className="mt-0.5 flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border-2 transition goals-check-pop"
                     style={{
                       borderColor: color,
                       backgroundColor: checked ? color : "transparent",
@@ -250,6 +261,8 @@ export default function DailyLittleGoalsManager({
                         className="w-full rounded-lg border border-black/10 px-2 py-1 text-sm font-semibold"
                         autoFocus
                       />
+                    ) : homeMode ? (
+                      <p className={`text-sm font-semibold ${checked ? "text-[#28231e]/50 line-through" : ""}`}>{item.title}</p>
                     ) : (
                       <button
                         type="button"
@@ -259,85 +272,98 @@ export default function DailyLittleGoalsManager({
                         {item.title}
                       </button>
                     )}
-                    <select
-                      value={item.focusAreaId || ""}
-                      disabled={busyId === item.id}
-                      onChange={(e) => changeFocus(item, Number(e.target.value))}
-                      className="mt-1 max-w-full rounded-lg border border-black/10 bg-white px-2 py-1 text-xs"
-                    >
-                      {focusAreas.map((fa) => (
-                        <option key={fa.id} value={fa.id}>
-                          {fa.name}
-                        </option>
-                      ))}
-                    </select>
+                    {homeMode && pillLabel ? (
+                      <span
+                        className="mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                        style={{ backgroundColor: `${color}22`, color: "#28231e" }}
+                      >
+                        {pillLabel}
+                      </span>
+                    ) : (
+                      <select
+                        value={item.focusAreaId || ""}
+                        disabled={busyId === item.id}
+                        onChange={(e) => changeFocus(item, Number(e.target.value))}
+                        className="mt-1 max-w-full rounded-lg border border-black/10 bg-white px-2 py-1 text-xs"
+                      >
+                        {focusAreas.map((fa) => (
+                          <option key={fa.id} value={fa.id}>
+                            {fa.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-1">
-                  <button
-                    type="button"
-                    disabled={idx === 0 || busyId === item.id}
-                    onClick={() => shiftOrder(item, -1)}
-                    className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === items.length - 1 || busyId === item.id}
-                    onClick={() => shiftOrder(item, 1)}
-                    className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
-                  >
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === item.id || checked}
-                    onClick={() => {
-                      setMoveId(item.id);
-                      setMoveDate(plannedDate || "");
-                    }}
-                    className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
-                  >
-                    Move to…
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === item.id || checked}
-                    onClick={() => snoozeItem(item)}
-                    className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
-                  >
-                    Snooze to tomorrow
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === item.id}
-                    onClick={() => setRemoveTarget(item)}
-                    className="rounded-full bg-[#ffe3f2] px-2 py-1 text-[10px] font-semibold text-[#28231e]"
-                  >
-                    Remove
-                  </button>
-                </div>
-                {moveId === item.id ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <input
-                      type="date"
-                      value={moveDate}
-                      onChange={(e) => setMoveDate(e.target.value)}
-                      className="rounded-lg border border-black/10 px-2 py-1 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => moveItem(item)}
-                      className="rounded-full bg-[#28231e] px-3 py-1 text-[10px] font-semibold text-white"
-                    >
-                      Move
-                    </button>
-                    <button type="button" onClick={() => setMoveId(null)} className="text-[10px] text-[#28231e]/60">
-                      Cancel
-                    </button>
-                  </div>
-                ) : null}
+                {homeMode ? null : (
+                  <>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0 || busyId === item.id}
+                        onClick={() => shiftOrder(item, -1)}
+                        className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                      >
+                        Up
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === items.length - 1 || busyId === item.id}
+                        onClick={() => shiftOrder(item, 1)}
+                        className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                      >
+                        Down
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === item.id || checked}
+                        onClick={() => {
+                          setMoveId(item.id);
+                          setMoveDate(plannedDate || "");
+                        }}
+                        className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                      >
+                        Move to…
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === item.id || checked}
+                        onClick={() => snoozeItem(item)}
+                        className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                      >
+                        Snooze to tomorrow
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === item.id}
+                        onClick={() => setRemoveTarget(item)}
+                        className="rounded-full bg-[#ffe3f2] px-2 py-1 text-[10px] font-semibold text-[#28231e]"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    {moveId === item.id ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <input
+                          type="date"
+                          value={moveDate}
+                          onChange={(e) => setMoveDate(e.target.value)}
+                          className="rounded-lg border border-black/10 px-2 py-1 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => moveItem(item)}
+                          className="rounded-full bg-[#28231e] px-3 py-1 text-[10px] font-semibold text-white"
+                        >
+                          Move
+                        </button>
+                        <button type="button" onClick={() => setMoveId(null)} className="text-[10px] text-[#28231e]/60">
+                          Cancel
+                        </button>
+                      </div>
+                    ) : null}
+                  </>
+                )}
               </li>
             );
           })}

@@ -3511,3 +3511,16 @@ textarea {
     animation: none;
   }
 }
+
+.goals-check-pop:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goals-check-pop:active {
+    transform: none;
+  }
+  .goals-ring-dot-on {
+    transition: none !important;
+  }
+}

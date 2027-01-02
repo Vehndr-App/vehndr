@@ -58,9 +58,7 @@ export default function GoalsShell({ basePath, context, children }) {
         </nav>
         <div className="flex gap-6">
           <aside className="hidden w-44 shrink-0 lg:block">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">
-              One little goal at a time
-            </p>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Goals planner</p>
             <nav className="mt-4 space-y-1">{nav.map((item) => navLink(item))}</nav>
           </aside>
           <main className="min-w-0 flex-1 pb-8">{children}</main>
