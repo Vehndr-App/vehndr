@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 
 const BASE_NAV = [
   { href: "", label: "Home" },
+  { href: "/my-year", label: "My year" },
+  { href: "/it-adds-up", label: "It adds up" },
   { href: "/big-goals", label: "Big goals" },
   { href: "/featured", label: "Featured" },
   { href: "/setup", label: "Setup" },

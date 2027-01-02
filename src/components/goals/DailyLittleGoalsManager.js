@@ -36,6 +36,7 @@ export default function DailyLittleGoalsManager({
   const [moveId, setMoveId] = useState(null);
   const [moveDate, setMoveDate] = useState("");
   const [removeTarget, setRemoveTarget] = useState(null);
+  const [newTitle, setNewTitle] = useState("");
 
   const activeCount = items.filter((i) => i.status !== "skipped").length;
   const done = items.filter((i) => i.status === "completed").length;
@@ -173,25 +174,34 @@ export default function DailyLittleGoalsManager({
     }
   }
 
-  async function addGoal() {
+  async function addGoal(titleOverride) {
     if (atCap) return;
     const area = focusAreas[activeCount % focusAreas.length] || focusAreas[0];
     if (!area) {
       setError("Finish setup with six focus areas first.");
       return;
     }
+    const title = (titleOverride ?? (homeMode ? newTitle : "New little goal")).trim();
+    if (!title) {
+      setError("Type a little goal first.");
+      return;
+    }
     setBusyId("new");
     setError("");
     try {
       const res = await createDailyLittleGoal(context, {
-        title: "New little goal",
+        title,
         focus_area_id: area.id,
         planned_date: plannedDate,
         sort_order: activeCount,
       });
       setItems((prev) => [...prev, res.dailyLittleGoal]);
-      setEditingId(res.dailyLittleGoal.id);
-      setEditTitle(res.dailyLittleGoal.title);
+      if (homeMode) {
+        setNewTitle("");
+      } else {
+        setEditingId(res.dailyLittleGoal.id);
+        setEditTitle(res.dailyLittleGoal.title);
+      }
     } catch (err) {
       setError(err?.message || "Could not add.");
     } finally {
@@ -374,11 +384,33 @@ export default function DailyLittleGoalsManager({
             <p className="text-sm text-[#28231e]/70">
               You already have six little goals this day. Remove or move one to add another.
             </p>
+          ) : homeMode ? (
+            <form
+              className="flex flex-col gap-2 sm:flex-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addGoal();
+              }}
+            >
+              <input
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Quick add a little goal…"
+                className="min-h-[44px] flex-1 rounded-full border border-black/10 px-4 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={loading || busyId === "new" || focusAreas.length < 6}
+                className="min-h-[44px] shrink-0 rounded-full bg-[#ff4bb1] px-5 text-sm font-semibold text-white disabled:opacity-40"
+              >
+                Add
+              </button>
+            </form>
           ) : (
             <button
               type="button"
               disabled={loading || busyId === "new" || focusAreas.length < 6}
-              onClick={addGoal}
+              onClick={() => addGoal()}
               className="w-full rounded-full border border-[#ff4bb1]/40 py-2.5 text-sm font-semibold text-[#ff4bb1] disabled:opacity-40"
             >
               Add little goal

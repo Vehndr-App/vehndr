@@ -5,6 +5,7 @@ import Link from "next/link";
 import DailyLittleGoalsManager from "./DailyLittleGoalsManager";
 import GoalsAdminReminders from "./GoalsAdminReminders";
 import GoalsManualFeaturedRings from "./GoalsManualFeaturedRings";
+import GoalsHabitPearlRow from "./GoalsHabitPearlRow";
 import GoalsYearRingHero from "./GoalsYearRingHero";
 import { colorForFocusArea, normalizeGoalsColor } from "./goalsPalette";
 import { splitProgressDisplay } from "./goalsBigGoalUnits";
@@ -13,6 +14,7 @@ import {
   formatGoalsWeekRange,
   getFeaturedRings,
   getGoalsBalance,
+  getGoalsYearInsights,
   getGoalsWorkspace,
   listAdminGoalItems,
   listDailyLittleGoals,
@@ -40,6 +42,7 @@ export default function GoalsHome({ context, basePath }) {
   const [habits, setHabits] = useState([]);
   const [balance, setBalance] = useState(null);
   const [adminItems, setAdminItems] = useState([]);
+  const [ringFocusAreaIds, setRingFocusAreaIds] = useState([]);
   const [error, setError] = useState("");
   const refreshWorkspace = useCallback(() => {
     getGoalsWorkspace(context).then(setWorkspace).catch(() => {});
@@ -56,8 +59,11 @@ export default function GoalsHome({ context, basePath }) {
     (stage2Ready) => {
       if (!stage2Ready) return;
       getFeaturedRings(context)
-        .then((res) => setFeaturedRings((res.featuredRings || []).filter((r) => r.goal?.id)))
+        .then((res) => setFeaturedRings(res.featuredRings || []))
         .catch(() => setFeaturedRings([]));
+      getGoalsYearInsights(context)
+        .then((res) => setRingFocusAreaIds(res.ringFocusAreaIds || []))
+        .catch(() => setRingFocusAreaIds([]));
       listVisionBoardTiles(context)
         .then((res) => setVisionTiles(res.tiles || []))
         .catch(() => setVisionTiles([]));
@@ -84,6 +90,7 @@ export default function GoalsHome({ context, basePath }) {
       .then((ws) => {
         setWorkspace(ws);
         if (ws.setupCompleted) {
+          setRingFocusAreaIds(ws.yearProgress?.ringFocusAreaIds || []);
           loadStage2Extras(ws.stage2Ready);
           loadToday();
           return listFocusAreas(context).then((res) =>
@@ -118,12 +125,17 @@ export default function GoalsHome({ context, basePath }) {
                 completedCount: yp.completedCount ?? ws.yearProgress?.completedCount,
                 ringPercentage: yp.ringPercentage ?? ws.yearProgress?.ringPercentage,
                 focusAreaCounts: yp.focusAreaCounts ?? ws.yearProgress?.focusAreaCounts,
+                ringFocusAreaIds: yp.ringFocusAreaIds ?? ws.yearProgress?.ringFocusAreaIds,
               },
             }
           : ws
       );
+      if (yp.ringFocusAreaIds) setRingFocusAreaIds(yp.ringFocusAreaIds);
     }
     refreshWorkspace();
+    getGoalsYearInsights(context)
+      .then((res) => setRingFocusAreaIds(res.ringFocusAreaIds || []))
+      .catch(() => {});
   }
 
   if (error) return <p className="text-sm text-red-700">{error}</p>;
@@ -164,8 +176,11 @@ export default function GoalsHome({ context, basePath }) {
     );
   }
 
-  const photoTiles = visionTiles.filter((t) => t.tileType === "photo" && t.imageUrl);
-  const hasFeatured = featuredRings.some((r) => r.goal);
+  const visionPreviewTiles = [...visionTiles].sort((a, b) => {
+    const ap = a.tileType === "photo" && a.imageUrl ? 0 : 1;
+    const bp = b.tileType === "photo" && b.imageUrl ? 0 : 1;
+    return ap - bp;
+  });
 
   return (
     <div className="space-y-5 pb-10">
@@ -188,47 +203,56 @@ export default function GoalsHome({ context, basePath }) {
       ) : null}
 
       <section className="rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)] sm:p-6">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year so far</p>
-        <GoalsYearRingHero
-          completedCount={p.completedCount}
-          ringPercentage={p.ringPercentage}
-          focusAreas={focusAreas}
-          focusAreaCounts={p.focusAreaCounts || {}}
-        />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start xl:gap-8">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year so far</p>
+            <GoalsYearRingHero
+              completedCount={p.completedCount}
+              ringPercentage={p.ringPercentage}
+              focusAreas={focusAreas}
+              focusAreaCounts={p.focusAreaCounts || {}}
+              ringFocusAreaIds={ringFocusAreaIds.length ? ringFocusAreaIds : p.ringFocusAreaIds || []}
+            />
+          </div>
+          <div className="min-w-0">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">
+              Today, without the rush
+            </p>
+            <DailyLittleGoalsManager
+              context={context}
+              items={todayItems}
+              setItems={setTodayItems}
+              focusAreas={focusAreas}
+              plannedDate={workspace.today}
+              todayDate={workspace.today}
+              timeZone={workspace.timeZone}
+              loading={todayLoading}
+              mode="home"
+              onYearProgress={onYearProgress}
+            />
+            <Link
+              href={`${basePath}/today`}
+              className="mt-2 inline-block text-xs font-semibold text-[#ff4bb1] underline"
+            >
+              Full today view
+            </Link>
+          </div>
+        </div>
       </section>
 
-      <section>
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Today, without the rush</p>
-        <DailyLittleGoalsManager
-          context={context}
-          items={todayItems}
-          setItems={setTodayItems}
-          focusAreas={focusAreas}
-          plannedDate={workspace.today}
-          todayDate={workspace.today}
-          timeZone={workspace.timeZone}
-          loading={todayLoading}
-          mode="home"
-          onYearProgress={onYearProgress}
-        />
-        <Link href={`${basePath}/today`} className="mt-2 inline-block text-xs font-semibold text-[#ff4bb1] underline">
-          Full today view
-        </Link>
-      </section>
-
-      {stage2Ready && hasFeatured ? (
+      {stage2Ready ? (
         <section className="rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)]">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Featured goals</p>
             <Link href={`${basePath}/featured`} className="text-xs font-semibold text-[#ff4bb1] underline">
-              Edit
+              Edit rings
             </Link>
           </div>
-          <GoalsManualFeaturedRings rings={featuredRings} focusAreas={focusAreas} />
+          <GoalsManualFeaturedRings rings={featuredRings} focusAreas={focusAreas} alwaysShow />
         </section>
       ) : null}
 
-      {stage2Ready && bigGoals.length > 0 ? (
+      {stage2Ready ? (
         <section className="rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)]">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Big goals</p>
@@ -236,6 +260,14 @@ export default function GoalsHome({ context, basePath }) {
               All
             </Link>
           </div>
+          {bigGoals.length === 0 ? (
+            <p className="mt-2 text-sm text-[#28231e]/60">
+              No big goals yet.{" "}
+              <Link href={`${basePath}/big-goals`} className="font-semibold text-[#ff4bb1] underline">
+                Add one
+              </Link>
+            </p>
+          ) : (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {bigGoals.map((g) => {
               const area = focusAreas.find((a) => a.id === g.focusAreaId);
@@ -267,6 +299,7 @@ export default function GoalsHome({ context, basePath }) {
               );
             })}
           </ul>
+          )}
         </section>
       ) : null}
 
@@ -281,23 +314,26 @@ export default function GoalsHome({ context, basePath }) {
           {visionTiles.length === 0 ? (
             <p className="mt-2 text-sm text-[#28231e]/60">Add photos and words for what you want this year.</p>
           ) : (
-            <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto pb-1">
-              {(photoTiles.length ? photoTiles : visionTiles).slice(0, 6).map((t) => (
+            <div className="-mx-1 mt-3 flex gap-3 overflow-x-auto pb-2">
+              {visionPreviewTiles.slice(0, 8).map((t) => (
                 <div
                   key={t.id}
-                  className="w-36 shrink-0 overflow-hidden rounded-2xl border border-black/5 bg-[#fffdf8] shadow-sm"
+                  className="w-40 shrink-0 overflow-hidden rounded-2xl border border-black/5 bg-[#fffdf8] shadow-[0_4px_16px_rgba(40,35,30,0.06)]"
                 >
                   {t.tileType === "photo" && t.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={t.imageUrl} alt={t.imageAltText || t.caption || ""} className="aspect-[4/3] w-full object-cover" />
                   ) : (
                     <div
-                      className="flex aspect-[4/3] items-center p-2 text-xs font-semibold"
+                      className="flex aspect-[4/3] items-center justify-center p-3 text-center text-xs font-semibold leading-snug"
                       style={{ backgroundColor: t.backgroundColor || "#ffe3f2" }}
                     >
                       {t.caption}
                     </div>
                   )}
+                  {t.caption && t.tileType === "photo" ? (
+                    <p className="truncate px-2 py-1.5 text-[10px] font-medium text-[#28231e]/65">{t.caption}</p>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -312,20 +348,28 @@ export default function GoalsHome({ context, basePath }) {
             className="rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)]"
           >
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Habits</p>
-            <p className="mt-1 text-sm text-[#28231e]/70">Gentle pearl check-ins</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {habits.map((h) => (
-                <li
-                  key={h.id}
-                  className="h-3 w-3 rounded-full border-2"
-                  style={{
-                    borderColor: h.checkedInToday ? "#ff4bb1" : "#d6ccc2",
-                    backgroundColor: h.checkedInToday ? "#ff4bb1" : "transparent",
-                  }}
-                  title={h.title}
-                />
-              ))}
-            </ul>
+            <p className="mt-1 text-sm text-[#28231e]/70">Last four weeks · tap for more</p>
+            {habits.length === 0 ? (
+              <p className="mt-2 text-xs text-[#28231e]/55">Add a habit to see pearls here.</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {habits.map((h) => {
+                  const area = focusAreas.find((a) => a.id === h.focusAreaId);
+                  const color = h.color || colorForFocusArea(area);
+                  return (
+                    <li key={h.id}>
+                      <p className="text-xs font-semibold">{h.title}</p>
+                      <GoalsHabitPearlRow
+                        recentCheckInDates={h.recentCheckInDates || []}
+                        today={workspace.today}
+                        color={color}
+                        compact
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Link>
           <Link
             href={`${basePath}/balance`}

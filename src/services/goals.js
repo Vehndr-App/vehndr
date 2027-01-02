@@ -17,6 +17,10 @@ export async function getGoalsWorkspace(context) {
   return api(`${goalsBase(context)}/workspace`, { cache: "no-store" });
 }
 
+export async function getGoalsYearInsights(context) {
+  return api(`${goalsBase(context)}/year_insights`, { cache: "no-store" });
+}
+
 export async function listGoals(context, { featured } = {}) {
   const q = featured ? "?featured=1" : "";
   return api(`${goalsBase(context)}/goals${q}`);

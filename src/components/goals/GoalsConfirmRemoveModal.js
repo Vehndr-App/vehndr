@@ -20,12 +20,15 @@ export default function GoalsConfirmRemoveModal({
       : isHabit
         ? "Remove habit"
         : "Remove goal";
+  const titled = goalTitle?.trim();
   const heading = isReminder
     ? "Remove this reminder?"
     : isBigGoal
       ? "Remove this big goal?"
       : isHabit
-        ? "Remove this habit?"
+        ? titled
+          ? `Remove “${titled}”?`
+          : "Remove this habit?"
         : "Remove this little goal?";
   const confirmLabel = isReminder
     ? "Remove reminder"
@@ -70,8 +73,14 @@ export default function GoalsConfirmRemoveModal({
           {heading}
         </h2>
         <p className="mt-2 text-sm text-[#28231e]/75">
-          <span className="font-semibold text-[#28231e]">{goalTitle}</span> will be removed from your list. This cannot
-          be undone.
+          {isHabit && titled ? (
+            <>This habit will be removed from your list. This cannot be undone.</>
+          ) : (
+            <>
+              <span className="font-semibold text-[#28231e]">{goalTitle}</span> will be removed from your list. This
+              cannot be undone.
+            </>
+          )}
         </p>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button

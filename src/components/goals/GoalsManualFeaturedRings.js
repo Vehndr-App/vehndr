@@ -11,14 +11,16 @@ function progressPct(goal) {
   return Math.min(100, Math.round((current / target) * 100));
 }
 
-export default function GoalsManualFeaturedRings({ rings = [], focusAreas = [] }) {
+export default function GoalsManualFeaturedRings({ rings = [], focusAreas = [], alwaysShow = false }) {
   const slots = [1, 2, 3].map((position) => rings.find((r) => r.position === position) || { position, goal: null });
   const anyGoal = slots.some((s) => s.goal);
-  if (!anyGoal) return null;
+  if (!anyGoal && !alwaysShow) return null;
 
   return (
-    <div className="mt-4 space-y-2">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-[#28231e]/50">Featured goals</p>
+    <div className={alwaysShow ? "" : "mt-4 space-y-2"}>
+      {!alwaysShow ? (
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#28231e]/50">Featured goals</p>
+      ) : null}
       <ul className="flex flex-wrap justify-center gap-4 sm:justify-start">
         {slots.map((slot) => {
           const goal = slot.goal;

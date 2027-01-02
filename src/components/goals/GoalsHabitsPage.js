@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import GoalsActionToast from "./GoalsActionToast";
+import GoalsHabitPearlRow from "./GoalsHabitPearlRow";
 import GoalsConfirmRemoveModal from "./GoalsConfirmRemoveModal";
 import { colorForFocusArea } from "./goalsPalette";
 import {
   createHabit,
   deleteHabit,
+  getGoalsWorkspace,
   listFocusAreas,
   listHabits,
   toggleHabitCheckIn,
@@ -26,11 +28,13 @@ export default function GoalsHabitsPage({ context }) {
   const [editId, setEditId] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editFocusId, setEditFocusId] = useState("");
+  const [today, setToday] = useState("");
 
   const load = useCallback(() => {
     setLoading(true);
-    Promise.all([listHabits(context), listFocusAreas(context)])
-      .then(([hRes, aRes]) => {
+    Promise.all([listHabits(context), listFocusAreas(context), getGoalsWorkspace(context)])
+      .then(([hRes, aRes, ws]) => {
+        setToday(ws.today || "");
         setHabits(hRes.habits || []);
         const areas = aRes.focusAreas || [];
         setFocusAreas(areas);
@@ -182,6 +186,11 @@ export default function GoalsHabitsPage({ context }) {
                 <>
                   <p className="text-center text-sm font-semibold">{habit.title}</p>
                   {area ? <p className="text-[10px] text-[#28231e]/50">{area.name}</p> : null}
+                  <GoalsHabitPearlRow
+                    recentCheckInDates={habit.recentCheckInDates || []}
+                    today={today}
+                    color={color}
+                  />
                   <div className="flex gap-3">
                     <button type="button" onClick={() => startEdit(habit)} className="text-[10px] font-semibold text-[#ff4bb1] underline">
                       Edit
