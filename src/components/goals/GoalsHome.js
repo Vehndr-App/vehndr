@@ -14,7 +14,7 @@ export default function GoalsHome({ context, basePath }) {
       .catch((err) => {
         const msg = err?.message || "";
         if (err?.status === 500 || msg.includes("500")) {
-          setWorkspace({ setupCompleted: false, goalsReady: false, yearProgress: {} });
+          setWorkspace({ setupCompleted: false, schemaPending: true, yearProgress: {} });
           return;
         }
         setError(msg || "Could not load goals.");
@@ -24,7 +24,7 @@ export default function GoalsHome({ context, basePath }) {
   if (error) return <p className="text-sm text-red-700">{error}</p>;
   if (!workspace) return <p className="text-sm text-[#28231e]/60">Loading goals…</p>;
 
-  const dbPending = workspace.goalsReady === false;
+  const dbPending = workspace.schemaPending === true;
 
   if (!workspace.setupCompleted) {
     return (
