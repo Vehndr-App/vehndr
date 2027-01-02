@@ -21,7 +21,7 @@ export default function GoalsVisionBoard({ context }) {
     listVisionBoardTiles(context)
       .then((res) => {
         setTiles(res.tiles || []);
-        setStage2Ready(res.stage2Ready !== false);
+        setStage2Ready(res.stage2Ready === true);
       })
       .catch((err) => setError(err?.message || "Could not load vision board."))
       .finally(() => setLoading(false));
@@ -56,9 +56,13 @@ export default function GoalsVisionBoard({ context }) {
 
   if (!loading && !stage2Ready) {
     return (
-      <p className="text-sm text-[#28231e]/70">
-        Vision board is still finishing on the server. Check back after the next API update.
-      </p>
+      <div className="space-y-2">
+        <p className="text-sm text-[#28231e]/70">
+          Vision board is still finishing on the server. Heroku must finish the Goals database update (Release step)
+          — usually a few minutes after the API deploy.
+        </p>
+        {error ? <p className="text-sm text-red-700">{error}</p> : null}
+      </div>
     );
   }
 

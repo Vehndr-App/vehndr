@@ -147,8 +147,8 @@ export default function GoalsHome({ context, basePath }) {
         </div>
       ) : (
         <p className="text-xs text-[#28231e]/55">
-          Stage 2 extras (vision board, featured goals, admin reminders) will appear after the next API deploy finishes
-          updating the database.
+          Stage 2 is waiting on the Goals database update on the server. In Heroku → vehndr-api → Activity, the latest
+          deploy must be green on <strong>Release</strong>. Then refresh this page.
         </p>
       )}
 

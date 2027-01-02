@@ -14,7 +14,7 @@ function goalsBase(context) {
 }
 
 export async function getGoalsWorkspace(context) {
-  return api(`${goalsBase(context)}/workspace`);
+  return api(`${goalsBase(context)}/workspace`, { cache: "no-store" });
 }
 
 export async function listGoals(context, { featured } = {}) {
@@ -31,7 +31,7 @@ export async function saveFeaturedRings(context, slots) {
 }
 
 export async function listVisionBoardTiles(context) {
-  return api(`${goalsBase(context)}/vision_board_tiles`);
+  return api(`${goalsBase(context)}/vision_board_tiles`, { cache: "no-store" });
 }
 
 export async function createVisionBoardTile(context, body) {

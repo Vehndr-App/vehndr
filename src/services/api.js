@@ -60,6 +60,7 @@ function buildHeaders(extraHeaders = {}, body) {
 }
 
 export async function api(path, { method = "GET", headers = {}, body, signal, credentials, cache } = {}) {
+  const fetchCache = cache ?? (method === "GET" && path.includes("/api/goals/") ? "no-store" : undefined);
   const isMultipartBody = isFormDataLike(body);
   const requestBody =
     body && typeof body !== "string" && !isMultipartBody
@@ -74,12 +75,15 @@ export async function api(path, { method = "GET", headers = {}, body, signal, cr
     signal,
   };
 
-  // Add cache option for Next.js server components
-  if (cache) {
-    fetchOptions.cache = cache;
+  if (fetchCache) {
+    fetchOptions.cache = fetchCache;
   }
 
-  const url = `${API_BASE_URL}${path}`;
+  let url = `${API_BASE_URL}${path}`;
+  if (method === "GET" && path.includes("/api/goals/")) {
+    const sep = path.includes("?") ? "&" : "?";
+    url = `${url}${sep}cb=${Date.now()}`;
+  }
   let response;
   try {
     response = await fetch(url, fetchOptions);
