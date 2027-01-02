@@ -77,6 +77,17 @@ export async function undoDailyLittleGoal(context, id) {
   return api(`${goalsBase(context)}/daily_little_goals/${id}/undo_complete`, { method: "POST" });
 }
 
+export function addDaysIso(isoDate, days) {
+  if (!isoDate) return "";
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + days);
+  const yy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
 export function formatGoalsDate(isoDate, timeZone) {
   if (!isoDate) return "";
   try {

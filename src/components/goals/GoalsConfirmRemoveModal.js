@@ -1,0 +1,73 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+export default function GoalsConfirmRemoveModal({
+  open,
+  busy,
+  goalTitle,
+  onClose,
+  onConfirm,
+}) {
+  const cancelRef = useRef(null);
+  const lastFocus = useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      lastFocus.current = document.activeElement;
+      cancelRef.current?.focus();
+    } else if (lastFocus.current && typeof lastFocus.current.focus === "function") {
+      lastFocus.current.focus();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKey(e) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/40 p-4 sm:items-center">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="goals-remove-title"
+        className="w-full max-w-md rounded-[20px] border border-black/10 bg-white p-5 shadow-xl"
+      >
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Remove goal</p>
+        <h2 id="goals-remove-title" className="mt-1 font-display text-lg font-bold text-[#28231e]">
+          Remove this little goal?
+        </h2>
+        <p className="mt-2 text-sm text-[#28231e]/75">
+          <span className="font-semibold text-[#28231e]">{goalTitle}</span> will be removed from your list. This cannot
+          be undone.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-[#28231e]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="rounded-full bg-[#28231e] px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            {busy ? "Removing…" : "Remove"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

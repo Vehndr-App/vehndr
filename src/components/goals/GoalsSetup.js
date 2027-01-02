@@ -2,11 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { normalizeGoalsColor } from "./goalsPalette";
 import {
   confirmGoalsSetup,
   getGoalsSetupState,
   getGoalsSetupSuggestions,
 } from "../../services/goals";
+
+function normalizeAreas(areas) {
+  return (areas || []).map((area) => ({
+    ...area,
+    color: normalizeGoalsColor(area.color, area.name),
+  }));
+}
 
 export default function GoalsSetup({ context, todayPath, title = "Six focus areas" }) {
   const router = useRouter();
@@ -24,7 +32,7 @@ export default function GoalsSetup({ context, todayPath, title = "Six focus area
     Promise.all([getGoalsSetupState(context), getGoalsSetupSuggestions(context)])
       .then(([state, suggestions]) => {
         if (state?.saved && (state.focusAreas || []).length === 6) {
-          setFocusAreas(state.focusAreas);
+          setFocusAreas(normalizeAreas(state.focusAreas));
           const rows = [...(state.littleGoals || [])];
           while (rows.length < 6) rows.push({ title: "" });
           setLittleGoals(rows.map((r) => r.title));
@@ -32,7 +40,9 @@ export default function GoalsSetup({ context, todayPath, title = "Six focus area
           setFromSaved(true);
           setNotice(state.disclaimer || "Showing your saved setup.");
         } else {
-          setFocusAreas(suggestions.focus_areas || suggestions.focusAreas || []);
+          setFocusAreas(
+            normalizeAreas(suggestions.focus_areas || suggestions.focusAreas || [])
+          );
           setLittleGoals(suggestions.little_goals || suggestions.littleGoals || []);
           setLittleMeta([]);
           setFromSaved(false);

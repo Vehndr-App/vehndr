@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import GoalsFeaturedRings from "./GoalsFeaturedRings";
 import GoalsYearDots from "./GoalsYearDots";
+import { normalizeGoalsColor } from "./goalsPalette";
 import { formatGoalsDate, getGoalsWorkspace, listFocusAreas } from "../../services/goals";
 
 export default function GoalsHome({ context, basePath }) {
@@ -16,7 +17,14 @@ export default function GoalsHome({ context, basePath }) {
       .then((ws) => {
         setWorkspace(ws);
         if (ws.setupCompleted) {
-          return listFocusAreas(context).then((res) => setFocusAreas(res.focusAreas || []));
+          return listFocusAreas(context).then((res) =>
+            setFocusAreas(
+              (res.focusAreas || []).map((a) => ({
+                ...a,
+                color: normalizeGoalsColor(a.color, a.name),
+              }))
+            )
+          );
         }
         return null;
       })

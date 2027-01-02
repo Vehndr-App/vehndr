@@ -1,5 +1,7 @@
 "use client";
 
+import { colorForFocusArea } from "./goalsPalette";
+
 export default function GoalsFeaturedRings({ focusAreas = [], focusAreaCounts = {} }) {
   const ranked = [...focusAreas]
     .map((area) => ({
@@ -17,7 +19,7 @@ export default function GoalsFeaturedRings({ focusAreas = [], focusAreaCounts = 
       <ul className="space-y-2">
         {ranked.map((area) => {
           const pct = Math.min(100, Math.round((area.count / 365) * 100));
-          const color = area.color || "#ff4bb1";
+          const color = colorForFocusArea(area);
           return (
             <li key={area.id}>
               <div className="flex items-center justify-between text-sm">
