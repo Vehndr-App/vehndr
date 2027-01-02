@@ -1,4 +1,4 @@
-const AREA_COLORS = ["#ff4bb1", "#2aa9ff", "#ffc24b", "#ffe3f2", "#94d2bd", "#cdb4db"];
+const AREA_COLORS = ["#ff4bb1", "#2aa9ff", "#ffc24b", "#ffe3f2", "#94d2bd", "#d6ccc2"];
 
 const DEFAULT_AREAS = {
   vendor: ["Bookings", "Money", "Marketing", "Craft / Services", "Relationships", "Operations"],

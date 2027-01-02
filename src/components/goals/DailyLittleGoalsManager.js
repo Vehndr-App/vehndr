@@ -1,0 +1,340 @@
+"use client";
+
+import { useState } from "react";
+import {
+  DAILY_GOALS_MAX,
+  completeDailyLittleGoal,
+  createDailyLittleGoal,
+  deleteDailyLittleGoal,
+  formatGoalsDate,
+  reorderDailyLittleGoals,
+  snoozeDailyLittleGoal,
+  undoDailyLittleGoal,
+  updateDailyLittleGoal,
+} from "../../services/goals";
+
+function confirmDelete(title) {
+  return window.confirm(`Remove “${title}” from today’s list? This cannot be undone.`);
+}
+
+export default function DailyLittleGoalsManager({
+  context,
+  items,
+  setItems,
+  focusAreas,
+  plannedDate,
+  timeZone,
+  loading,
+  onYearProgress,
+}) {
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [moveId, setMoveId] = useState(null);
+  const [moveDate, setMoveDate] = useState("");
+
+  const activeCount = items.filter((i) => i.status !== "skipped").length;
+  const done = items.filter((i) => i.status === "completed").length;
+  const atCap = activeCount >= DAILY_GOALS_MAX;
+
+  async function onToggle(item) {
+    setBusyId(item.id);
+    setError("");
+    try {
+      const res =
+        item.status === "completed"
+          ? await undoDailyLittleGoal(context, item.id)
+          : await completeDailyLittleGoal(context, item.id);
+      setItems((prev) => prev.map((row) => (row.id === item.id ? res.dailyLittleGoal : row)));
+      if (res.yearProgress) onYearProgress?.(res.yearProgress);
+    } catch (err) {
+      setError(err?.message || "Could not update.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function startEdit(item) {
+    setEditingId(item.id);
+    setEditTitle(item.title);
+  }
+
+  async function saveEdit(item) {
+    const title = editTitle.trim();
+    if (!title) return;
+    setBusyId(item.id);
+    setError("");
+    try {
+      const res = await updateDailyLittleGoal(context, item.id, { title });
+      setItems((prev) => prev.map((row) => (row.id === item.id ? res.dailyLittleGoal : row)));
+      setEditingId(null);
+    } catch (err) {
+      setError(err?.message || "Could not save.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function changeFocus(item, focusAreaId) {
+    setBusyId(item.id);
+    setError("");
+    try {
+      const res = await updateDailyLittleGoal(context, item.id, { focus_area_id: focusAreaId });
+      setItems((prev) => prev.map((row) => (row.id === item.id ? res.dailyLittleGoal : row)));
+    } catch (err) {
+      setError(err?.message || "Could not update focus area.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function moveItem(item) {
+    if (!moveDate) return;
+    setBusyId(item.id);
+    setError("");
+    try {
+      const res = await updateDailyLittleGoal(context, item.id, { planned_date: moveDate });
+      setItems((prev) => prev.filter((row) => row.id !== item.id));
+      setMoveId(null);
+      setMoveDate("");
+      if (res.dailyLittleGoal) onYearProgress?.();
+    } catch (err) {
+      setError(err?.message || "Could not move.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function snoozeItem(item) {
+    setBusyId(item.id);
+    setError("");
+    try {
+      const res = await snoozeDailyLittleGoal(context, item.id);
+      setItems((prev) => prev.filter((row) => row.id !== item.id));
+      if (res.dailyLittleGoal) onYearProgress?.();
+    } catch (err) {
+      setError(err?.message || "Could not snooze.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removeItem(item) {
+    if (!confirmDelete(item.title)) return;
+    setBusyId(item.id);
+    setError("");
+    try {
+      await deleteDailyLittleGoal(context, item.id);
+      setItems((prev) => prev.filter((row) => row.id !== item.id));
+      onYearProgress?.();
+    } catch (err) {
+      setError(err?.message || "Could not remove.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function shiftOrder(item, direction) {
+    const idx = items.findIndex((r) => r.id === item.id);
+    const next = idx + direction;
+    if (next < 0 || next >= items.length) return;
+    const reordered = [...items];
+    const [removed] = reordered.splice(idx, 1);
+    reordered.splice(next, 0, removed);
+    setItems(reordered);
+    try {
+      await reorderDailyLittleGoals(context, {
+        ids: reordered.map((r) => r.id),
+        plannedDate,
+      });
+    } catch (err) {
+      setError(err?.message || "Could not reorder.");
+    }
+  }
+
+  async function addGoal() {
+    if (atCap) return;
+    const area = focusAreas[activeCount % focusAreas.length] || focusAreas[0];
+    if (!area) {
+      setError("Finish setup with six focus areas first.");
+      return;
+    }
+    setBusyId("new");
+    setError("");
+    try {
+      const res = await createDailyLittleGoal(context, {
+        title: "New little goal",
+        focus_area_id: area.id,
+        planned_date: plannedDate,
+        sort_order: activeCount,
+      });
+      setItems((prev) => [...prev, res.dailyLittleGoal]);
+      setEditingId(res.dailyLittleGoal.id);
+      setEditTitle(res.dailyLittleGoal.title);
+    } catch (err) {
+      setError(err?.message || "Could not add.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="rounded-[20px] bg-white p-5 shadow-sm">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Today</p>
+      <h2 className="mt-1 font-display text-xl font-bold">Small counts</h2>
+      <p className="text-sm text-[#28231e]/70">
+        {loading ? "Loading…" : `${done} of ${items.length} done`}
+        {plannedDate ? (
+          <span className="block text-xs text-[#28231e]/55">{formatGoalsDate(plannedDate, timeZone)}</span>
+        ) : null}
+      </p>
+
+      {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+
+      <ul className="mt-4 space-y-2">
+        {!loading && items.length === 0 ? (
+          <li className="rounded-2xl border border-dashed border-black/10 px-3 py-6 text-center text-sm text-[#28231e]/60">
+            No little goals for this day. Add one below or finish setup.
+          </li>
+        ) : null}
+        {items.map((item, idx) => {
+          const checked = item.status === "completed";
+          const color = item.focusArea?.color || focusAreas.find((a) => a.id === item.focusAreaId)?.color || "#ff4bb1";
+          const isEdit = editingId === item.id;
+          return (
+            <li key={item.id} className="rounded-2xl border border-black/5 px-3 py-2.5">
+              <div className="flex items-start gap-2">
+                <button
+                  type="button"
+                  disabled={busyId === item.id}
+                  onClick={() => onToggle(item)}
+                  className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition"
+                  style={{
+                    borderColor: color,
+                    backgroundColor: checked ? color : "transparent",
+                  }}
+                  aria-pressed={checked}
+                >
+                  {checked ? <span className="text-sm font-bold text-white">✓</span> : null}
+                </button>
+                <div className="min-w-0 flex-1">
+                  {isEdit ? (
+                    <input
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      onBlur={() => saveEdit(item)}
+                      onKeyDown={(e) => e.key === "Enter" && saveEdit(item)}
+                      className="w-full rounded-lg border border-black/10 px-2 py-1 text-sm font-semibold"
+                      autoFocus
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startEdit(item)}
+                      className={`w-full text-left text-sm font-semibold ${checked ? "text-[#28231e]/50 line-through" : ""}`}
+                    >
+                      {item.title}
+                    </button>
+                  )}
+                  <select
+                    value={item.focusAreaId || ""}
+                    disabled={busyId === item.id}
+                    onChange={(e) => changeFocus(item, Number(e.target.value))}
+                    className="mt-1 max-w-full rounded-lg border border-black/10 bg-white px-2 py-1 text-xs"
+                  >
+                    {focusAreas.map((area) => (
+                      <option key={area.id} value={area.id}>
+                        {area.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  disabled={idx === 0 || busyId === item.id}
+                  onClick={() => shiftOrder(item, -1)}
+                  className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                >
+                  Up
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === items.length - 1 || busyId === item.id}
+                  onClick={() => shiftOrder(item, 1)}
+                  className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                >
+                  Down
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === item.id || checked}
+                  onClick={() => {
+                    setMoveId(item.id);
+                    setMoveDate(plannedDate || "");
+                  }}
+                  className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                >
+                  Move to…
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === item.id || checked}
+                  onClick={() => snoozeItem(item)}
+                  className="rounded-full bg-[#fffdf8] px-2 py-1 text-[10px] font-semibold text-[#28231e]/70"
+                >
+                  Snooze to tomorrow
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === item.id}
+                  onClick={() => removeItem(item)}
+                  className="rounded-full bg-[#ffe3f2] px-2 py-1 text-[10px] font-semibold text-[#28231e]"
+                >
+                  Remove
+                </button>
+              </div>
+              {moveId === item.id ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    type="date"
+                    value={moveDate}
+                    onChange={(e) => setMoveDate(e.target.value)}
+                    className="rounded-lg border border-black/10 px-2 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => moveItem(item)}
+                    className="rounded-full bg-[#28231e] px-3 py-1 text-[10px] font-semibold text-white"
+                  >
+                    Move
+                  </button>
+                  <button type="button" onClick={() => setMoveId(null)} className="text-[10px] text-[#28231e]/60">
+                    Cancel
+                  </button>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-4">
+        {atCap ? (
+          <p className="text-sm text-[#28231e]/70">You already have six little goals today. Remove or move one to add another.</p>
+        ) : (
+          <button
+            type="button"
+            disabled={loading || busyId === "new" || focusAreas.length < 6}
+            onClick={addGoal}
+            className="w-full rounded-full border border-[#ff4bb1]/40 py-2.5 text-sm font-semibold text-[#ff4bb1] disabled:opacity-40"
+          >
+            Add little goal
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

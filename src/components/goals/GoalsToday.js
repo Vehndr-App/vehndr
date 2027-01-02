@@ -1,57 +1,65 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import DailyLittleGoalsList from "./DailyLittleGoalsList";
+import DailyLittleGoalsManager from "./DailyLittleGoalsManager";
 import {
-  completeDailyLittleGoal,
+  getGoalsWorkspace,
   listDailyLittleGoals,
-  undoDailyLittleGoal,
+  listFocusAreas,
 } from "../../services/goals";
 
 export default function GoalsToday({ context }) {
   const [items, setItems] = useState([]);
+  const [focusAreas, setFocusAreas] = useState([]);
+  const [plannedDate, setPlannedDate] = useState(null);
+  const [timeZone, setTimeZone] = useState(null);
   const [yearProgress, setYearProgress] = useState(null);
-  const [busyId, setBusyId] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
-    listDailyLittleGoals(context)
-      .then((res) => setItems(res.dailyLittleGoals || []))
-      .catch((err) => setError(err?.message || "Could not load today."));
+    setLoading(true);
+    Promise.all([
+      listDailyLittleGoals(context),
+      listFocusAreas(context),
+      getGoalsWorkspace(context),
+    ])
+      .then(([dailyRes, areasRes, workspace]) => {
+        setItems(dailyRes.dailyLittleGoals || []);
+        setPlannedDate(dailyRes.plannedDate || workspace.today);
+        setFocusAreas(areasRes.focusAreas || []);
+        setTimeZone(workspace.timeZone);
+        if (!yearProgress && workspace.yearProgress) setYearProgress(workspace.yearProgress);
+      })
+      .catch((err) => setError(err?.message || "Could not load today."))
+      .finally(() => setLoading(false));
   }, [context]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  async function onToggle(item) {
-    setBusyId(item.id);
-    setError("");
-    try {
-      const res =
-        item.status === "completed"
-          ? await undoDailyLittleGoal(context, item.id)
-          : await completeDailyLittleGoal(context, item.id);
-      setItems((prev) =>
-        prev.map((row) => (row.id === item.id ? res.dailyLittleGoal : row))
-      );
-      if (res.yearProgress) setYearProgress(res.yearProgress);
-    } catch (err) {
-      setError(err?.message || "Could not update.");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   return (
     <div className="space-y-4 pb-24">
       {yearProgress ? (
         <p className="text-sm font-semibold text-[#28231e]/80">
-          Year: {yearProgress.completed_count ?? yearProgress.completedCount} little goals filled
+          Year: {yearProgress.completedCount ?? yearProgress.completed_count} little goals filled
         </p>
       ) : null}
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
-      <DailyLittleGoalsList items={items} busyId={busyId} onToggle={onToggle} />
+      <DailyLittleGoalsManager
+        context={context}
+        items={items}
+        setItems={setItems}
+        focusAreas={focusAreas}
+        plannedDate={plannedDate}
+        timeZone={timeZone}
+        loading={loading}
+        onYearProgress={(p) => {
+          if (p) setYearProgress(p);
+          else load();
+        }}
+      />
     </div>
   );
 }

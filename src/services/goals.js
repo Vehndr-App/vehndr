@@ -7,12 +7,18 @@ export const GOALS_DASHBOARD_CONTEXTS = {
   admin: "admin",
 };
 
+export const DAILY_GOALS_MAX = 6;
+
 function goalsBase(context) {
   return `/api/goals/${context}`;
 }
 
 export async function getGoalsWorkspace(context) {
   return api(`${goalsBase(context)}/workspace`);
+}
+
+export async function getGoalsSetupState(context) {
+  return api(`${goalsBase(context)}/setup/state`);
 }
 
 export async function getGoalsSetupSuggestions(context) {
@@ -48,10 +54,41 @@ export async function updateDailyLittleGoal(context, id, body) {
   return api(`${goalsBase(context)}/daily_little_goals/${id}`, { method: "PATCH", body });
 }
 
+export async function deleteDailyLittleGoal(context, id) {
+  return api(`${goalsBase(context)}/daily_little_goals/${id}`, { method: "DELETE" });
+}
+
+export async function reorderDailyLittleGoals(context, { ids, plannedDate }) {
+  return api(`${goalsBase(context)}/daily_little_goals/reorder`, {
+    method: "POST",
+    body: { ids, planned_date: plannedDate },
+  });
+}
+
+export async function snoozeDailyLittleGoal(context, id) {
+  return api(`${goalsBase(context)}/daily_little_goals/${id}/snooze`, { method: "POST" });
+}
+
 export async function completeDailyLittleGoal(context, id) {
   return api(`${goalsBase(context)}/daily_little_goals/${id}/complete`, { method: "POST" });
 }
 
 export async function undoDailyLittleGoal(context, id) {
   return api(`${goalsBase(context)}/daily_little_goals/${id}/undo_complete`, { method: "POST" });
+}
+
+export function formatGoalsDate(isoDate, timeZone) {
+  if (!isoDate) return "";
+  try {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    const local = new Date(y, m - 1, d);
+    return local.toLocaleDateString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: timeZone || undefined,
+    });
+  } catch {
+    return isoDate;
+  }
 }

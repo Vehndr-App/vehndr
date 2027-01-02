@@ -2,15 +2,24 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getGoalsWorkspace } from "../../services/goals";
+import GoalsFeaturedRings from "./GoalsFeaturedRings";
+import GoalsYearDots from "./GoalsYearDots";
+import { formatGoalsDate, getGoalsWorkspace, listFocusAreas } from "../../services/goals";
 
 export default function GoalsHome({ context, basePath }) {
   const [workspace, setWorkspace] = useState(null);
+  const [focusAreas, setFocusAreas] = useState([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
     getGoalsWorkspace(context)
-      .then(setWorkspace)
+      .then((ws) => {
+        setWorkspace(ws);
+        if (ws.setupCompleted) {
+          return listFocusAreas(context).then((res) => setFocusAreas(res.focusAreas || []));
+        }
+        return null;
+      })
       .catch((err) => {
         const msg = err?.message || "";
         if (err?.status === 500 || msg.includes("500")) {
@@ -25,10 +34,12 @@ export default function GoalsHome({ context, basePath }) {
   if (!workspace) return <p className="text-sm text-[#28231e]/60">Loading goals…</p>;
 
   const dbPending = workspace.schemaPending === true;
+  const dateLabel = formatGoalsDate(workspace.today, workspace.timeZone);
 
   if (!workspace.setupCompleted) {
     return (
       <div className="space-y-4">
+        {dateLabel ? <p className="text-sm text-[#28231e]/60">{dateLabel}</p> : null}
         {dbPending ? (
           <div className="rounded-[20px] border border-[#ffc24b]/40 bg-[#fff8eb] px-4 py-3">
             <p className="text-sm text-[#28231e]/85">
@@ -58,19 +69,25 @@ export default function GoalsHome({ context, basePath }) {
 
   return (
     <div className="space-y-4">
+      {dateLabel ? <p className="text-sm text-[#28231e]/60">Today: {dateLabel}</p> : null}
       <div className="rounded-[20px] bg-white p-6 shadow-sm">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year so far</p>
         <p className="mt-2 font-display text-3xl font-bold">{p.completedCount ?? 0} little goals</p>
-        <p className="text-sm text-[#28231e]/70">{p.ringPercentage ?? 0}% of 365 dots</p>
-        <p className="sr-only">
-          Year progress {p.completedCount} of 365 little goals completed, {p.ringPercentage} percent
-        </p>
+        <GoalsYearDots completedCount={p.completedCount} ringPercentage={p.ringPercentage} />
+        <GoalsFeaturedRings focusAreas={focusAreas} focusAreaCounts={p.focusAreaCounts || {}} />
       </div>
+      <p className="text-xs text-[#28231e]/55">
+        Weekly actions, vision board, and admin reminders are planned for a later stage — this home view is your year ring
+        and today&apos;s six.
+      </p>
       <Link
         href={`${basePath}/today`}
         className="block rounded-full bg-[#ff4bb1] px-6 py-3 text-center text-sm font-semibold text-white"
       >
         Open today&apos;s six
+      </Link>
+      <Link href={`${basePath}/setup`} className="block text-center text-sm font-semibold text-[#28231e]/70 underline">
+        Edit setup
       </Link>
     </div>
   );
