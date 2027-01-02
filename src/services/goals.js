@@ -51,7 +51,10 @@ export async function listVisionBoardTiles(context) {
 }
 
 export async function createVisionBoardTile(context, body) {
-  return api(`${goalsBase(context)}/vision_board_tiles`, { method: "POST", body });
+  return api(`${goalsBase(context)}/vision_board_tiles`, {
+    method: "POST",
+    body: { tile_type: "text", ...body },
+  });
 }
 
 export async function updateVisionBoardTile(context, id, body) {

@@ -30,7 +30,26 @@ export default function GoalsBalancePage({ context }) {
 
   const maxActivity = Math.max(1, ...(data?.areas || []).map(activityTotal));
 
+  async function clearScore(area) {
+    setBusy(true);
+    try {
+      const res = await saveGoalsBalanceCheckIns(context, [
+        { focus_area_id: area.focusAreaId, clear: true },
+      ]);
+      setData(res);
+      setToast("Rating cleared.");
+    } catch (err) {
+      setError(err?.message || "Could not clear.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveScore(area, score) {
+    if (area.checkInScore === score) {
+      clearScore(area);
+      return;
+    }
     setBusy(true);
     try {
       const res = await saveGoalsBalanceCheckIns(context, [
@@ -79,8 +98,10 @@ export default function GoalsBalancePage({ context }) {
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/5">
                 <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: colorForFocusArea(area) }} />
               </div>
-              <p className="mt-3 text-xs text-[#28231e]/60">Optional: How nourished does this area feel? (1–5)</p>
-              <div className="mt-1 flex flex-wrap gap-1">
+              <p className="mt-3 text-xs text-[#28231e]/60">
+                Optional: How nourished does this area feel? (1–5). Tap again to clear.
+              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
@@ -94,6 +115,16 @@ export default function GoalsBalancePage({ context }) {
                     {n}
                   </button>
                 ))}
+                {area.checkInScore ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => clearScore(area)}
+                    className="ml-1 text-xs font-semibold text-[#28231e]/55 underline"
+                  >
+                    Clear
+                  </button>
+                ) : null}
               </div>
             </li>
           );

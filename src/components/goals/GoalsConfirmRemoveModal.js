@@ -12,13 +12,28 @@ export default function GoalsConfirmRemoveModal({
 }) {
   const isReminder = variant === "reminder";
   const isBigGoal = variant === "bigGoal";
-  const eyebrow = isReminder ? "Remove reminder" : isBigGoal ? "Remove big goal" : "Remove goal";
+  const isHabit = variant === "habit";
+  const eyebrow = isReminder
+    ? "Remove reminder"
+    : isBigGoal
+      ? "Remove big goal"
+      : isHabit
+        ? "Remove habit"
+        : "Remove goal";
   const heading = isReminder
     ? "Remove this reminder?"
     : isBigGoal
       ? "Remove this big goal?"
-      : "Remove this little goal?";
-  const confirmLabel = isReminder ? "Remove reminder" : isBigGoal ? "Remove big goal" : "Remove";
+      : isHabit
+        ? "Remove this habit?"
+        : "Remove this little goal?";
+  const confirmLabel = isReminder
+    ? "Remove reminder"
+    : isBigGoal
+      ? "Remove big goal"
+      : isHabit
+        ? "Remove habit"
+        : "Remove";
   const cancelRef = useRef(null);
   const lastFocus = useRef(null);
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import GoalsActionToast from "./GoalsActionToast";
+import GoalsConfirmRemoveModal from "./GoalsConfirmRemoveModal";
 import { colorForFocusArea } from "./goalsPalette";
 import {
   createHabit,
@@ -9,6 +10,7 @@ import {
   listFocusAreas,
   listHabits,
   toggleHabitCheckIn,
+  updateHabit,
 } from "../../services/goals";
 
 export default function GoalsHabitsPage({ context }) {
@@ -20,6 +22,10 @@ export default function GoalsHabitsPage({ context }) {
   const [title, setTitle] = useState("");
   const [focusAreaId, setFocusAreaId] = useState("");
   const [busyId, setBusyId] = useState(null);
+  const [removeTarget, setRemoveTarget] = useState(null);
+  const [editId, setEditId] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editFocusId, setEditFocusId] = useState("");
 
   const load = useCallback(() => {
     setLoading(true);
@@ -69,11 +75,36 @@ export default function GoalsHabitsPage({ context }) {
     }
   }
 
-  async function remove(habit) {
+  function startEdit(habit) {
+    setEditId(habit.id);
+    setEditTitle(habit.title);
+    setEditFocusId(String(habit.focusAreaId || ""));
+  }
+
+  async function saveEdit(habit) {
     setBusyId(habit.id);
     try {
-      await deleteHabit(context, habit.id);
-      setHabits((prev) => prev.filter((h) => h.id !== habit.id));
+      const res = await updateHabit(context, habit.id, {
+        title: editTitle.trim(),
+        focus_area_id: Number(editFocusId) || undefined,
+      });
+      setHabits((prev) => prev.map((h) => (h.id === habit.id ? res.habit : h)));
+      setEditId(null);
+      setToast("Habit updated.");
+    } catch (err) {
+      setError(err?.message || "Could not save.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removeTarget) return;
+    setBusyId(removeTarget.id);
+    try {
+      await deleteHabit(context, removeTarget.id);
+      setHabits((prev) => prev.filter((h) => h.id !== removeTarget.id));
+      setRemoveTarget(null);
       setToast("Habit removed.");
     } catch (err) {
       setError(err?.message || "Could not remove.");
@@ -99,11 +130,12 @@ export default function GoalsHabitsPage({ context }) {
           const area = focusAreas.find((a) => a.id === habit.focusAreaId);
           const color = habit.color || colorForFocusArea(area);
           const on = habit.checkedInToday;
+          const editing = editId === habit.id;
           return (
             <li key={habit.id} className="flex w-full max-w-xs flex-col items-center gap-2 rounded-[20px] bg-white p-4 shadow-sm">
               <button
                 type="button"
-                disabled={busyId === habit.id}
+                disabled={busyId === habit.id || editing}
                 onClick={() => toggle(habit)}
                 className="flex h-16 w-16 items-center justify-center rounded-full border-2 transition"
                 style={{
@@ -115,11 +147,55 @@ export default function GoalsHabitsPage({ context }) {
               >
                 <span className="h-8 w-8 rounded-full" style={{ backgroundColor: on ? color : "transparent" }} />
               </button>
-              <p className="text-center text-sm font-semibold">{habit.title}</p>
-              {area ? <p className="text-[10px] text-[#28231e]/50">{area.name}</p> : null}
-              <button type="button" onClick={() => remove(habit)} className="text-[10px] font-semibold text-[#28231e]/45 underline">
-                Remove
-              </button>
+              {editing ? (
+                <div className="w-full space-y-2">
+                  <input
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    className="w-full rounded-lg border border-black/10 px-2 py-1 text-sm"
+                  />
+                  <select
+                    value={editFocusId}
+                    onChange={(e) => setEditFocusId(e.target.value)}
+                    className="w-full rounded-lg border border-black/10 px-2 py-1 text-sm"
+                  >
+                    {focusAreas.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => saveEdit(habit)}
+                      className="rounded-full bg-[#ff4bb1] px-3 py-1 text-xs font-semibold text-white"
+                    >
+                      Save
+                    </button>
+                    <button type="button" onClick={() => setEditId(null)} className="text-xs font-semibold underline">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p className="text-center text-sm font-semibold">{habit.title}</p>
+                  {area ? <p className="text-[10px] text-[#28231e]/50">{area.name}</p> : null}
+                  <div className="flex gap-3">
+                    <button type="button" onClick={() => startEdit(habit)} className="text-[10px] font-semibold text-[#ff4bb1] underline">
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveTarget(habit)}
+                      className="text-[10px] font-semibold text-[#28231e]/45 underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </>
+              )}
             </li>
           );
         })}
@@ -153,6 +229,15 @@ export default function GoalsHabitsPage({ context }) {
           Add habit
         </button>
       </form>
+
+      <GoalsConfirmRemoveModal
+        open={!!removeTarget}
+        busy={busyId === removeTarget?.id}
+        goalTitle={removeTarget?.title || ""}
+        variant="habit"
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={confirmRemove}
+      />
       <GoalsActionToast message={toast} onDismiss={() => setToast("")} />
     </div>
   );

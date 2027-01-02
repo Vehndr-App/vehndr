@@ -24,6 +24,8 @@ export default function GoalsVisionBoard({ context }) {
   const [stage2Ready, setStage2Ready] = useState(false);
   const [photoCaption, setPhotoCaption] = useState("");
   const [photoAlt, setPhotoAlt] = useState("");
+  const [pendingPhoto, setPendingPhoto] = useState(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const fileRef = useRef(null);
 
   const load = useCallback(() => {
@@ -55,8 +57,12 @@ export default function GoalsVisionBoard({ context }) {
     }
   }
 
-  async function uploadPhoto(file) {
-    if (!file) return;
+  async function submitPhotoUpload() {
+    const file = pendingPhoto;
+    if (!file) {
+      setError("Choose a photo first, then tap Upload photo.");
+      return;
+    }
     if (!ALLOWED_TYPES.includes(file.type)) {
       setError("Use a JPEG, PNG, or WebP photo.");
       return;
@@ -65,21 +71,30 @@ export default function GoalsVisionBoard({ context }) {
       setError(`Photo must be ${MAX_PHOTO_MB} MB or smaller.`);
       return;
     }
+    const alt = photoAlt.trim() || photoCaption.trim();
+    if (!alt) {
+      setError("Add alt text so the image is accessible.");
+      return;
+    }
     setError("");
+    setPhotoBusy(true);
     try {
       const res = await createVisionPhotoTile(context, {
         file,
         caption: photoCaption.trim() || "Vision photo",
-        imageAltText: photoAlt.trim() || photoCaption.trim() || "Vision board photo",
+        imageAltText: alt,
         sortOrder: tiles.length,
       });
       setTiles((prev) => [...prev, res.tile]);
       setPhotoCaption("");
       setPhotoAlt("");
+      setPendingPhoto(null);
       if (fileRef.current) fileRef.current.value = "";
-      setToast("Photo added.");
+      setToast("Photo uploaded.");
     } catch (err) {
       setError(err?.message || "Could not upload photo.");
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -205,10 +220,24 @@ export default function GoalsVisionBoard({ context }) {
           ref={fileRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => uploadPhoto(e.target.files?.[0])}
+          onChange={(e) => {
+            setError("");
+            setPendingPhoto(e.target.files?.[0] || null);
+          }}
           className="w-full text-sm"
         />
-        <p className="text-[11px] text-[#28231e]/55">JPEG, PNG, or WebP · up to {MAX_PHOTO_MB} MB</p>
+        {pendingPhoto ? (
+          <p className="text-xs text-[#28231e]/60">Selected: {pendingPhoto.name}</p>
+        ) : null}
+        <p className="text-[11px] text-[#28231e]/55">JPEG, PNG, or WebP · up to {MAX_PHOTO_MB} MB · alt text required</p>
+        <button
+          type="button"
+          disabled={photoBusy || !pendingPhoto}
+          onClick={submitPhotoUpload}
+          className="w-full rounded-full bg-[#ff4bb1] py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+        >
+          Upload photo
+        </button>
       </div>
 
       <GoalsActionToast message={toast} onDismiss={() => setToast("")} />
