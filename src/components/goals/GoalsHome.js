@@ -14,10 +14,10 @@ export default function GoalsHome({ context, basePath }) {
       .catch((err) => {
         const msg = err?.message || "";
         if (err?.status === 500 || msg.includes("500")) {
-          setError("Goals is still updating on the server. Wait a few minutes and refresh.");
-        } else {
-          setError(msg || "Could not load goals.");
+          setWorkspace({ setupCompleted: false, goalsReady: false, yearProgress: {} });
+          return;
         }
+        setError(msg || "Could not load goals.");
       });
   }, [context]);
 
