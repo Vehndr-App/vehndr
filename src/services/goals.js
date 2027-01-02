@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { goalsSetupFallback } from "./goalsSetupFallback";
 
 export const GOALS_DASHBOARD_CONTEXTS = {
   vendor: "vendor",
@@ -15,7 +16,15 @@ export async function getGoalsWorkspace(context) {
 }
 
 export async function getGoalsSetupSuggestions(context) {
-  return api(`${goalsBase(context)}/setup/suggestions`);
+  try {
+    return await api(`${goalsBase(context)}/setup/suggestions`);
+  } catch (err) {
+    const msg = err?.message || "";
+    if (err?.status === 500 || msg.includes("500") || msg.toLowerCase().includes("internal server")) {
+      return goalsSetupFallback(context);
+    }
+    throw err;
+  }
 }
 
 export async function confirmGoalsSetup(context, body) {

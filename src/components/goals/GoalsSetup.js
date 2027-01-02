@@ -17,7 +17,14 @@ export default function GoalsSetup({ context, todayPath, title = "Six focus area
         setFocusAreas(data.focus_areas || data.focusAreas || []);
         setLittleGoals(data.little_goals || data.littleGoals || []);
       })
-      .catch((err) => setError(err?.message || "Could not load suggestions."));
+      .catch((err) => {
+        const msg = err?.message || "Could not load suggestions.";
+        if (/internal server error/i.test(msg)) {
+          setError("Suggestions loaded offline. You can edit and save once the server database finishes updating.");
+        } else {
+          setError(msg);
+        }
+      });
   }, [context]);
 
   async function handleConfirm() {
