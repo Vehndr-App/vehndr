@@ -8,7 +8,12 @@ export default function GoalsConfirmRemoveModal({
   goalTitle,
   onClose,
   onConfirm,
+  variant = "littleGoal",
 }) {
+  const isReminder = variant === "reminder";
+  const eyebrow = isReminder ? "Remove reminder" : "Remove goal";
+  const heading = isReminder ? "Remove this reminder?" : "Remove this little goal?";
+  const confirmLabel = isReminder ? "Remove reminder" : "Remove";
   const cancelRef = useRef(null);
   const lastFocus = useRef(null);
 
@@ -40,9 +45,9 @@ export default function GoalsConfirmRemoveModal({
         aria-labelledby="goals-remove-title"
         className="w-full max-w-md rounded-[20px] border border-black/10 bg-white p-5 shadow-xl"
       >
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Remove goal</p>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">{eyebrow}</p>
         <h2 id="goals-remove-title" className="mt-1 font-display text-lg font-bold text-[#28231e]">
-          Remove this little goal?
+          {heading}
         </h2>
         <p className="mt-2 text-sm text-[#28231e]/75">
           <span className="font-semibold text-[#28231e]">{goalTitle}</span> will be removed from your list. This cannot
@@ -64,7 +69,7 @@ export default function GoalsConfirmRemoveModal({
             disabled={busy}
             className="rounded-full bg-[#28231e] px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
           >
-            {busy ? "Removing…" : "Remove"}
+            {busy ? "Removing…" : confirmLabel}
           </button>
         </div>
       </div>

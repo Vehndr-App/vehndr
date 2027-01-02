@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import GoalsActionToast from "./GoalsActionToast";
 import GoalsConfirmRemoveModal from "./GoalsConfirmRemoveModal";
 import {
   completeAdminGoalItem,
   createAdminGoalItem,
   deleteAdminGoalItem,
+  formatGoalsDate,
   listAdminGoalItems,
   snoozeAdminGoalItem,
   updateAdminGoalItem,
@@ -28,10 +30,15 @@ const RECURRENCE = [
   { value: "yearly", label: "Yearly" },
 ];
 
+function recurrenceLabel(value) {
+  return RECURRENCE.find((r) => r.value === value)?.label || "One-time";
+}
+
 export default function GoalsAdminRemindersPage({ context }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
   const [removeTarget, setRemoveTarget] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [draft, setDraft] = useState({
@@ -58,6 +65,15 @@ export default function GoalsAdminRemindersPage({ context }) {
     load();
   }, [load]);
 
+  function applyItemUpdate(updated) {
+    if (!updated) return;
+    if (updated.status && updated.status !== "active") {
+      setItems((prev) => prev.filter((row) => row.id !== updated.id));
+      return;
+    }
+    setItems((prev) => prev.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)));
+  }
+
   async function createItem(e) {
     e.preventDefault();
     if (!draft.title.trim()) return;
@@ -72,6 +88,7 @@ export default function GoalsAdminRemindersPage({ context }) {
       });
       setItems((prev) => [...prev, res.adminItem]);
       setDraft({ title: "", category: "Insurance", dueDate: "", notes: "", recurrence: "none" });
+      setToast("Reminder saved.");
     } catch (err) {
       setError(err?.message || "Could not create reminder.");
     }
@@ -81,7 +98,8 @@ export default function GoalsAdminRemindersPage({ context }) {
     setBusyId(item.id);
     try {
       const res = await updateAdminGoalItem(context, item.id, patch);
-      setItems((prev) => prev.map((row) => (row.id === item.id ? res.adminItem : row)));
+      applyItemUpdate(res.adminItem);
+      setToast("Reminder saved.");
     } catch (err) {
       setError(err?.message || "Could not save.");
     } finally {
@@ -89,21 +107,33 @@ export default function GoalsAdminRemindersPage({ context }) {
     }
   }
 
-  async function markComplete(id) {
-    setBusyId(id);
+  async function markComplete(item) {
+    setBusyId(item.id);
+    setError("");
     try {
-      const res = await completeAdminGoalItem(context, id);
-      setItems((prev) => prev.map((row) => (row.id === id ? res.adminItem : row)));
+      const res = await completeAdminGoalItem(context, item.id);
+      if (res.removed || res.adminItem?.status !== "active") {
+        setItems((prev) => prev.filter((row) => row.id !== item.id));
+      } else {
+        applyItemUpdate(res.adminItem);
+      }
+      setToast(res.message || "Reminder completed.");
+    } catch (err) {
+      setError(err?.message || "Could not complete.");
     } finally {
       setBusyId(null);
     }
   }
 
-  async function snooze(id) {
-    setBusyId(id);
+  async function snooze(item) {
+    setBusyId(item.id);
+    setError("");
     try {
-      const res = await snoozeAdminGoalItem(context, id, { days: 7 });
-      setItems((prev) => prev.map((row) => (row.id === id ? res.adminItem : row)));
+      const res = await snoozeAdminGoalItem(context, item.id, { days: 7 });
+      applyItemUpdate(res.adminItem);
+      setToast(res.message || `Snoozed to ${res.adminItem?.dueDate || "later"}.`);
+    } catch (err) {
+      setError(err?.message || "Could not snooze.");
     } finally {
       setBusyId(null);
     }
@@ -116,6 +146,7 @@ export default function GoalsAdminRemindersPage({ context }) {
       await deleteAdminGoalItem(context, removeTarget.id);
       setItems((prev) => prev.filter((row) => row.id !== removeTarget.id));
       setRemoveTarget(null);
+      setToast("Reminder removed.");
     } catch (err) {
       setError(err?.message || "Could not delete.");
     } finally {
@@ -124,7 +155,7 @@ export default function GoalsAdminRemindersPage({ context }) {
   }
 
   return (
-    <div className="space-y-4 pb-24">
+    <div className="space-y-4 pb-28">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Admin reminders</p>
         <h1 className="font-display text-2xl font-bold">Business admin dates</h1>
@@ -135,7 +166,7 @@ export default function GoalsAdminRemindersPage({ context }) {
 
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
 
-      <form onSubmit={createItem} className="rounded-[20px] bg-white p-5 shadow-sm space-y-3">
+      <form onSubmit={createItem} className="space-y-3 rounded-[20px] bg-white p-5 shadow-sm">
         <p className="text-sm font-semibold">Add reminder</p>
         <input
           value={draft.title}
@@ -190,16 +221,24 @@ export default function GoalsAdminRemindersPage({ context }) {
         {items.map((item) => (
           <li key={item.id} className="rounded-[20px] bg-white p-4 shadow-sm">
             <input
-              defaultValue={item.title}
+              value={item.title}
               disabled={busyId === item.id}
+              onChange={(e) =>
+                setItems((prev) => prev.map((row) => (row.id === item.id ? { ...row, title: e.target.value } : row)))
+              }
               onBlur={(e) => {
-                if (e.target.value !== item.title) saveItem(item, { title: e.target.value });
+                if (e.target.value.trim() !== item.title) saveItem(item, { title: e.target.value.trim() });
               }}
               className="w-full text-sm font-semibold outline-none"
             />
-            <nav className="mt-2 flex flex-wrap gap-2 text-xs">
+            <p className="mt-1 text-xs text-[#28231e]/55">
+              {item.category}
+              {item.dueDate ? ` · Due ${formatGoalsDate(item.dueDate)}` : " · No due date"}
+              {` · ${recurrenceLabel(item.recurrence)}`}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs">
               <select
-                defaultValue={item.category}
+                value={item.category}
                 disabled={busyId === item.id}
                 onChange={(e) => saveItem(item, { category: e.target.value })}
                 className="rounded-lg border border-black/10 px-2 py-1"
@@ -212,17 +251,29 @@ export default function GoalsAdminRemindersPage({ context }) {
               </select>
               <input
                 type="date"
-                defaultValue={item.dueDate || ""}
+                value={item.dueDate || ""}
                 disabled={busyId === item.id}
                 onChange={(e) => saveItem(item, { due_date: e.target.value })}
                 className="rounded-lg border border-black/10 px-2 py-1"
               />
-            </nav>
+              <select
+                value={item.recurrence || "none"}
+                disabled={busyId === item.id}
+                onChange={(e) => saveItem(item, { recurrence: e.target.value })}
+                className="rounded-lg border border-black/10 px-2 py-1"
+              >
+                {RECURRENCE.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <div className="mt-3 flex flex-wrap gap-1">
               <button
                 type="button"
                 disabled={busyId === item.id}
-                onClick={() => markComplete(item.id)}
+                onClick={() => markComplete(item)}
                 className="rounded-full bg-[#28231e] px-3 py-1 text-[10px] font-semibold text-white"
               >
                 Complete
@@ -230,7 +281,7 @@ export default function GoalsAdminRemindersPage({ context }) {
               <button
                 type="button"
                 disabled={busyId === item.id}
-                onClick={() => snooze(item.id)}
+                onClick={() => snooze(item)}
                 className="rounded-full bg-[#fffdf8] px-3 py-1 text-[10px] font-semibold text-[#28231e]/75"
               >
                 Snooze 1 week
@@ -252,9 +303,11 @@ export default function GoalsAdminRemindersPage({ context }) {
         open={!!removeTarget}
         busy={busyId === removeTarget?.id}
         goalTitle={removeTarget?.title || ""}
+        variant="reminder"
         onClose={() => setRemoveTarget(null)}
         onConfirm={confirmRemove}
       />
+      <GoalsActionToast message={toast} onDismiss={() => setToast("")} />
     </div>
   );
 }
