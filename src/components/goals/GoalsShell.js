@@ -1,0 +1,44 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const NAV = [
+  { href: "", label: "Home" },
+  { href: "/setup", label: "Setup" },
+  { href: "/today", label: "Today" },
+];
+
+export default function GoalsShell({ basePath, context, children }) {
+  const pathname = usePathname();
+
+  return (
+    <div className="min-h-screen bg-[#fffdf8] text-[#28231e]">
+      <div className="mx-auto flex max-w-6xl gap-6 px-4 py-6 lg:px-6">
+        <aside className="hidden w-44 shrink-0 lg:block">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">
+            One little goal at a time
+          </p>
+          <nav className="mt-4 space-y-1">
+            {NAV.map((item) => {
+              const href = `${basePath}${item.href}`;
+              const active = pathname === href || (item.href === "" && pathname === basePath);
+              return (
+                <Link
+                  key={item.href || "home"}
+                  href={href}
+                  className={`block rounded-full px-3 py-2 text-sm font-semibold ${
+                    active ? "bg-[#ff4bb1] text-white" : "text-[#28231e] hover:bg-[#ffe3f2]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+        <main className="min-w-0 flex-1">{children}</main>
+      </div>
+    </div>
+  );
+}

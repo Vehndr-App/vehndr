@@ -22,6 +22,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/coordinator-dashboard", label: "Dashboard", icon: DashboardIcon },
       { href: "/admin", label: "Admin", icon: AdminIcon },
+      { href: "/admin/goals", label: "Goals", icon: SocialIcon },
     ],
   },
   {

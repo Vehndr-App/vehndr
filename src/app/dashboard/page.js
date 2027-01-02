@@ -425,6 +425,7 @@ function DashboardInner() {
             <MenuLink href="/dashboard/orders" icon={<OrdersMenuIcon />} label="Orders" badge={pendingOrders.length > 0 ? pendingOrders.length : null} />
             <MenuLink href="/dashboard/inventory" icon={<InventoryMenuIcon />} label="Inventory Checklists" />
             <MenuLink href="/dashboard/social" icon={<SocialMenuIcon />} label="Social Planner" />
+            <MenuLink href="/dashboard/goals" icon={<SocialMenuIcon />} label="Goals" />
             <MenuLink href="/dashboard/payments" icon={<BankingIcon />} label="Payments & Tax" />
             <MenuLink href="/dashboard/profile" icon={<ProfileMenuIcon />} label="Account" isLast />
           </div>

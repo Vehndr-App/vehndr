@@ -227,6 +227,15 @@ function CoordinatorDashboardInner() {
                 }
               />
               <CoordinatorMenuLink
+                href="/coordinator-dashboard/goals"
+                label="Goals"
+                icon={
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3-1.343-3-3S10.343 2 12 2s3 1.343 3 3-1.343 3-3 3zm0 2c3.866 0 7 2.239 7 5v1H5v-1c0-2.761 3.134-5 7-5z" />
+                  </svg>
+                }
+              />
+              <CoordinatorMenuLink
                 href="/dashboard/social"
                 label="Social Planner"
                 icon={
