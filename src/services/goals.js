@@ -22,6 +22,22 @@ export async function listGoals(context, { featured } = {}) {
   return api(`${goalsBase(context)}/goals${q}`);
 }
 
+export async function getBigGoalTemplates(context) {
+  return api(`${goalsBase(context)}/goals/templates`);
+}
+
+export async function createBigGoal(context, body) {
+  return api(`${goalsBase(context)}/goals`, { method: "POST", body });
+}
+
+export async function updateBigGoal(context, id, body) {
+  return api(`${goalsBase(context)}/goals/${id}`, { method: "PATCH", body });
+}
+
+export async function deleteBigGoal(context, id) {
+  return api(`${goalsBase(context)}/goals/${id}`, { method: "DELETE" });
+}
+
 export async function getFeaturedRings(context) {
   return api(`${goalsBase(context)}/featured_rings`);
 }
