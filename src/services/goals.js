@@ -39,7 +39,7 @@ export async function deleteBigGoal(context, id) {
 }
 
 export async function getFeaturedRings(context) {
-  return api(`${goalsBase(context)}/featured_rings`);
+  return api(`${goalsBase(context)}/featured_rings`, { cache: "no-store" });
 }
 
 export async function saveFeaturedRings(context, slots) {

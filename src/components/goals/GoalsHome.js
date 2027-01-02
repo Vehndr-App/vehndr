@@ -28,7 +28,10 @@ export default function GoalsHome({ context, basePath }) {
   function loadStage2Extras(stage2Ready) {
     if (!stage2Ready) return;
     getFeaturedRings(context)
-      .then((res) => setFeaturedRings(res.featuredRings || []))
+      .then((res) => {
+        const rings = (res.featuredRings || []).filter((r) => r.goal && r.goal.id);
+        setFeaturedRings(rings);
+      })
       .catch(() => setFeaturedRings([]));
     listVisionBoardTiles(context)
       .then((res) => setVisionTiles(res.tiles || []))

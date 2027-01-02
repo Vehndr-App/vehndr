@@ -250,7 +250,7 @@ export default function GoalsBigGoalsPage({ context, basePath = "/dashboard/goal
       await deleteBigGoal(context, removeTarget.id);
       setGoals((prev) => prev.filter((g) => g.id !== removeTarget.id));
       setRemoveTarget(null);
-      setToast("Big goal removed.");
+      setToast("Big goal removed. Featured ring cleared if it was selected.");
     } catch (err) {
       setError(err?.message || "Could not remove.");
     } finally {
