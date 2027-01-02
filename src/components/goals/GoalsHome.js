@@ -2,21 +2,49 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import GoalsAdminReminders from "./GoalsAdminReminders";
 import GoalsFeaturedRings from "./GoalsFeaturedRings";
+import GoalsManualFeaturedRings from "./GoalsManualFeaturedRings";
 import GoalsYearDots from "./GoalsYearDots";
 import { normalizeGoalsColor } from "./goalsPalette";
-import { formatGoalsDate, getGoalsWorkspace, listFocusAreas } from "../../services/goals";
+import {
+  formatGoalsDate,
+  getFeaturedRings,
+  getGoalsWorkspace,
+  listAdminGoalItems,
+  listFocusAreas,
+  listVisionBoardTiles,
+} from "../../services/goals";
 
 export default function GoalsHome({ context, basePath }) {
   const [workspace, setWorkspace] = useState(null);
   const [focusAreas, setFocusAreas] = useState([]);
+  const [featuredRings, setFeaturedRings] = useState([]);
+  const [visionTiles, setVisionTiles] = useState([]);
+  const [adminItems, setAdminItems] = useState([]);
   const [error, setError] = useState("");
+
+  function loadStage2Extras(stage2Ready) {
+    if (!stage2Ready) return;
+    getFeaturedRings(context)
+      .then((res) => setFeaturedRings(res.featuredRings || []))
+      .catch(() => setFeaturedRings([]));
+    listVisionBoardTiles(context)
+      .then((res) => setVisionTiles(res.tiles || []))
+      .catch(() => setVisionTiles([]));
+    if (context === "admin") {
+      listAdminGoalItems(context)
+        .then((res) => setAdminItems(res.adminItems || []))
+        .catch(() => setAdminItems([]));
+    }
+  }
 
   useEffect(() => {
     getGoalsWorkspace(context)
       .then((ws) => {
         setWorkspace(ws);
         if (ws.setupCompleted) {
+          loadStage2Extras(ws.stage2Ready);
           return listFocusAreas(context).then((res) =>
             setFocusAreas(
               (res.focusAreas || []).map((a) => ({
@@ -43,6 +71,8 @@ export default function GoalsHome({ context, basePath }) {
 
   const dbPending = workspace.schemaPending === true;
   const dateLabel = formatGoalsDate(workspace.today, workspace.timeZone);
+  const weekly = workspace.weeklyActions || {};
+  const stage2Ready = workspace.stage2Ready === true;
 
   if (!workspace.setupCompleted) {
     return (
@@ -78,16 +108,56 @@ export default function GoalsHome({ context, basePath }) {
   return (
     <div className="space-y-4">
       {dateLabel ? <p className="text-sm text-[#28231e]/60">Today: {dateLabel}</p> : null}
+
+      {stage2Ready ? (
+        <div className="rounded-[20px] bg-white p-5 shadow-sm">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">This week</p>
+          <p className="mt-1 font-display text-2xl font-bold">{weekly.completedCount ?? 0} actions</p>
+          <p className="text-sm text-[#28231e]/65">Little goals you checked off since Monday.</p>
+        </div>
+      ) : null}
+
       <div className="rounded-[20px] bg-white p-6 shadow-sm">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year so far</p>
         <p className="mt-2 font-display text-3xl font-bold">{p.completedCount ?? 0} little goals</p>
         <GoalsYearDots completedCount={p.completedCount} ringPercentage={p.ringPercentage} />
         <GoalsFeaturedRings focusAreas={focusAreas} focusAreaCounts={p.focusAreaCounts || {}} />
+        <GoalsManualFeaturedRings rings={featuredRings} />
       </div>
-      <p className="text-xs text-[#28231e]/55">
-        Weekly actions, vision board, and admin reminders are planned for a later stage — this home view is your year ring
-        and today&apos;s six.
-      </p>
+
+      {stage2Ready ? (
+        <div className="rounded-[20px] bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Vision board</p>
+            <Link href={`${basePath}/vision`} className="text-xs font-semibold text-[#ff4bb1] underline">
+              Open
+            </Link>
+          </div>
+          {visionTiles.length === 0 ? (
+            <p className="mt-2 text-sm text-[#28231e]/60">Add text tiles for what you want this year.</p>
+          ) : (
+            <ul className="mt-2 space-y-1">
+              {visionTiles.slice(0, 2).map((t) => (
+                <li key={t.id} className="text-sm font-medium text-[#28231e]/80">
+                  {t.caption}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <p className="text-xs text-[#28231e]/55">
+          Stage 2 extras (vision board, featured goals, admin reminders) will appear after the next API deploy finishes
+          updating the database.
+        </p>
+      )}
+
+      <GoalsAdminReminders
+        context={context}
+        items={adminItems}
+        onChange={() => loadStage2Extras(true)}
+      />
+
       <Link
         href={`${basePath}/today`}
         className="block rounded-full bg-[#ff4bb1] px-6 py-3 text-center text-sm font-semibold text-white"

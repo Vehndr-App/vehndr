@@ -17,6 +17,47 @@ export async function getGoalsWorkspace(context) {
   return api(`${goalsBase(context)}/workspace`);
 }
 
+export async function listGoals(context, { featured } = {}) {
+  const q = featured ? "?featured=1" : "";
+  return api(`${goalsBase(context)}/goals${q}`);
+}
+
+export async function getFeaturedRings(context) {
+  return api(`${goalsBase(context)}/featured_rings`);
+}
+
+export async function saveFeaturedRings(context, slots) {
+  return api(`${goalsBase(context)}/featured_rings`, { method: "PUT", body: { slots } });
+}
+
+export async function listVisionBoardTiles(context) {
+  return api(`${goalsBase(context)}/vision_board_tiles`);
+}
+
+export async function createVisionBoardTile(context, body) {
+  return api(`${goalsBase(context)}/vision_board_tiles`, { method: "POST", body });
+}
+
+export async function updateVisionBoardTile(context, id, body) {
+  return api(`${goalsBase(context)}/vision_board_tiles/${id}`, { method: "PATCH", body });
+}
+
+export async function deleteVisionBoardTile(context, id) {
+  return api(`${goalsBase(context)}/vision_board_tiles/${id}`, { method: "DELETE" });
+}
+
+export async function listAdminGoalItems(context) {
+  return api(`${goalsBase(context)}/admin_items`);
+}
+
+export async function createAdminGoalItem(context, body) {
+  return api(`${goalsBase(context)}/admin_items`, { method: "POST", body });
+}
+
+export async function completeAdminGoalItem(context, id) {
+  return api(`${goalsBase(context)}/admin_items/${id}/complete`, { method: "POST" });
+}
+
 export async function getGoalsSetupState(context) {
   return api(`${goalsBase(context)}/setup/state`);
 }

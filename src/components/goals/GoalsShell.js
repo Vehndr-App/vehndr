@@ -7,6 +7,7 @@ const NAV = [
   { href: "", label: "Home" },
   { href: "/setup", label: "Setup" },
   { href: "/today", label: "Today" },
+  { href: "/vision", label: "Vision" },
 ];
 
 export default function GoalsShell({ basePath, context, children }) {
