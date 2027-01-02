@@ -210,7 +210,7 @@ export default function DailyLittleGoalsManager({
   }
 
   const cardClass = homeMode
-    ? "rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)] sm:p-5"
+    ? "rounded-[18px] border border-[#ffe3f2] bg-[#fffdf8] p-3 sm:p-4"
     : "rounded-[20px] bg-white p-5 shadow-sm";
 
   return (

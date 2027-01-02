@@ -31,7 +31,8 @@ export default function GoalsYearRingHero({
   const cy = size / 2;
   const ringR = size * 0.43;
   const step = (2 * Math.PI * ringR) / TOTAL;
-  const dotR = Math.min(3.6, Math.max(2.1, step * 0.5));
+  const baseDotR = Math.min(4, Math.max(2.25, step * 0.52));
+  const filledBoost = filled > 0 && filled < 30 ? 0.45 : 0;
 
   const dots = useMemo(() => {
     return Array.from({ length: TOTAL }, (_, i) => {
@@ -40,14 +41,18 @@ export default function GoalsYearRingHero({
       const y = cy + ringR * Math.sin(angle);
       const on = i < filled;
       const areaId = ringFocusAreaIds[i];
-      const fillColor = on ? areaColorById[areaId] || areaColorById[String(areaId)] || "#ff4bb1" : "#fffdf8";
-      return { x, y, on, fillColor };
+      const fillColor = on ? areaColorById[areaId] || areaColorById[String(areaId)] || "#ff4bb1" : "#f5f0e8";
+      const r = on ? baseDotR + filledBoost : baseDotR;
+      return { x, y, on, fillColor, r };
     });
-  }, [filled, ringFocusAreaIds, areaColorById, cx, cy, ringR]);
+  }, [filled, ringFocusAreaIds, areaColorById, cx, cy, ringR, baseDotR, filledBoost]);
 
   return (
-    <div className={legend ? "flex flex-col gap-3 min-[720px]:flex-row min-[720px]:items-center min-[720px]:gap-5" : ""}>
-      <div className="relative mx-auto w-full max-w-[300px] shrink-0" style={{ aspectRatio: "1 / 1" }}>
+    <div className={legend ? "mt-2 flex flex-col gap-3 xl:flex-row xl:items-start xl:gap-5" : "mt-2"}>
+      <div
+        className="relative mx-auto w-full max-w-[min(100%,280px)] shrink-0 sm:max-w-[300px]"
+        style={{ aspectRatio: "1 / 1" }}
+      >
         <svg
           width="100%"
           height="100%"
@@ -60,10 +65,10 @@ export default function GoalsYearRingHero({
               key={i}
               cx={d.x}
               cy={d.y}
-              r={dotR}
+              r={d.r}
               fill={d.fillColor}
-              stroke={d.on ? "rgba(40,35,30,0.12)" : "rgba(40,35,30,0.38)"}
-              strokeWidth={d.on ? 0.5 : 1.15}
+              stroke={d.on ? "rgba(40,35,30,0.22)" : "rgba(40,35,30,0.42)"}
+              strokeWidth={d.on ? 0.65 : 1.2}
               className={d.on ? "goals-ring-dot-on" : "goals-ring-dot-off"}
               style={{ transition: d.on ? "fill 0.35s ease" : undefined }}
             />

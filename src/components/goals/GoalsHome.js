@@ -205,9 +205,9 @@ export default function GoalsHome({ context, basePath }) {
         </div>
       ) : null}
 
-      <section className="rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)] sm:p-5">
-        <div className="grid gap-5 min-[720px]:grid-cols-2 min-[720px]:items-start min-[720px]:gap-6">
-          <div className="min-w-0">
+      <section className="overflow-hidden rounded-[22px] bg-white p-3 shadow-[0_8px_30px_rgba(40,35,30,0.06)] sm:p-5">
+        <div className="grid gap-4 min-[720px]:grid-cols-2 min-[720px]:items-start min-[720px]:gap-0">
+          <div className="min-w-0 min-[720px]:pr-4">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year so far</p>
             <GoalsYearRingHero
               completedCount={p.completedCount}
@@ -217,7 +217,7 @@ export default function GoalsHome({ context, basePath }) {
               ringFocusAreaIds={ringFocusAreaIds.length ? ringFocusAreaIds : p.ringFocusAreaIds || []}
             />
           </div>
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col pb-2 min-[720px]:border-l min-[720px]:border-[#ffe3f2] min-[720px]:pl-4">
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">
               Today, without the rush
             </p>
@@ -235,7 +235,7 @@ export default function GoalsHome({ context, basePath }) {
             />
             <Link
               href={`${basePath}/today`}
-              className="mt-2 inline-block text-xs font-semibold text-[#ff4bb1] underline"
+              className="mt-3 block py-1 text-xs font-semibold text-[#ff4bb1] underline"
             >
               Full today view
             </Link>
@@ -264,12 +264,25 @@ export default function GoalsHome({ context, basePath }) {
             </Link>
           </div>
           {bigGoals.length === 0 ? (
-            <p className="mt-2 text-sm text-[#28231e]/60">
-              No big goals yet.{" "}
-              <Link href={`${basePath}/big-goals`} className="font-semibold text-[#ff4bb1] underline">
-                Add one
-              </Link>
-            </p>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {["Grow revenue", "More rest"].map((title, i) => (
+                <li
+                  key={title}
+                  className="rounded-2xl border border-dashed border-black/10 bg-[#fffdf8] p-3 opacity-90"
+                >
+                  <p className="text-xs font-bold text-[#28231e]/55">{title}</p>
+                  <p className="mt-1 text-[10px] text-[#28231e]/40">Your big goal here</p>
+                  <div className="mt-2 h-1.5 rounded-full bg-black/5">
+                    <div className="h-full w-1/4 rounded-full bg-[#ffe3f2]" style={{ width: i === 0 ? "35%" : "15%" }} />
+                  </div>
+                </li>
+              ))}
+              <li className="sm:col-span-2">
+                <Link href={`${basePath}/big-goals`} className="text-sm font-semibold text-[#ff4bb1] underline">
+                  Add your first big goal →
+                </Link>
+              </li>
+            </ul>
           ) : (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {bigGoals.map((g) => {
@@ -315,17 +328,32 @@ export default function GoalsHome({ context, basePath }) {
             </Link>
           </div>
           {visionTiles.length === 0 ? (
-            <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
-              {["#ffe3f2", "#fff8eb", "#e8f4ff"].map((bg) => (
+            <div className="mt-3 flex gap-2.5 overflow-x-auto pb-2 max-sm:snap-x max-sm:snap-mandatory">
+              {[
+                { bg: "#ffe3f2", label: "Dream trip", sub: "photo" },
+                { bg: "#fff8eb", label: "Feel calm", sub: "word tile" },
+                { bg: "#e8f4ff", label: "Your vibe", sub: "photo" },
+              ].map((tile) => (
                 <div
-                  key={bg}
-                  className="flex aspect-[4/3] w-36 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/10 p-3 text-center"
-                  style={{ backgroundColor: bg }}
+                  key={tile.label}
+                  className="w-32 shrink-0 snap-start rotate-[-2deg] max-sm:w-[42%] sm:w-36"
                 >
-                  <span className="text-2xl leading-none text-[#28231e]/25">+</span>
-                  <span className="mt-1 text-[10px] font-semibold text-[#28231e]/45">Photo or word</span>
+                  <div
+                    className="flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border border-black/5 p-2 text-center shadow-[0_6px_20px_rgba(40,35,30,0.08)]"
+                    style={{ backgroundColor: tile.bg }}
+                  >
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-[#ff4bb1]">Vision</span>
+                    <span className="mt-1 text-xs font-bold text-[#28231e]/75">{tile.label}</span>
+                  </div>
+                  <p className="mt-1 text-center text-[9px] text-[#28231e]/45">{tile.sub}</p>
                 </div>
               ))}
+              <Link
+                href={`${basePath}/vision`}
+                className="flex w-28 shrink-0 snap-start items-center justify-center rounded-2xl border-2 border-dashed border-[#ff4bb1]/30 bg-white p-2 text-center text-[10px] font-semibold text-[#ff4bb1]"
+              >
+                + Add yours
+              </Link>
             </div>
           ) : (
             <div className="-mx-1 mt-3 flex gap-3 overflow-x-auto pb-2">
@@ -364,11 +392,18 @@ export default function GoalsHome({ context, basePath }) {
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Habits</p>
             <p className="mt-1 text-sm text-[#28231e]/70">Last four weeks · tap for more</p>
             {habits.length === 0 ? (
-              <div className="mt-3 space-y-2 rounded-2xl border border-dashed border-black/10 bg-[#fffdf8] p-3">
-                <p className="text-xs font-semibold text-[#28231e]/55">Example habit</p>
-                <GoalsHabitPearlRow recentCheckInDates={[]} today={workspace.today} color="#d6ccc2" compact />
-                <p className="text-[10px] text-[#28231e]/45">Pearls fill in when you check in.</p>
-              </div>
+              <ul className="mt-3 space-y-3">
+                {[
+                  { title: "Morning stretch", color: "#ff4bb1" },
+                  { title: "Water first", color: "#2aa9ff" },
+                ].map((sample) => (
+                  <li key={sample.title} className="rounded-xl border border-dashed border-black/10 bg-[#fffdf8] px-3 py-2">
+                    <p className="text-xs font-semibold text-[#28231e]/55">{sample.title}</p>
+                    <GoalsHabitPearlRow recentCheckInDates={[]} today={workspace.today} color={sample.color} compact />
+                  </li>
+                ))}
+                <p className="text-[10px] text-[#28231e]/45">Tap pearls when you did it — no streaks.</p>
+              </ul>
             ) : (
               <ul className="mt-3 space-y-3">
                 {habits.map((h) => {
@@ -407,13 +442,16 @@ export default function GoalsHome({ context, basePath }) {
                     ...(balance?.areas || []).map((x) => (x.littleGoalCompletions || 0) + (x.habitCheckIns || 0)),
                     1
                   ) || 1;
-                const pct = Math.round((val / max) * 100);
+                const pct = Math.max(balance?.areas?.length ? Math.round((val / max) * 100) : 12, 8);
                 const color = normalizeGoalsColor(a.color, name);
                 return (
                   <li key={areaId} className="flex items-center gap-2 text-[10px]">
                     <span className="w-14 truncate font-semibold text-[#28231e]/65">{name}</span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/5">
-                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#ffe3f2]/60">
+                      <div
+                        className="h-full rounded-full opacity-90"
+                        style={{ width: `${pct}%`, backgroundColor: color }}
+                      />
                     </div>
                   </li>
                 );

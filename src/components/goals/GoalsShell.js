@@ -79,7 +79,7 @@ export default function GoalsShell({ basePath, context, children }) {
 
   return (
     <div className="min-h-screen bg-[#fffdf8] text-[#28231e]">
-      <div className="mx-auto max-w-6xl px-4 py-6 lg:px-6">
+      <div className="mx-auto max-w-6xl px-3 py-5 sm:px-4 sm:py-6 lg:px-6">
         <div className="mb-4 lg:hidden">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Goals planner</p>
           <div className="mt-2 flex flex-wrap gap-1.5">

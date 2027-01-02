@@ -3516,11 +3516,16 @@ textarea {
   transform: scale(0.94);
 }
 
+.goals-ring-dot-on {
+  filter: drop-shadow(0 1px 1px rgba(40, 35, 30, 0.28));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .goals-check-pop:active {
     transform: none;
   }
   .goals-ring-dot-on {
     transition: none !important;
+    filter: none;
   }
 }
