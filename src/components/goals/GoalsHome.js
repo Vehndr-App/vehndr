@@ -9,6 +9,7 @@ import GoalsHabitPearlRow from "./GoalsHabitPearlRow";
 import GoalsYearRingHero from "./GoalsYearRingHero";
 import { colorForFocusArea, normalizeGoalsColor } from "./goalsPalette";
 import { splitProgressDisplay } from "./goalsBigGoalUnits";
+import { formatLittleGoalsCount } from "./goalsPhrases";
 import {
   formatGoalsDate,
   formatGoalsWeekRange,
@@ -115,7 +116,7 @@ export default function GoalsHome({ context, basePath }) {
   }, [context, loadStage2Extras, loadToday]);
 
   function onYearProgress(yp) {
-    if (yp) {
+    if (yp && typeof yp === "object") {
       setWorkspace((ws) =>
         ws
           ? {
@@ -195,16 +196,18 @@ export default function GoalsHome({ context, basePath }) {
       {stage2Ready ? (
         <div className="rounded-[18px] border border-[#ffe3f2] bg-white px-4 py-3 shadow-sm">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Weekly actions</p>
-          <p className="font-display text-xl font-bold">{weekly.completedCount ?? 0} little goals this week</p>
+          <p className="font-display text-xl font-bold">
+            {formatLittleGoalsCount(weekly.completedCount ?? 0)} this week
+          </p>
           <p className="text-xs text-[#28231e]/55">
             {formatGoalsWeekRange(weekly.weekStart, weekly.weekEnd, weekly.timeZone || workspace.timeZone)}
           </p>
         </div>
       ) : null}
 
-      <section className="rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)] sm:p-6">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start xl:gap-8">
-          <div>
+      <section className="rounded-[22px] bg-white p-4 shadow-[0_8px_30px_rgba(40,35,30,0.06)] sm:p-5">
+        <div className="grid gap-5 min-[720px]:grid-cols-2 min-[720px]:items-start min-[720px]:gap-6">
+          <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year so far</p>
             <GoalsYearRingHero
               completedCount={p.completedCount}
@@ -312,7 +315,18 @@ export default function GoalsHome({ context, basePath }) {
             </Link>
           </div>
           {visionTiles.length === 0 ? (
-            <p className="mt-2 text-sm text-[#28231e]/60">Add photos and words for what you want this year.</p>
+            <div className="mt-3 flex gap-3 overflow-x-auto pb-1">
+              {["#ffe3f2", "#fff8eb", "#e8f4ff"].map((bg) => (
+                <div
+                  key={bg}
+                  className="flex aspect-[4/3] w-36 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/10 p-3 text-center"
+                  style={{ backgroundColor: bg }}
+                >
+                  <span className="text-2xl leading-none text-[#28231e]/25">+</span>
+                  <span className="mt-1 text-[10px] font-semibold text-[#28231e]/45">Photo or word</span>
+                </div>
+              ))}
+            </div>
           ) : (
             <div className="-mx-1 mt-3 flex gap-3 overflow-x-auto pb-2">
               {visionPreviewTiles.slice(0, 8).map((t) => (
@@ -350,7 +364,11 @@ export default function GoalsHome({ context, basePath }) {
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Habits</p>
             <p className="mt-1 text-sm text-[#28231e]/70">Last four weeks · tap for more</p>
             {habits.length === 0 ? (
-              <p className="mt-2 text-xs text-[#28231e]/55">Add a habit to see pearls here.</p>
+              <div className="mt-3 space-y-2 rounded-2xl border border-dashed border-black/10 bg-[#fffdf8] p-3">
+                <p className="text-xs font-semibold text-[#28231e]/55">Example habit</p>
+                <GoalsHabitPearlRow recentCheckInDates={[]} today={workspace.today} color="#d6ccc2" compact />
+                <p className="text-[10px] text-[#28231e]/45">Pearls fill in when you check in.</p>
+              </div>
             ) : (
               <ul className="mt-3 space-y-3">
                 {habits.map((h) => {
@@ -377,26 +395,30 @@ export default function GoalsHome({ context, basePath }) {
           >
             <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Balance</p>
             <p className="mt-1 text-sm text-[#28231e]/70">Where your energy went this month</p>
-            {balance?.areas?.length ? (
-              <div className="mt-2 flex h-8 items-end gap-1">
-                {balance.areas.slice(0, 6).map((a) => {
-                  const max =
-                    Math.max(
-                      1,
-                      ...balance.areas.map((x) => (x.littleGoalCompletions || 0) + (x.habitCheckIns || 0))
-                    ) || 1;
-                  const val = (a.littleGoalCompletions || 0) + (a.habitCheckIns || 0);
-                  const h = Math.max(8, Math.round((val / max) * 40));
-                  return (
-                    <span
-                      key={a.focusAreaId}
-                      className="w-2 rounded-t-sm"
-                      style={{ height: h, backgroundColor: normalizeGoalsColor(a.color, a.name) }}
-                    />
-                  );
-                })}
-              </div>
-            ) : null}
+            <ul className="mt-3 space-y-2">
+              {(balance?.areas?.length ? balance.areas : focusAreas).slice(0, 6).map((a) => {
+                const areaId = a.focusAreaId ?? a.id;
+                const name = a.name || a.focusAreaName || "Area";
+                const val =
+                  (a.littleGoalCompletions || 0) + (a.habitCheckIns || 0) + (balance?.areas ? 0 : 0);
+                const max =
+                  Math.max(
+                    1,
+                    ...(balance?.areas || []).map((x) => (x.littleGoalCompletions || 0) + (x.habitCheckIns || 0)),
+                    1
+                  ) || 1;
+                const pct = Math.round((val / max) * 100);
+                const color = normalizeGoalsColor(a.color, name);
+                return (
+                  <li key={areaId} className="flex items-center gap-2 text-[10px]">
+                    <span className="w-14 truncate font-semibold text-[#28231e]/65">{name}</span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-black/5">
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </Link>
         </div>
       ) : null}

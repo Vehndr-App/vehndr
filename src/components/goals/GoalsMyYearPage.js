@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { colorForFocusArea } from "./goalsPalette";
+import { formatLittleGoalsCount } from "./goalsPhrases";
 import { getGoalsYearInsights, listFocusAreas } from "../../services/goals";
 
 function monthLabel(month) {
@@ -40,7 +41,7 @@ export default function GoalsMyYearPage({ context }) {
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">My year</p>
         <h1 className="font-display text-2xl font-bold">Twelve month view</h1>
         <p className="mt-1 text-sm text-[#28231e]/65">
-          {summary.completionsTotal ?? 0} little goals · {summary.daysWithCompletions ?? 0} days touched ·{" "}
+          {formatLittleGoalsCount(summary.completionsTotal ?? 0)} · {summary.daysWithCompletions ?? 0} days touched ·{" "}
           {summary.daysRemainingInYear ?? 0} days left in the year
         </p>
       </div>

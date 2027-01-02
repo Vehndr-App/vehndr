@@ -122,7 +122,8 @@ export default function GoalsToday({ context }) {
     <div className="space-y-4 pb-28">
       {yearProgress ? (
         <p className="text-sm font-semibold text-[#28231e]/80">
-          Year: {yearProgress.completedCount ?? yearProgress.completed_count} little goals filled
+          Year: {yearProgress.completedCount ?? yearProgress.completed_count}{" "}
+          {(yearProgress.completedCount ?? yearProgress.completed_count) === 1 ? "little goal" : "little goals"} filled
         </p>
       ) : null}
       {error ? <p className="text-sm text-red-700">{error}</p> : null}

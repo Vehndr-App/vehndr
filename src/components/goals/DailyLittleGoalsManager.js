@@ -145,10 +145,10 @@ export default function DailyLittleGoalsManager({
     setBusyId(removeTarget.id);
     setError("");
     try {
-      await deleteDailyLittleGoal(context, removeTarget.id);
+      const res = await deleteDailyLittleGoal(context, removeTarget.id);
       setItems((prev) => prev.filter((row) => row.id !== removeTarget.id));
       setRemoveTarget(null);
-      onYearProgress?.();
+      onYearProgress?.(res?.yearProgress);
     } catch (err) {
       setError(err?.message || "Could not remove.");
     } finally {
