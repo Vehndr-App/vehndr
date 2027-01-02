@@ -9,6 +9,7 @@ import GoalsYearDots from "./GoalsYearDots";
 import { normalizeGoalsColor } from "./goalsPalette";
 import {
   formatGoalsDate,
+  formatGoalsWeekRange,
   getFeaturedRings,
   getGoalsWorkspace,
   listAdminGoalItems,
@@ -111,9 +112,18 @@ export default function GoalsHome({ context, basePath }) {
 
       {stage2Ready ? (
         <div className="rounded-[20px] bg-white p-5 shadow-sm">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">This week</p>
-          <p className="mt-1 font-display text-2xl font-bold">{weekly.completedCount ?? 0} actions</p>
-          <p className="text-sm text-[#28231e]/65">Little goals you checked off since Monday.</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#ff4bb1]">Weekly actions</p>
+          <p className="mt-1 font-display text-2xl font-bold">{weekly.completedCount ?? 0} completed</p>
+          <p className="text-sm text-[#28231e]/65">
+            Little goals checked off this week.
+          </p>
+          <p className="mt-1 text-xs font-medium text-[#28231e]/55">
+            {formatGoalsWeekRange(
+              weekly.weekStart,
+              weekly.weekEnd,
+              weekly.timeZone || workspace.timeZone
+            )}
+          </p>
         </div>
       ) : null}
 
@@ -152,11 +162,14 @@ export default function GoalsHome({ context, basePath }) {
         </p>
       )}
 
-      <GoalsAdminReminders
-        context={context}
-        items={adminItems}
-        onChange={() => loadStage2Extras(true)}
-      />
+      {stage2Ready && context === "admin" ? (
+        <GoalsAdminReminders
+          context={context}
+          items={adminItems}
+          basePath={basePath}
+          onChange={() => loadStage2Extras(true)}
+        />
+      ) : null}
 
       <Link
         href={`${basePath}/today`}

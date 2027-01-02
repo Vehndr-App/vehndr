@@ -58,6 +58,18 @@ export async function completeAdminGoalItem(context, id) {
   return api(`${goalsBase(context)}/admin_items/${id}/complete`, { method: "POST" });
 }
 
+export async function updateAdminGoalItem(context, id, body) {
+  return api(`${goalsBase(context)}/admin_items/${id}`, { method: "PATCH", body });
+}
+
+export async function deleteAdminGoalItem(context, id) {
+  return api(`${goalsBase(context)}/admin_items/${id}`, { method: "DELETE" });
+}
+
+export async function snoozeAdminGoalItem(context, id, { days = 7 } = {}) {
+  return api(`${goalsBase(context)}/admin_items/${id}/snooze`, { method: "POST", body: { days } });
+}
+
 export async function getGoalsSetupState(context) {
   return api(`${goalsBase(context)}/setup/state`);
 }
@@ -127,6 +139,25 @@ export function addDaysIso(isoDate, days) {
   const mm = String(dt.getMonth() + 1).padStart(2, "0");
   const dd = String(dt.getDate()).padStart(2, "0");
   return `${yy}-${mm}-${dd}`;
+}
+
+export function formatGoalsWeekRange(weekStart, weekEnd, timeZone) {
+  if (!weekStart || !weekEnd) return "";
+  try {
+    const parse = (iso) => {
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    };
+    const start = parse(weekStart);
+    const end = parse(weekEnd);
+    const opts = { month: "short", day: "numeric" };
+    const startStr = start.toLocaleDateString(undefined, { ...opts, weekday: "short" });
+    const endStr = end.toLocaleDateString(undefined, { ...opts, weekday: "short" });
+    const tz = timeZone ? ` · ${timeZone}` : "";
+    return `${startStr}–${endStr}${tz}`;
+  } catch {
+    return `${weekStart}–${weekEnd}`;
+  }
 }
 
 export function formatGoalsDate(isoDate, timeZone) {
